@@ -7,22 +7,25 @@ A 3D periodic table drawn as one continuous ribbon. The whole app is `index.html
 ## Commands
 
 ```sh
-node --test                                   # everything, about 16 s
+node --test                                   # everything, about 20 s
+node --test test/page.test.mjs                # the page in a real browser: layout, panels, dragging, the ride
 node --test --test-name-pattern="valence"     # one test, by name
 python tools/build_table.py --check           # embedded data and elements.csv match data/ (stdlib only)
 python tools/build_table.py                   # re-embed after changing data/ or the overrides in this script
 python tools/benchmark.py                     # Similarity against crystal data; needs pymatgen and scipy
 ```
 
-Seven tests take nearly all the time. While working on anything but geometry, visibility or the ride, this runs the rest in under a second:
+Seven of the model tests take nearly all their time. While working on anything but geometry, visibility or the ride, this runs the rest in under a second:
 
 ```sh
-node --test --test-skip-pattern="boarded|best angle always|attract mode|Best angle reaches|hand-picked|video clips"
+node --test --test-skip-pattern="boarded|best angle always|attract mode|Best angle reaches|hand-picked|video clips" test/model.test.mjs
 ```
 
 The tests are independent, so the full suite can also be split by name pattern into concurrent processes, which halves the time (`a boarded ride` alone takes about 8 s).
 
-There is no linter, package.json or CI.
+The page tests drive Chrome or Edge over its debugging port, with software WebGL and no network. They are skipped, and say so, if neither browser is found: set `CHROME` to its path.
+
+There is no linter, package.json or CI. `.prettierrc` holds the code style.
 
 ## How index.html is organised
 
@@ -35,7 +38,7 @@ The single `<script>` has two halves:
 
 - Nothing in the model half may touch the DOM when it loads.
 - A model function is only testable if it is listed in `self.PT`.
-- The page half can't be reached by the tests. Check it in a browser.
+- The page half is tested from outside, by `test/page.test.mjs`. It isn't tested on filming to the end, colour schemes, or Firefox and Safari.
 - The page half redeclares a few model names (`ln`, `turn`) with different meanings.
 
 ### State and redraw
