@@ -48,7 +48,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:ta
 <details id="s-colour"><summary>Ribbon colours<small></small></summary><div><p class="soft" id="viewnote"></p><div class="row" id="view" role="group" aria-label="Colour the ribbon by"></div><div id="near"></div></div></details>
 <details id="s-compare"><summary>Compare two elements<small></small></summary><div><p class="soft">Changes nothing else. The second element gets a dashed outline on the ribbon.</p><div id="why"></div></div></details>
 <details id="s-mix"><summary>Similarity mix<small></small></summary><div><p class="soft">What should count as similar? This changes every Similarity score: ribbon colours, comparisons and the layout's stacked score.</p><div id="weights"></div></div></details>
-<details id="s-line"><summary>Test Pettifor's line<small></small></summary><div id="audit"></div></details>
+<details id="s-line"><summary>Pettifor's line<small></small></summary><div id="audit"></div></details>
 <details id="s-shape"><summary>Ribbon shape<small></small></summary><div><p class="soft">Changes the ribbon's proportions, and so how many tiles are readable.</p>
 <label for="H">Period pitch H <output id="Ho"></output><input id="H" type="range" min="1.2" max="6" step=".1"></label>
 <label for="h">Ribbon height <output id="ho"></output><input id="h" type="range" min=".2" max="1.2" step=".05"></label>
@@ -324,7 +324,7 @@ function legend(){const{v,o,r}=RANK[S.prop],[n,,f,d]=PROPS[S.prop],q=[0,.25,.5,.
 // Side-by-side values behind one similarity score
 function why(x,y){const a=PD[x-1],b=PD[y-1],A=E[x-1],Bn=E[y-1],opt=T.map(t=>t.Z!=x&&PD[t.Z-1]?`<option value="${t.Z}"${t.Z==y?' selected':''}>${E[t.Z-1][0]} ${E[t.Z-1][1]}</option>`:'').join('');
  const head=`<div class="row whead"><label for="cmp">${A[0]} against</label><select id="cmp">${opt}</select><button id="goto">Select ${Bn[0]}</button></div>`;
- const s1=alike(x,y),s2=pettifor(x,y),note={pet:'Pettifor rates this pair much higher, so these five properties may be missing something they share.',sim:'Similarity rates this pair much higher. Pettifor puts every element on one line, so some similar pairs end up far apart.','':''}[split(x,y)];
+ const s1=alike(x,y),s2=pettifor(x,y),note=split(x,y)?'These differ because they ask different questions. Similarity compares the atoms themselves; Pettifor compares the compounds they form.':'';
  const scores=(m='')=>`<p class="lead both"><span>Similarity <b>${s1==null?'no data':pct(s1)}</b></span><span>Pettifor <b>${pct(s2)}</b></span></p>`+(m||note?`<p class="soft" style="margin-bottom:6px">${[m,note].filter(Boolean).join(' ')}</p>`:'');
  const tab=(rows)=>`<table><thead><tr><th></th><th>${A[0]}</th><th>${Bn[0]}</th><th>Gap</th></tr></thead><tbody>${rows}</tbody></table>`;
  const row=(n,p,q,d,c)=>`<tr><th>${n}</th><td>${p}</td><td>${q}</td><td><b class="bar"><i style="width:${Math.min(100,d*50)}%${c?`;background:rgb(${AX[c-1][2]})`:''}"></i></b></td></tr>`;

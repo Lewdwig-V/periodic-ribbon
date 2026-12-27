@@ -61,13 +61,15 @@ Six other layouts are included for comparison. Tiles readable out of 118, with H
 
 Similarity and Pettifor scores are percentiles: 88 means closer than 88% of all comparable pairs. Shading exaggerates the top of that scale so close matches stand out.
 
-"Compare two elements" shows both scores for any pair, the values behind them and which gaps account for the result. Where the scores differ by 30 or more, a note says which way.
+"Compare two elements" shows both scores for any pair, the values behind them and which gaps account for the result. Where they differ by 30 or more, a note says why.
+
+Similarity and Pettifor answer different questions, and neither is the reference for the other. Similarity asks whether two atoms are alike in themselves. Pettifor asks whether they form compounds with the same structures. F and Cl score 58 on the first and 95 on the second: the atoms differ a good deal, but they do similar jobs in crystals.
 
 With a tile selected, "Best angle" guarantees that tile is readable where any angle allows it, then shows as many of its closest elements as it can.
 
-## Where Pettifor's line breaks
+## What Pettifor's line separates
 
-A single line gives each element only two immediate neighbours, so it has to separate some similar pairs. The ring under "Test Pettifor's line" shows which.
+A single line gives each element only two immediate neighbours, so it has to separate some similar pairs. The ring under "Pettifor's line" shows which.
 
 ![Pettifor's line as an open ring, with the link from rubidium to thallium highlighted](docs/ring.png)
 
@@ -85,7 +87,7 @@ By default the links are the strongest 15% of the same-charge substitutions used
 - Similarity scores are a ranking, not a measurement. The scale factors, the even balance and the list of common oxidation states are judgement calls, checked in the next section. They sit in `parts`, `val` and `S.w` in `index.html`.
 - Ionic radii are compared at the charges two elements share. If they share none, each uses its usual charge (`CHARGE` in `tools/build_table.py`), so an anion can end up measured against a cation.
 - Electronegativity and ionisation energy are near-duplicates (r = 0.91 over the 82 elements with full data), so they share a weight. Full Mahalanobis whitening was rejected: it would scale their small residual difference up to the same importance as everything else.
-- Second-row elements are underrated against their own columns. In crystals F/Cl is among the strongest substitutions of all; here it is only at the 58th percentile, because electronegativity and ionisation energy pull it down. N/P is at the 23rd, mostly because N³⁺ and N⁵⁺ have tiny notional radii.
+- Two kinds of odd result come from the data, not the chemistry. N/P scores 23 mostly because N³⁺ and N⁵⁺ have tiny, notional radii. Hydrogen and astatine have no radius in the source, so a typical size gap is filled in, which is partly why hydrogen comes out as carbon's closest match.
 - Elements past 103 are left unknown, because too little has been measured.
 
 ## Checking the scores
