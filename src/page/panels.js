@@ -1,0 +1,399 @@
+import {$} from './dom.js';
+import {E, T, L, OFF, X, sup, conf} from '../model/elements.js';
+import {PD} from '../model/data.js';
+import {
+  pct,
+  sim,
+  LONG,
+  links,
+  route,
+  steps,
+  ringP,
+  RR,
+  ringA,
+  above,
+  alike,
+  pettifor,
+  split,
+  AX,
+  parts,
+  shared,
+  gaps,
+  stacked,
+} from '../model/similarity.js';
+import {colv, emph, fam, PROPS, RANK, sgn} from '../model/colour.js';
+import {S, VIEW, LAY, MODE, LOOPS} from '../model/state.js';
+import {score, kin, closest, ranked, tied} from '../model/visibility.js';
+import {mesh} from './gl.js';
+import {cmpZ, rampAt, partner, paint} from './view.js';
+import {FROM, tabs} from './sources.js';
+import {pickZ} from './controls.js';
+import {tri} from './weights.js';
+import {lbl} from './attract.js';
+
+export function readout() {
+  $('count').textContent = score(S.az, S.el);
+  $('rel').textContent = S.sel
+    ? `${E[S.sel - 1][0]} is ${T[S.sel - 1].vis ? 'readable' : 'hidden'}${rel.length ? `, with ${rel.filter(z => T[z - 1].vis).length} of ${rel.length} ${colv() ? 'others in its column' : 'closest'}` : ''}.`
+    : '';
+  const cz = cmpZ(),
+    near8 = kin();
+  T.forEach((t, i) => {
+    const e = cells[i];
+    const pv = S.view == 'prop',
+      m = pv ? (emph(t) < 0 ? -1 : 1) : S.view == 'col' || !S.sel ? (t.vis ? 1 : 0.22) : emph(t);
+    const k = m < 0 ? 1 : 0.08 + 0.92 * m;
+    e.style.background =
+      m < 0
+        ? 'repeating-linear-gradient(135deg,var(--line) 0 2px,transparent 2px 4px)'
+        : pv
+          ? rampAt(emph(t))
+          : `color-mix(in srgb,var(--${L[t.b.l]}) ${100 * k}%,transparent)`;
+    e.style.outline =
+      S.sel == t.Z
+        ? '2px solid var(--ink)'
+        : cz == t.Z
+          ? '2px dotted var(--ink)'
+          : near8.has(t.Z)
+            ? '1px solid var(--ink)'
+            : '';
+  });
+}
+$('map').innerHTML = T.map(
+  t =>
+    `<i data-z="${t.Z}" title="${E[t.Z - 1][1]}" style="grid-area:${t.b.per}/${OFF[t.b.l] + t.q + 1};background:var(--${L[t.b.l]})"></i>`,
+).join('');
+const cells = [...$('map').children];
+export function info() {
+  near();
+  $('msg').textContent = '';
+  $('best').textContent = S.sel ? 'Best angle for ' + E[S.sel - 1][0] : 'Best angle';
+  lbl();
+  const t = T[S.sel - 1];
+  if (!t) {
+    $('info').innerHTML = '<h2>No tile selected</h2><p class="soft">Tap one on the ribbon or the flat table.</p>';
+    return;
+  }
+  const [y, n] = E[S.sel - 1],
+    l = t.b.l,
+    g = l == 0 ? t.q + 1 : l == 2 ? t.q + 3 : l == 1 ? t.q + 13 : 0,
+    f = T.filter(fam)
+      .map(x => E[x.Z - 1][0])
+      .join(', ');
+  let note = X[t.Z]
+    ? `Observed: ${sup((conf(t).match(/^\[.*?\] /) || [''])[0] + X[t.Z])}. The ribbon position is the idealised one.`
+    : t.Z == 2 && t.col == T[3].col
+      ? 'Chemically group 18. The s loop puts it over beryllium.'
+      : t.Z > 103
+        ? 'Configuration is predicted, not measured.'
+        : '';
+  $('info').innerHTML =
+    `<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><h2>${t.Z} ${y}, ${n.toLowerCase()}</h2><p>${sup(conf(t))}</p></div><div class="row" style="flex:none;flex-wrap:nowrap"><button data-s="-1" aria-label="Previous element">‹</button><button data-s="1" aria-label="Next element">›</button></div></div>
+ <p class="soft">Period ${t.b.per}, ${L[l]} block${g ? (t.Z == 2 ? '' : ', group ' + g) : ''}. Column: ${f}.</p>${note ? `<p>${note}</p>` : ''}`;
+}
+export let rel = [];
+const isOpen = k => $('s-' + k).open,
+  sum = (k, t) => {
+    $('s-' + k).querySelector('small').textContent = t;
+  };
+// Each section draws itself only while open. Its heading always shows its current state
+export function near() {
+  rel = closest();
+  const x = S.sel,
+    A = x ? E[x - 1][0] : '',
+    y = partner();
+  sum(
+    'colour',
+    S.view == 'prop'
+      ? PROPS[S.prop][0]
+      : S.view == 'col'
+        ? x
+          ? 'Column of ' + A
+          : 'By block'
+        : VIEW[S.view][0] + (x ? ' to ' + A : ''),
+  );
+  sum('compare', y ? `${A} and ${E[y - 1][0]}` : x ? 'No data for ' + A : 'Pick an element');
+  sum('mix', S.w.every(v => Math.abs(v - 1 / 3) < 0.01) ? 'Even' : S.w.map(v => Math.round(v * 100)).join(' / '));
+  sum('line', SRC[S.src][0]);
+  $('films').firstChild.textContent = x ? 'Ride from ' + A : 'Surprise ride';
+  sum('shape', S.h > S.H / 4 + 1e-6 ? 'Turns overlap' : `H ${S.H.toFixed(1)}, height ${S.h.toFixed(2)}`);
+  sum('flat', x ? A + ' selected' : '');
+  if (isOpen('colour')) colours();
+  if (isOpen('compare'))
+    y
+      ? why(x, y)
+      : ($('why').textContent = x ? `There is too little data on ${A}.` : 'Tap an element on the ribbon to start.');
+  if (isOpen('mix')) tri();
+  if (isOpen('line')) audit();
+  $('cap').textContent =
+    'The whole table laid flat: s, f, d, p. Tap a cell to select it. ' +
+    (S.view == 'prop'
+      ? 'Coloured as on the ribbon.'
+      : !colv() && x
+        ? 'Stronger colour means more similar, and the closest are outlined.'
+        : 'Faint cells are blocked or edge-on.');
+}
+const tie = () => {
+  const a = ranked(),
+    n = tied(a),
+    e = a[7]?.[1],
+    p = Math.round(e * 100) + '%',
+    tap = '. Tap one to compare.';
+  return e < 0.3
+    ? tap + ' Only matches of 30% or more are outlined.'
+    : !n
+      ? ', outlined on the ribbon' + tap
+      : tap +
+        (n > a.length / 2
+          ? ` ${n} elements tie at ${p}, so those aren't outlined.`
+          : ` ${n} elements tie at ${p}, so they are all outlined.`);
+};
+function colours() {
+  $('viewnote').textContent =
+    S.view == 'col'
+      ? "Changes only the ribbon's colours. Tapping a tile highlights the elements stacked in line with it."
+      : VIEW[S.view][1];
+  if (S.view == 'prop') return legend();
+  if (S.view == 'col' || !S.sel) {
+    $('near').textContent = S.view == 'col' ? '' : 'Tap an element to compare from.';
+    return;
+  }
+  const c = partner();
+  $('near').innerHTML = rel.length
+    ? `<p class="lead">Closest to ${E[S.sel - 1][0]}${tie()}</p><div class="row">` +
+      rel
+        .map(
+          z =>
+            `<button data-z="${z}" class="chip" aria-pressed="${z == c}">${E[z - 1][0]} <small>${pct(sim(S.sel, z))}</small></button>`,
+        )
+        .join('') +
+      '</div>'
+    : `Not enough data to compare ${E[S.sel - 1][0]}.`;
+}
+const SRC = {
+  xtal: ['Crystals', 'strongest substitutions between ions of the same charge in known crystals'],
+  sim: ['Our score', 'closest pairs by Similarity at the current balance'],
+};
+$('audit').innerHTML =
+  `<p class="soft">Changes nothing else. This is Pettifor's line, bent into a ring and left open between its two ends. Each link joins a close pair by running along the line, so longer and deeper always means further apart. Dark links span more than ${LONG} steps.</p><div class="row" id="src" role="group" aria-label="Close pairs from">${Object.entries(
+    SRC,
+  )
+    .map(([k, v]) => `<button data-src="${k}">${v[0]}</button>`)
+    .join(
+      '',
+    )}</div><svg id="ring" viewBox="0 0 400 400" role="img" aria-label="Elements in Pettifor order around a ring, with links joining close pairs"></svg><p class="soft" id="ringnote"></p><p class="lead" id="longh"></p><div class="row" id="longs"></div>`;
+let linkKey = '',
+  LK = [];
+function audit() {
+  const k = S.src + (S.src == 'sim' ? S.w.join() : '');
+  if (k != linkKey) {
+    linkKey = k;
+    LK = links(S.src);
+  }
+  const x = S.sel,
+    y = partner(),
+    rk = z => PD[z - 1][5],
+    mine = l => l[0] == x || l[1] == x,
+    far = LK.filter(l => l[2] > LONG),
+    own = LK.filter(mine),
+    dim = own.length > 0;
+  const fx = q => q.map(v => v.toFixed(1)),
+    line = (a, b, c) => `<path d="M${route(rk(a), rk(b)).map(fx).join('L')}" class="${c}"></path>`;
+  let g = [...LK]
+    .sort((a, b) => (a[2] > LONG) - (b[2] > LONG) || mine(a) - mine(b))
+    .map(l => line(l[0], l[1], (l[2] > LONG ? 'far' : 'loc') + (dim && !mine(l) ? ' dim' : '')))
+    .join('');
+  if (x && y && PD[x - 1] && PD[y - 1]) {
+    const n = steps(x, y);
+    g +=
+      line(x, y, 'cmp') +
+      `<text x="200" y="192" class="mid">${n}</text><text x="200" y="216" class="mid2">step${n == 1 ? '' : 's'}</text><text x="200" y="234" class="mid2">${E[x - 1][0]} to ${E[y - 1][0]}</text>`;
+  }
+  for (const t of T)
+    if (PD[t.Z - 1]) {
+      const p = rk(t.Z),
+        a = fx(ringP(p - 0.42, RR + 5)),
+        b = fx(ringP(p + 0.42, RR + 5));
+      g += `<path d="M${a}A${RR + 5} ${RR + 5} 0 0 1 ${b}" stroke="var(--${L[t.b.l]})" class="seg"></path>`;
+    }
+  // Labels: both ends of the line, every long link and the current pair, nudged apart and tied back with a leader
+  const by = T.filter(t => PD[t.Z - 1])
+      .map(t => t.Z)
+      .sort((a, b) => rk(a) - rk(b)),
+    want = new Set([by[0], by[by.length - 1], ...far.flatMap(l => [l[0], l[1]]), ...own.flatMap(l => [l[0], l[1]])]);
+  if (x && PD[x - 1]) {
+    want.add(x);
+    if (y) want.add(y);
+  }
+  const lab = by.filter(z => want.has(z)).map(z => ({z, p: rk(z), q: rk(z)})),
+    gap = Math.min(1.72, 101 / Math.max(1, lab.length - 1));
+  for (let n = 0; n < 200; n++)
+    for (let i = 1; i < lab.length; i++) {
+      const d = lab[i - 1].q + gap - lab[i].q;
+      if (d > 0) {
+        lab[i - 1].q -= d / 2;
+        lab[i].q += d / 2;
+      }
+    }
+  for (const l of lab) {
+    const a = (ringA(l.q) * 180) / Math.PI,
+      flip = Math.cos(ringA(l.q)) < 0,
+      at = fx(ringP(l.q, RR + 23)),
+      on = l.z == x || l.z == y;
+    g += `<path d="M${fx(ringP(l.p, RR + 9))}L${fx(ringP(l.q, RR + 19))}" class="tie"></path><text x="${at[0]}" y="${at[1]}" class="${on ? 'on' : ''}" text-anchor="${flip ? 'end' : 'start'}" transform="rotate(${(flip ? a + 180 : a).toFixed(1)} ${at})">${E[l.z - 1][0]}</text>`;
+  }
+  $('ring').innerHTML = g;
+  for (const b of $('src').children) b.setAttribute('aria-pressed', b.dataset.src == S.src);
+  const nf = own.filter(l => l[2] > LONG).length;
+  $('ringnote').textContent =
+    `The ${LK.length} ${SRC[S.src][1]}. ${far.length} are long links.${x ? (own.length ? ` ${E[x - 1][0]} has ${own.length}, ${nf || 'none'} of them long.` : ` None involve ${E[x - 1][0]}.`) : ''}`;
+  $('longh').textContent = far.length ? 'Long links' : '';
+  $('longs').innerHTML = far
+    .map(
+      l =>
+        `<button class="chip" data-a="${l[0]}" data-b="${l[1]}" aria-pressed="${mine(l) && (l[0] == y || l[1] == y)}">${E[l[0] - 1][0]}/${E[l[1] - 1][0]} <small>${l[2]}</small></button>`,
+    )
+    .join('');
+}
+$('audit').onclick = e => {
+  const b = e.target.closest('button');
+  if (b?.dataset.src) {
+    S.src = b.dataset.src;
+    near();
+    return;
+  }
+  if (b?.dataset.a) {
+    S.sel = +b.dataset.a;
+    S.cmp = +b.dataset.b;
+    const q = `[data-a="${b.dataset.a}"][data-b="${b.dataset.b}"]`;
+    info();
+    mesh();
+    paint();
+    $('longs').querySelector(q)?.focus();
+    return;
+  }
+  if (e.target.closest('#ring')) {
+    const r = $('ring').getBoundingClientRect(),
+      X = ((e.clientX - r.left) / r.width) * 400 - 200,
+      Y = ((e.clientY - r.top) / r.height) * 400 - 200;
+    if (Math.hypot(X, Y) < RR * 0.82) return;
+    let a = (Math.atan2(Y, X) * 180) / Math.PI + 70;
+    a = ((a % 360) + 360) % 360;
+    if (a > 322 && a < 358) return;
+    const p = Math.max(1, Math.min(103, Math.round(((a >= 358 ? 0 : a) / 320) * 102) + 1));
+    pickZ(PD.findIndex(r => r && r[5] == p) + 1);
+  }
+};
+// Legend for the property view: values sit at their rank, so the scale is even in elements, not in units
+function legend() {
+  const {v, o, r} = RANK[S.prop],
+    [n, , f, d] = PROPS[S.prop],
+    q = [0, 0.25, 0.5, 0.75, 1],
+    z = S.sel,
+    x = z ? v[z - 1] : null,
+    A = z ? E[z - 1][0] : '',
+    u = z && S.prop == 'grow' ? above(T[z - 1]) : 0,
+    U = u ? E[u.Z - 1][0] : '';
+  $('near').innerHTML =
+    `<div class="row">` +
+    Object.entries(PROPS)
+      .map(([k, p]) => `<button data-p="${k}" aria-pressed="${k == S.prop}">${p[0]}</button>`)
+      .join('') +
+    `</div>
+ <div id="leg"><div style="background:linear-gradient(90deg,${[0, 0.25, 0.5, 0.75, 1].map(rampAt)})">${x == null ? '' : `<i style="left:${r[z - 1] * 100}%"></i>`}</div><p>${q.map(k => `<span>${f(o[Math.round(k * (o.length - 1))])}</span>`).join('')}</p></div>
+ <p class="soft">${z ? (x == null ? `No value for ${A}${S.prop != 'grow' || !PD[z - 1] ? '' : u ? `, because it shares no common charge with ${U} that has a radius` : ', because nothing is above it in its block'}. ` : `${A}: ${f(x)}${u ? ' against ' + U : ''}. `) : ''}${d}</p><p class="soft links">Source: ${FROM[S.prop == 'grow' ? 'rad' : S.prop][2]}</p>`;
+  tabs($('near'));
+}
+// Side-by-side values behind one similarity score
+function why(x, y) {
+  const a = PD[x - 1],
+    b = PD[y - 1],
+    A = E[x - 1],
+    Bn = E[y - 1],
+    opt = T.map(t =>
+      t.Z != x && PD[t.Z - 1]
+        ? `<option value="${t.Z}"${t.Z == y ? ' selected' : ''}>${E[t.Z - 1][0]} ${E[t.Z - 1][1]}</option>`
+        : '',
+    ).join('');
+  const head = `<div class="row whead"><label for="cmp">${A[0]} against</label><select id="cmp">${opt}</select><button id="goto">Select ${Bn[0]}</button></div>`;
+  const s1 = alike(x, y),
+    s2 = pettifor(x, y),
+    note = split(x, y)
+      ? 'These differ because they ask different questions. Similarity compares the atoms themselves; Pettifor compares the compounds they form.'
+      : '';
+  const scores = (m = '') =>
+    `<p class="lead both"><span>Similarity <b>${s1 == null ? 'no data' : pct(s1)}</b></span><span>Pettifor <b>${pct(s2)}</b></span></p>` +
+    (m || note ? `<p class="soft" style="margin-bottom:6px">${[m, note].filter(Boolean).join(' ')}</p>` : '');
+  const tab = rows =>
+    `<table><thead><tr><th></th><th>${A[0]}</th><th>${Bn[0]}</th><th>Gap</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const row = (n, p, q, d, c) =>
+    `<tr><th>${n}</th><td>${p}</td><td>${q}</td><td><b class="bar"><i style="width:${Math.min(100, d * 50)}%${c ? `;background:rgb(${AX[c - 1][2]})` : ''}"></i></b></td></tr>`;
+  const last = row('Pettifor rank', a[5], b[5], steps(x, y) / 51);
+  const g = parts(x, y);
+  if (!g) {
+    $('why').innerHTML = head + scores() + tab(last);
+    return;
+  }
+  const none = '<span class="soft">none</span>',
+    num = (q, f) => (q == null ? none : f(q)),
+    d = g.map(Math.sqrt),
+    k = shared(a, b),
+    st = r => r[4].map(sgn).join(', '),
+    val = r => sgn(r[9]);
+  const rad = r =>
+    r[4][0] === 0
+      ? none
+      : k.length
+        ? k.map(c => r[6][c].toFixed(2)).join(', ')
+        : r[1] == null
+          ? none
+          : `${r[1].toFixed(2)} at ${sgn(r[2])}`;
+  const G3 = gaps(x, y),
+    part = G3.map((q, i) => q * S.w[i]),
+    t = part[0] + part[1] + part[2],
+    top = part.indexOf(Math.max(...part));
+  $('why').innerHTML =
+    head +
+    scores(t > 1e-6 ? `${AX[top][0]} makes up ${Math.round((part[top] / t) * 100)}% of the gap.` : '') +
+    tab(
+      row('Valence', val(a), val(b), d[0], 1) +
+        row('Oxidation states', st(a), st(b), d[1], 1) +
+        row(
+          'Electronegativity',
+          num(a[0], q => q.toFixed(2)),
+          num(b[0], q => q.toFixed(2)),
+          d[2],
+          2,
+        ) +
+        row('Ionisation energy, eV', a[3].toFixed(1), b[3].toFixed(1), d[3], 2) +
+        row('Ionic radius, Å' + (k.length ? ' at ' + k.map(sgn).join(', ') : ''), rad(a), rad(b), d[4], 3) +
+        last,
+    );
+}
+export function ui() {
+  $('chem').innerHTML =
+    `Stacked neighbours are closer than <b>${pct(stacked())}%</b> of pairs on average (chance is 50%).`;
+  $('H').value = S.H;
+  $('h').value = S.h;
+  $('mode').hidden = $('modenote').hidden = S.lay == 'cro' || S.lay == 'three';
+  $('loop').hidden = $('loopnote').hidden = S.lay != 'pair' && S.lay != 'nest';
+  $('Ho').textContent = S.H.toFixed(1) + ' tiles';
+  $('ho').textContent = S.h.toFixed(2) + ' tiles';
+  const bad = S.h > S.H / 4 + 1e-6;
+  $('clash').textContent = bad
+    ? `Turns overlap: height exceeds H/4 (${(S.H / 4).toFixed(2)})`
+    : `Clear: height is ${Math.round((S.h / S.H) * 400)}% of the H/4 limit`;
+  $('clash').style.color = bad ? 'light-dark(#b3200f,#ff8a78)' : '';
+  $('lay').value = S.lay;
+  $('laynote').textContent = LAY[S.lay][1];
+  for (const [id, M, k] of [
+    ['mode', MODE, 'mode'],
+    ['loop', LOOPS, 'loop'],
+    ['view', VIEW, 'view'],
+  ]) {
+    $(id).innerHTML = Object.keys(M)
+      .map(x => `<button data-k="${k}" data-v="${x}" aria-pressed="${S[k] == x}">${M[x][0]}</button>`)
+      .join('');
+    $(id + 'note').textContent = M[S[k]][1];
+  }
+}

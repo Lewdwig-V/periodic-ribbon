@@ -2,16 +2,18 @@
 
 This file provides guidance to coding agents, such as Claude Code, when working with code in this repository.
 
-A 3D periodic table drawn as one continuous ribbon. The whole app is `index.html`: one file, no build step, no runtime dependencies, WebGL. Open it in a browser to run it. Keep it that way: README promises that a downloaded copy just works.
+A 3D periodic table drawn as one continuous ribbon. The published app is `index.html`: one file, no runtime dependencies, WebGL. Open it in a browser to run it. Keep it that way: README promises that a downloaded copy just works. It is built from `src/`, so never edit it directly.
 
 ## Commands
 
 ```sh
+npm install                                   # once, for esbuild
+npm run build                                 # src/ to index.html. Run it after any change in src/, and before the page tests
 node --test                                   # everything, about 20 s
 node --test test/page.test.mjs                # the page in a real browser: layout, panels, dragging, the ride
 node --test --test-name-pattern="valence"     # one test, by name
-python tools/build_table.py --check           # embedded data and elements.csv match data/ (stdlib only)
-python tools/build_table.py                   # re-embed after changing data/ or the overrides in this script
+python tools/build_table.py --check           # src/model/data.js and elements.csv match data/ (stdlib only)
+python tools/build_table.py                   # rewrite both after changing data/ or the overrides in this script, then build
 python tools/benchmark.py                     # Similarity against crystal data; needs pymatgen and scipy
 ```
 
@@ -25,21 +27,24 @@ The tests are independent, so the full suite can also be split by name pattern i
 
 The page tests drive Chrome or Edge over its debugging port, with software WebGL and no network. They are skipped, and say so, if neither browser is found: set `CHROME` to its path.
 
-There is no linter, package.json or CI. `.prettierrc` holds the code style. The script and styles in `index.html` follow it too, but don't run Prettier on that file: it would rewrite the markup as well.
+The build test is skipped, and says so, without `npm install`. Nothing else needs it.
 
-## How index.html is organised
+There is no linter or CI. `.prettierrc` holds the code style: run Prettier on `src`, `test` and `tools/*.mjs`. `.prettierignore` leaves out generated files and the hand-laid markup.
 
-The single `<script>` has two halves:
+## How the code is organised
 
-1. **Model**, from the top to `self.PT={...}; geom();`. Data, similarity, layouts, geometry, visibility, camera paths and the MP4 writer. No DOM.
-2. **Page**, inside `if(self.document&&$('c').getContext){...}`. WebGL, panels, events, video encoding.
+`src/index.html` is the markup and `src/style.css` the styles. The script is ES modules in two halves:
 
-`test/model.test.mjs` and `tools/dump_scores.mjs` read `index.html`, take the text between the first `<script>` and `</script>`, and `eval` it with `document` undefined. So:
+1. **Model**, `src/model/`: data, similarity, layouts, geometry, visibility, camera paths and the MP4 writer. No DOM, and no circular imports. `test/model.test.mjs` and `tools/dump_scores.mjs` import it straight into Node.
+2. **Page**, `src/page/`: WebGL, panels, events, video encoding. `src/main.js` imports it all and starts it.
 
-- Nothing in the model half may touch the DOM when it loads.
-- A model function is only testable if it is listed in `self.PT`.
-- The page half is tested from outside, by `test/page.test.mjs`. It isn't tested on filming to the end, colour schemes, or Firefox and Safari.
-- The page half redeclares a few model names (`ln`, `turn`) with different meanings.
+`tools/build.mjs` bundles the script with esbuild and puts it and the styles into the markup. Comments in the script don't reach the published page.
+
+- **`index.html` is generated.** Change `src/`, run `npm run build`, and commit both. `test/build.test.mjs` fails if they don't match.
+- **Page modules import each other in circles.** That is safe only while they use each other inside functions. A page module that needs another one's value while loading can get `undefined` with no error, because esbuild turns `const` into `var`. To check, serve `src/` from any local web server and open it: there the same mistake is an error.
+- A module can't assign another module's variable. Export a function that does it, like `measure()` in `view.js` or `drop()` in `attract.js`.
+- The page half is tested from outside, by `test/page.test.mjs`, which reads the model through `self.PT`, set in `main.js`. It isn't tested on filming to the end, colour schemes, or Firefox and Safari.
+- `ln` and `turn` each mean one thing in the model and another in the page.
 
 ### State and redraw
 
@@ -67,9 +72,9 @@ A view is `{az,el,ro,o,ip,hf}`, and `tour(t,...)` and `clip()` are pure function
 
 ## Data pipeline
 
-`tools/fetch_data.py`, `fetch_links.py` and `compute_sp_gap.py` write `data/*.json`. `tools/build_table.py` applies the hand-made overrides (`CHARGE`, `REVISED_EN`, Ra, No), then rewrites the `const PD=` and `const XL=` lines in `index.html` and all of `data/elements.csv`. Never edit those by hand, and keep each on a single line below its `prettier-ignore`, because the script finds them by regex.
+`tools/fetch_data.py`, `fetch_links.py` and `compute_sp_gap.py` write `data/*.json`. `tools/build_table.py` applies the hand-made overrides (`CHARGE`, `REVISED_EN`, Ra, No), then writes `src/model/data.js` (`PD` and `XL`) and `data/elements.csv`. Never edit those by hand.
 
-`PD[Z-1]` is a positional row. Indices 0 to 8 come from `build_table.py`; the page adds 9 (valence) and 10 (growth from above) at load. A new source column therefore means moving those two.
+`PD[Z-1]` is a positional row. Indices 0 to 8 come from `build_table.py`; `elements.js` adds 9 (valence) and `similarity.js` 10 (growth from above) at load. A new source column therefore means moving those two.
 
 ## Changes that reach several places
 
