@@ -1,0 +1,174 @@
+import {$} from './dom.js';
+import {E} from '../model/elements.js';
+import {S} from '../model/state.js';
+import {clip} from '../model/tour.js';
+import {mp4} from '../model/mp4.js';
+import {cv, mesh, gl} from './gl.js';
+import {render, draw} from './view.js';
+import {stop, drop, an, nextDoor} from './attract.js';
+
+// Save a video. Each frame is drawn and encoded in turn, however long that takes, so none is dropped. The dialog is modal, so nothing can change meanwhile
+const LIVE = 'https://lewdwig-v.github.io/periodic-ribbon/',
+  FW = 1280,
+  FH = 720,
+  FPS = 60,
+  ROOM = 17e6 * 8;
+const pause = () => new Promise(r => setTimeout(r)),
+  NCLX = {bt709: 1, bt470bg: 5, smpte170m: 6, 'iec61966-2-1': 13, rgb: 0};
+async function encode(c, job) {
+  if (!self.VideoEncoder) return null;
+  let conf;
+  for (const p of ['640028', '4d0028', '42e028', '42001f']) {
+    const q = {
+      codec: 'avc1.' + p,
+      width: FW,
+      height: FH,
+      framerate: FPS,
+      bitrate: Math.min(5e6, ROOM / c.len),
+      avc: {format: 'avc'},
+    };
+    if ((await VideoEncoder.isConfigSupported(q).catch(() => 0))?.supported) {
+      conf = q;
+      break;
+    }
+  }
+  if (!conf) return null;
+  let desc, cs, err;
+  const out = [],
+    n = Math.round(c.len * FPS),
+    enc = new VideoEncoder({
+      error: e => (err = e),
+      output: (k, m) => {
+        const d = m?.decoderConfig;
+        if (d?.description) {
+          const b = d.description;
+          desc = new Uint8Array(
+            ArrayBuffer.isView(b) ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b.slice(0),
+          );
+          cs = d.colorSpace;
+        }
+        const data = new Uint8Array(k.byteLength);
+        k.copyTo(data);
+        out.push({data, key: k.type == 'key', at: Math.round((k.timestamp * FPS) / 1e6)});
+      },
+    });
+  try {
+    enc.configure(conf);
+    let rest = performance.now();
+    for (let i = 0; i < n; i++) {
+      if (job.off) return 'off';
+      if (err) throw err;
+      render(c.at(i / FPS), [FW, FH]);
+      const f = new VideoFrame(cv, {timestamp: Math.round((i * 1e6) / FPS), duration: Math.round(1e6 / FPS)});
+      enc.encode(f, {keyFrame: i % (FPS * 2) == 0});
+      f.close();
+      while (enc.encodeQueueSize > 6 && !err && !job.off) await pause();
+      if (performance.now() - rest > 30) {
+        job.tell(i / n);
+        await pause();
+        rest = performance.now();
+      }
+    }
+    await enc.flush();
+    if (err) throw err;
+  } finally {
+    if (enc.state != 'closed') enc.close();
+  }
+  const nc = cs && [cs.primaries, cs.transfer, cs.matrix].map(k => NCLX[k]);
+  return new Blob(mp4(out, desc, FW, FH, FPS, nc?.every(k => k != null) ? [...nc, cs.fullRange] : null), {
+    type: 'video/mp4',
+  });
+}
+let job = null;
+async function film(kind) {
+  stop();
+  drop();
+  cancelAnimationFrame(an);
+  const from = S.sel || nextDoor(),
+    name = kind == 'show' ? 'Whole show' : 'Ride from ' + E[from - 1][0],
+    say = t => ($('studiop').textContent = t),
+    part = (id, on) => ($(id).hidden = !on);
+  let url;
+  $('studioh').textContent = name;
+  $('studioc').textContent = 'Cancel';
+  part('studiob', 1);
+  for (const q of ['studiov', 'studios', 'studiod']) part(q);
+  say('Getting ready…');
+  $('studiob').value = 0;
+  $('studio').showModal();
+  cv.style.objectFit = 'contain';
+  const me = (job = {
+    tell: k => {
+      $('studiob').value = k;
+      say(`Filming, ${Math.round(k * 100)}%. Keep this page in view.`);
+    },
+  });
+  $('studio').onclose = () => {
+    me.off = true;
+    $('studiov').removeAttribute('src');
+    $('studiov').load();
+    if (url) URL.revokeObjectURL(url);
+    if (job == me) {
+      job = null;
+      cv.style.objectFit = '';
+      mesh();
+      draw();
+    }
+  };
+  await pause();
+  let b,
+    why = '';
+  // Column view dims all but the selected element's column, which makes for a gloomy film, so leave the highlight out
+  if (S.view == 'col') {
+    const q = [S.sel, S.cmp];
+    S.sel = S.cmp = 0;
+    mesh();
+    [S.sel, S.cmp] = q;
+  }
+  try {
+    const c = clip(kind, from, FW / FH, S.az);
+    b = c ? await encode(c, me) : 0;
+  } catch (e) {
+    why = e?.message || String(e);
+    b = undefined;
+  }
+  if (me.off || b == 'off') return;
+  cv.style.objectFit = '';
+  mesh();
+  draw();
+  part('studiob');
+  $('studioc').textContent = 'Close';
+  if (!b)
+    return say(
+      b === null
+        ? 'This browser can’t make an MP4. Chrome, Edge and Safari 16.4 or later can.'
+        : b === 0
+          ? 'The ribbon is packed too tightly to ride. Raise H or lower the height under Ribbon shape.'
+          : 'That didn’t work. ' + why,
+    );
+  const file = new File([b], `periodic-ribbon-${name.toLowerCase().replace(/ /g, '-')}.mp4`, {type: 'video/mp4'}),
+    v = $('studiov');
+  url = URL.createObjectURL(file);
+  v.src = url;
+  part('studiov', 1);
+  v.play().catch(() => {});
+  say(`${(b.size / 1e6).toFixed(1)} MB, 720p, 60 frames a second.`);
+  $('studiod').href = url;
+  $('studiod').download = file.name;
+  part('studiod', 1);
+  if (navigator.canShare?.({files: [file]})) {
+    part('studios', 1);
+    $('studios').onclick = () => navigator.share({files: [file]}).catch(() => {});
+  }
+}
+$('studioc').onclick = () => $('studio').close();
+$('films').onclick = e => {
+  const k = e.target.closest('button')?.dataset.film;
+  if (k && gl) film(k);
+};
+// A page that embeds this one in a frame may block downloads and sharing
+if (self !== top) {
+  $('filmnote').innerHTML =
+    `Videos can't be saved while this page is embedded in another. <a href="${LIVE}" target="_blank" rel="noopener">Open the live page</a> to make one.`;
+  $('films').style.display = 'none';
+}

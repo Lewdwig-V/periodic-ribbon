@@ -8,7 +8,7 @@ The periodic table as one unbroken 3D ribbon. Each s, p, d and f block is a loop
 
 ## Running it
 
-Use the [live version](https://lewdwig-v.github.io/periodic-ribbon/), or download [`index.html`](index.html) ("Download raw file" on GitHub) and open your copy in a browser. It is one file with no build step or runtime dependencies (the web font is optional). It needs WebGL.
+Use the [live version](https://lewdwig-v.github.io/periodic-ribbon/), or download [`index.html`](index.html) ("Download raw file" on GitHub) and open your copy in a browser. It is one file with no runtime dependencies (the web font is optional). It needs WebGL.
 
 ## How to read it
 
@@ -109,7 +109,7 @@ By default the links are the strongest 15% of the same-charge substitutions used
 
 - The ribbon follows idealised Madelung filling. The 20 elements whose accepted ground states differ are marked with a dot.
 - In the layouts with a separate s loop, helium sits over beryllium. The Crookes, Schaltenbrand and Mazurs layouts group it with the other noble gases. Lutetium sits under yttrium wherever the f loop holds La to Yb; the Schaltenbrand and Crookes layouts put lanthanum there instead. Neither choice is meant as a ruling on group 3.
-- Similarity scores are a ranking, not a measurement. The scale factors, the even balance and the list of common oxidation states are judgement calls, checked in the next section. They sit in `parts`, `val` and `S.w` in `index.html`.
+- Similarity scores are a ranking, not a measurement. The scale factors, the even balance and the list of common oxidation states are judgement calls, checked in the next section. They sit in `parts` (`similarity.js`), `val` (`elements.js`) and `D.w` (`state.js`), all in `src/model`.
 - Ionic radii are compared at the charges two elements share. If they share none, each uses its usual charge (`CHARGE` in `tools/build_table.py`), so an anion can end up measured against a cation.
 - Electronegativity and ionisation energy are near-duplicates (r = 0.92 over the 82 elements with full data), so they share a weight. Full Mahalanobis whitening was rejected: it would scale their small residual difference up to the same importance as everything else.
 - Two kinds of odd result come from the data, not the chemistry. N/P scores 23 mostly because N³⁺ and N⁵⁺ have tiny, notional radii. Hydrogen and astatine have no radius in the source, so a typical size gap is filled in, which is partly why hydrogen comes out as carbon's closest match.
@@ -139,13 +139,17 @@ Substitution is one kind of similarity, and a strict one about size: Be/Mg is in
 
 ## Development
 
+The code is in `src/`, and `index.html` is built from it. Building needs Node.
+
 ```sh
+npm install                          # once, for esbuild
+npm run build                        # src/ to index.html
 node --test                          # geometry, layouts, visibility and similarity, then the page itself in Chrome or Edge
-python tools/build_table.py --check  # embedded data and elements.csv match data/
+python tools/build_table.py --check  # src/model/data.js and elements.csv match data/
 python tools/benchmark.py            # needs pymatgen and scipy
 ```
 
-To refresh the data, run `tools/fetch_data.py`, `tools/fetch_links.py` (needs pymatgen) and `tools/compute_sp_gap.py` (needs PySCF), then `tools/build_table.py`.
+To refresh the data, run `tools/fetch_data.py`, `tools/fetch_links.py` (needs pymatgen) and `tools/compute_sp_gap.py` (needs PySCF), then `tools/build_table.py` and `npm run build`.
 
 ## Sources and prior art
 

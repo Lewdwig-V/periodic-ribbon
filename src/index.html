@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<!-- MIT License: https://github.com/Lewdwig-V/periodic-ribbon/blob/main/LICENSE
+     Includes data from mendeleev and pymatgen, also MIT. Notices: https://github.com/Lewdwig-V/periodic-ribbon/blob/main/THIRD_PARTY_NOTICES.md -->
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lobed ribbon periodic table</title>
+<meta name="description" content="Interactive 3D periodic table drawn as one unbroken helical ribbon, with s, p, d and f blocks as loops sharing a vertical spine. Drag to rotate, change period pitch and ribbon height, compare seven loop layouts, five of them after Crookes, Schaltenbrand, Janet and Mazurs, shade tiles by chemical similarity or a single property, see why two elements score as they do, and see how many are readable from each angle. A spiral or helix periodic table explorer.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;750&display=swap">
+<link rel="stylesheet" href="style.css"></head><body><main>
+<header><h1>Lobed ribbon periodic table</h1><p class="soft">Drag to rotate, or with the right button, Shift or two fingers to move. Pinch or scroll to zoom. Tap a tile to select it.</p></header>
+<section id="main">
+<div id="pick"><label for="lay">Layout</label><select id="lay"></select><button id="prev" aria-label="Previous layout">‹</button><button id="next" aria-label="Next layout">›</button><button id="reset">Reset everything</button></div>
+<div id="stage"><canvas id="c" tabindex="0" aria-label="3D ribbon periodic table. Arrow keys rotate."></canvas></div>
+<div class="row"><button id="best">Best angle</button><button id="top">Top view</button><button id="demo">Attract mode</button></div><p id="msg" role="status"></p>
+<p id="laynote"></p>
+<p class="soft"><span id="seen"><b id="count"></b> of 118 tiles are readable from here. <span id="rel"></span></span> <span id="chem"></span></p>
+</section>
+<div class="side">
+<section id="info" aria-live="polite"></section>
+<div id="secs"><div>
+<details id="s-colour"><summary>Ribbon colours<small></small></summary><div><p class="soft" id="viewnote"></p><div class="row" id="view" role="group" aria-label="Colour the ribbon by"></div><div id="near"></div></div></details>
+<details id="s-compare"><summary>Compare two elements<small></small></summary><div><p class="soft">Changes nothing else. The second element gets a dashed outline on the ribbon.</p><div id="why"></div></div></details>
+</div><div>
+<details id="s-mix"><summary>Similarity mix<small></small></summary><div><p class="soft">What should count as similar? This changes every Similarity score: ribbon colours, comparisons and the layout's stacked score.</p><div id="weights"></div></div></details>
+<details id="s-line"><summary>Pettifor's line<small></small></summary><div id="audit"></div></details>
+<details id="s-shape"><summary>Ribbon shape<small></small></summary><div><p class="soft">Changes the ribbon's proportions, and so how many tiles are readable.</p>
+<label for="H">Period pitch H <output id="Ho"></output><input id="H" type="range" min="1.2" max="6" step=".1"></label>
+<label for="h">Ribbon height <output id="ho"></output><input id="h" type="range" min=".2" max="1.2" step=".05"></label>
+<p id="clash" style="font-weight:600"></p>
+<div class="row" id="loop" role="group" aria-label="Loop shape" style="margin-top:10px"></div><p class="soft" id="loopnote"></p>
+<div class="row" id="mode" role="group" aria-label="Pitch rule" style="margin-top:10px"></div><p class="soft" id="modenote" style="margin-top:8px"></p></div></details>
+<details id="s-flat"><summary>Flat table<small></small></summary><div><p class="soft" id="cap"></p><div id="map" aria-hidden="true"></div></div></details>
+<details id="s-film"><summary>Save a video<small>MP4</small></summary><div><p class="soft" id="filmnote">Films the ribbon as it looks now, in this layout and these colours, though Column view is filmed without its highlight. The ride takes about 40 seconds and the whole show a minute and a half. Both loop, and fit under Discord's 20 MB limit.</p><div class="row" id="films" style="margin-top:10px"><button data-film="ride"></button><button data-film="show">Whole show</button></div></div></details>
+<details id="s-src"><summary>Sources and data<small>Check the working</small></summary><div><p id="srctop"></p><ul id="srcs"></ul></div></details>
+</div></div>
+</div>
+</main>
+<footer class="soft links">Free to use, change and share under the <a href="https://github.com/Lewdwig-V/periodic-ribbon/blob/main/LICENSE">MIT licence</a>. <a href="https://github.com/Lewdwig-V/periodic-ribbon">Source code on GitHub</a></footer>
+<dialog id="studio" aria-labelledby="studioh"><h2 id="studioh"></h2><p id="studiop" role="status"></p><progress id="studiob" max="1" value="0"></progress><video id="studiov" controls loop muted playsinline hidden></video><div class="row"><button id="studioc"></button><button id="studios" class="yes" hidden>Share</button><a id="studiod" class="yes" hidden>Download</a></div></dialog>
+<dialog id="ask" aria-labelledby="askh" aria-describedby="askp"><h2 id="askh">Reset everything?</h2><p id="askp"></p><form method="dialog" class="row"><button value="no" autofocus>Cancel</button><button value="yes" class="yes">Reset everything</button></form></dialog>
+<script type="module" src="main.js"></script></body></html>

@@ -4,7 +4,7 @@ This project includes data from two other MIT-licensed projects. Their notices a
 
 ## mendeleev
 
-Used in `data/mendeleev.json`, `data/elements.csv` and the element table in `index.html`. Source: https://github.com/lmmentel/mendeleev
+Used in `data/mendeleev.json`, `data/elements.csv`, `src/model/data.js` and the element table in `index.html`. Source: https://github.com/lmmentel/mendeleev
 
 ```
 The MIT License (MIT)
@@ -32,7 +32,7 @@ SOFTWARE.
 
 ## pymatgen
 
-Used in `data/links.json` and the crystal links in `index.html`. Source: https://github.com/materialsproject/pymatgen-core
+Used in `data/links.json`, `src/model/data.js` and the crystal links in `index.html`. Source: https://github.com/materialsproject/pymatgen-core
 
 ```
 The MIT License (MIT)

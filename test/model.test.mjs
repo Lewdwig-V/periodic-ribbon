@@ -1,41 +1,32 @@
 // Runs the page's own script without a DOM: geometry, visibility and similarity only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-globalThis.self = globalThis;
-globalThis.document = undefined;
-(0, eval)(html.split('<script>')[1].split('</script>')[0]);
-const {
-  S,
-  T,
-  B,
-  X,
-  geom,
-  best,
-  score,
-  closest,
-  conf,
-  sim,
-  PD,
-  at,
-  frame,
-  track,
-  parts,
-  gaps,
-  stacked,
-  pettifor,
-  split,
-  links,
-  route,
-  dip,
+import {B, T, X, conf} from '../src/model/elements.js';
+import {
   LONG,
-  XL,
+  above,
+  dip,
+  gaps,
+  links,
+  parts,
+  pettifor,
   regions,
-  RANK,
+  route,
   shared,
-} = globalThis.PT;
+  sim,
+  split,
+  stacked,
+} from '../src/model/similarity.js';
+import {PD, XL} from '../src/model/data.js';
+import {RANK, emph, tone} from '../src/model/colour.js';
+import {S} from '../src/model/state.js';
+import {G, at, fall, frame, geom} from '../src/model/layout.js';
+import {best, cam, cast, closest, kin, score, tied} from '../src/model/visibility.js';
+import {RIDE, air} from '../src/model/ride.js';
+import {CUT, DOORS, LOOP, clip, tour} from '../src/model/tour.js';
+import {mp4} from '../src/model/mp4.js';
+
+const track = () => G;
 const reset = o => {
   Object.assign(
     S,
@@ -353,7 +344,7 @@ test('growth from above shows the lanthanide contraction', () => {
   assert.ok(mean(row(5)) > 0.15 && Math.abs(mean(row(6))) < 0.01);
   assert.ok(Math.abs(v[71] - (0.71 / 0.72 - 1)) < 1e-9); // Hf over Zr, both 4+
   assert.equal(v[78], null); // Au(III) and Ag(I) share no common charge
-  assert.ok(T.filter(t => t.Z <= 103 && !self.PT.above(t)).every(t => v[t.Z - 1] === null));
+  assert.ok(T.filter(t => t.Z <= 103 && !above(t)).every(t => v[t.Z - 1] === null));
 });
 
 test('concentric rings, as drawn, are evenly spaced with s innermost', () => {
@@ -371,7 +362,6 @@ test('concentric rings, as drawn, are evenly spaced with s innermost', () => {
 });
 
 test('attract mode misses the ribbon in every layout, narrowly, and never cuts', () => {
-  const {tour, LOOP, cam} = globalThis.PT;
   for (const [lay, H, h, heading, loop = 'arc'] of [
     ...LAYOUTS.flatMap(l => [
       [l, 2.8, 0.6, 0],
@@ -406,7 +396,6 @@ test('attract mode misses the ribbon in every layout, narrowly, and never cuts',
 });
 
 test('any element can be boarded: a clear way in, a ride of three dozen tiles, a clear way out', () => {
-  const {air, cam, RIDE} = globalThis.PT;
   for (const [lay, loop] of [...LAYOUTS.map(l => [l, 'arc']), ['pair', 'cloth']]) {
     reset({lay, loop});
     const p = track().flatMap(g => Array.from({length: g.n * 6 + 1}, (_, i) => at(g, i / (g.n * 6))));
@@ -443,8 +432,7 @@ test('any element can be boarded: a clear way in, a ride of three dozen tiles, a
 });
 
 test('clothoid loops: no jump in position, heading, curvature or slope, and the same columns', () => {
-  const {fall} = globalThis.PT,
-    e = 1e-4;
+  const e = 1e-4;
   const kap = (g, u) => {
     const a = frame(g, Math.max(0, u - e))[1],
       b = frame(g, Math.min(1, u + e))[1];
@@ -479,7 +467,6 @@ test('clothoid loops: no jump in position, heading, curvature or slope, and the 
 });
 
 test('clothoid lines of sight agree with brute force', () => {
-  const {cast, cam} = globalThis.PT;
   let seed = 7,
     off = 0;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
@@ -528,11 +515,10 @@ test('best angle always shows the selected tile, and its whole column', () => {
 });
 
 test('a boarded ride never snaps round or touches the ribbon, from boarding to pulling away', () => {
-  const {tour, LOOP, RIDE, cam} = globalThis.PT;
   for (const [lay, loop] of [...LAYOUTS.map(l => [l, 'arc']), ['pair', 'cloth'], ['nest', 'cloth']]) {
     reset({lay, loop});
     const p = track().flatMap(g => Array.from({length: g.n * 6 + 1}, (_, i) => at(g, i / (g.n * 6))));
-    for (const Z of [7, 35, 50, 60, 82, 118, ...globalThis.PT.DOORS])
+    for (const Z of [7, 35, 50, 60, 82, 118, ...DOORS])
       for (const heading of [1.1, 3.9]) {
         let last;
         for (let t = LOOP - RIDE; t < LOOP + 3; t += 0.1) {
@@ -558,11 +544,10 @@ test('a boarded ride never snaps round or touches the ribbon, from boarding to p
 });
 
 test('brightness keeps the order of the scores, and shows the relatives of lonely elements without flooding crowded ones', () => {
-  const {tone, emph, sim} = globalThis.PT,
-    lit = (Z, z) => {
-      S.sel = Z;
-      return emph(T[z - 1]);
-    };
+  const lit = (Z, z) => {
+    S.sel = Z;
+    return emph(T[z - 1]);
+  };
   reset({});
   for (const view of ['sim', 'pet']) {
     S.view = view;
@@ -586,7 +571,6 @@ test('brightness keeps the order of the scores, and shows the relatives of lonel
 });
 
 test('the closest elements are outlined, unless they are poor matches', () => {
-  const {kin, tied, closest, sim} = globalThis.PT;
   reset({view: 'sim'});
   const short = T.filter(t => {
     S.sel = t.Z;
@@ -663,7 +647,6 @@ test('readable count matches a screenshot read by eye', () => {
 });
 
 test('video clips end exactly where they began, so they loop', () => {
-  const {clip, cam} = globalThis.PT;
   for (const lay of LAYOUTS) {
     reset({lay});
     for (const [kind, Z] of [
@@ -684,8 +667,7 @@ test('video clips end exactly where they began, so they loop', () => {
 });
 
 test('mp4: boxes nest, and the index points at the frames, in order or not', () => {
-  const join = async p => new Uint8Array(await new Blob(p).arrayBuffer()),
-    {mp4} = globalThis.PT;
+  const join = async p => new Uint8Array(await new Blob(p).arrayBuffer());
   const walk = (b, from = 0, to = b.length, path = '', out = {}) => {
     const d = new DataView(b.buffer);
     for (let i = from; i < to; ) {
@@ -732,7 +714,6 @@ test('mp4: boxes nest, and the index points at the frames, in order or not', () 
 });
 
 test('hand-picked boarding points give a full ride in every layout, and are taken in turn', () => {
-  const {air, tour, DOORS, LOOP, RIDE, CUT} = globalThis.PT;
   for (const [lay, loop] of [...LAYOUTS.map(l => [l, 'arc']), ['pair', 'cloth'], ['nest', 'cloth']]) {
     reset({lay, loop});
     for (const Z of DOORS) {

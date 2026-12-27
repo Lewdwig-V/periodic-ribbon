@@ -1,12 +1,7 @@
-// Prints every comparable element pair with the gaps index.html computes for it, as JSON.
+// Prints every comparable element pair with the gaps the page computes for it, as JSON.
 // Row: [Z1, Z2, bonding, electron hold, size, size compared by difference, Pettifor steps]. Gaps are squared.
-import {readFileSync} from 'node:fs';
-
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-globalThis.self = globalThis;
-globalThis.document = undefined;
-(0, eval)(html.split('<script>')[1].split('</script>')[0]);
-const {PD, gaps, shared} = globalThis.PT;
+import {PD} from '../src/model/data.js';
+import {gaps, shared} from '../src/model/similarity.js';
 
 // The rule the page used before radii were compared by ratio, kept so the benchmark can show the difference
 function byDifference(a, b, size) {
