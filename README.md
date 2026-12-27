@@ -31,8 +31,8 @@ Six other layouts are included for comparison. Tiles readable out of 118, with H
 | Layout | Best angle | Average over a turn, camera 26° up | Stacked similarity |
 |---|---|---|---|
 | Paired lobes | 83 | 59 | 85 |
-| Three lobes | 68 | 56 | 86 |
-| Four lobes | 72 | 57 | 85 |
+| Three lobes | 68 | 57 | 86 |
+| Four lobes | 72 | 56 | 85 |
 | All loops on one side | 61 | 48 | 85 |
 | Concentric | 65 | 38 | 85 |
 | Schaltenbrand 1920 | 59 | 46 | 86 |
