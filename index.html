@@ -477,7 +477,7 @@ function ui(){$('chem').innerHTML=`Stacked neighbours are closer than <b>${pct(s
  const bad=S.h>S.H/4+1e-6;$('clash').textContent=bad?`Turns overlap: height exceeds H/4 (${(S.H/4).toFixed(2)})`:`Clear: height is ${Math.round(S.h/S.H*400)}% of the H/4 limit`;$('clash').style.color=bad?'light-dark(#b3200f,#ff8a78)':'';
  $('lay').value=S.lay;$('laynote').textContent=LAY[S.lay][1];
  for(const[id,M,k]of[['mode',MODE,'mode'],['loop',LOOPS,'loop'],['view',VIEW,'view']]){$(id).innerHTML=Object.keys(M).map(x=>`<button data-k="${k}" data-v="${x}" aria-pressed="${S[k]==x}">${M[x][0]}</button>`).join('');$(id+'note').textContent=M[S[k]][1]}}
-const GROUPS=[['This project',['pair','conc']],['Historical, idealised',['cro','sch','nest','four','three']]],ORDER=GROUPS.flatMap(g=>g[1]);
+const GROUPS=[['Signature elements',['pair','conc']],['Historical, idealised',['cro','sch','nest','four','three']]],ORDER=GROUPS.flatMap(g=>g[1]);
 $('lay').innerHTML=GROUPS.map(([n,k])=>`<optgroup label="${n}">${k.map(x=>`<option value="${x}">${LAY[x][0]}</option>`).join('')}</optgroup>`).join('');
 const setLay=k=>{S.lay=k;all()},turn=d=>setLay(ORDER[(ORDER.indexOf(S.lay)+d+ORDER.length)%ORDER.length]);
 $('lay').onchange=e=>setLay(e.target.value);$('prev').onclick=()=>turn(-1);$('next').onclick=()=>turn(1);
