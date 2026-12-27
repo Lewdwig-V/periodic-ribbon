@@ -23,8 +23,9 @@ Use the [live version](https://lewdwig-v.github.io/periodic-ribbon/), or downloa
 ## Geometry
 
 - **Loop size is block capacity.** Tiles have equal width *w*, so a block of 2(2l+1) tiles closes into a loop of radius (2l+1)w/π: ratios 1:3:5:7.
-- **One shared tangent.** Loops meet the spine with the same heading, so any block can follow any other without a kink in plan. The join is tangent-continuous (G1), not smooth: curvature jumps where loop sizes change, and the ribbon's slope can change between blocks.
+- **One shared tangent.** Loops meet the spine with the same heading, so any block can follow any other without a kink in plan. The join is tangent-continuous (G1), not smooth: curvature jumps where loop sizes change, and the ribbon's slope can change between blocks. The clothoid option removes both.
 - **Paired lobes.** s and d curl one way, p and f the other, so at most two loops nest. The cost is that the two sides read in opposite directions.
+- **Clothoids, optional.** Under "Ribbon shape", Paired lobes and Janet's tubes can swap circles for loops made of clothoids, the easement curves used on railways and roller coasters. Curvature climbs steadily from zero and returns to zero on every loop, and the slope eases as well, so neither jumps at a join. A single tight spot can't work, because a smooth closed curve needs at least four curvature extremes (the four-vertex theorem), so the loops come out apple-shaped, with their tightest bends 44% tighter than the circle's. Tiles keep their width and column, so the chemistry scores don't change. The cost is readability: the best angle in Paired lobes shows 69 tiles instead of 83.
 - **Concentric.** Centring the loops makes distance from the axis stand for the block: s innermost, then p, d and f. Each block holds four more elements than the last, so the rings are evenly spaced, 2*w*/π apart. The cost is that they never touch, so the ribbon has to jump between them, and the outer rings hide the inner ones.
 - **Pitch.** By default each block drops H/4. Ribbon height must stay under H/4, or turns collide where a four-block period crosses the spine.
 

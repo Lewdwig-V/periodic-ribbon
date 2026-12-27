@@ -8,7 +8,7 @@ globalThis.self = globalThis;
 globalThis.document = undefined;
 (0, eval)(html.split('<script>')[1].split('</script>')[0]);
 const {S, T, B, X, geom, best, score, closest, conf, sim, PD, at, frame, track, parts, gaps, stacked, pettifor, split, links, route, dip, LONG, XL, regions, RANK, shared} = globalThis.PT;
-const reset = o => { Object.assign(S, {H: 2.8, h: .6, lay: 'pair', mode: 'block', view: 'col', sel: 0, w: [1 / 3, 1 / 3, 1 / 3]}, o); geom(); };
+const reset = o => { Object.assign(S, {H: 2.8, h: .6, lay: 'pair', mode: 'block', loop: 'arc', view: 'col', sel: 0, w: [1 / 3, 1 / 3, 1 / 3]}, o); geom(); };
 
 test('118 tiles in 19 blocks, Z in ribbon order', () => {
   assert.equal(T.length, 118); assert.equal(B.length, 19);
@@ -221,8 +221,8 @@ test('concentric rings, as drawn, are evenly spaced with s innermost', () => {
 
 test('attract mode misses the ribbon in every layout, narrowly, and never cuts', () => {
   const {tour, LOOP, cam} = globalThis.PT;
-  for (const [lay, H, h, heading] of LAYOUTS.flatMap(l => [[l, 2.8, .6, 0], [l, 2.8, .6, 2], [l, 2.8, .6, 4.3], [l, 6, 1.2, 4]])) {
-    reset({lay, H, h});
+  for (const [lay, H, h, heading, loop = 'arc'] of [...LAYOUTS.flatMap(l => [[l, 2.8, .6, 0], [l, 2.8, .6, 2], [l, 2.8, .6, 4.3], [l, 6, 1.2, 4]]), ['pair', 2.8, .6, 1, 'cloth'], ['nest', 2.8, .6, 3, 'cloth']]) {
+    reset({lay, H, h, loop});
     const p = track().flatMap(g => Array.from({length: g.n * 6 + 1}, (_, i) => at(g, i / (g.n * 6))));
     let gap = 9, last;
     for (let t = 0; t < LOOP + 3; t += .1) {
@@ -233,6 +233,35 @@ test('attract mode misses the ribbon in every layout, narrowly, and never cuts',
     }
     assert.ok(gap > .15 && gap < .8, `${lay} ${gap}`);
   }
+});
+
+test('clothoid loops: no jump in position, heading, curvature or slope, and the same columns', () => {
+  const {fall} = globalThis.PT, e = 1e-4;
+  const kap = (g, u) => { const a = frame(g, Math.max(0, u - e))[1], b = frame(g, Math.min(1, u + e))[1]; return Math.asin(a[0] * b[1] - a[1] * b[0]) / (Math.min(1, u + e) - Math.max(0, u - e)) / g.n; };
+  const lean = (g, u) => (fall(g, Math.min(1, u + e)) - fall(g, Math.max(0, u - e))) / (Math.min(1, u + e) - Math.max(0, u - e)) / g.n;
+  for (const lay of ['pair', 'nest']) for (const mode of ['block', 'period']) {
+    const jump = loop => { reset({lay, mode, loop}); let k = 0, s = 0; const g = track(); g.forEach((x, i) => { if (!i) return; const w = g[i - 1];
+      at(w, 1).forEach((v, j) => assert.ok(Math.abs(v - at(x, 0)[j]) < 1e-6)); frame(w, 1)[1].forEach((v, j) => assert.ok(Math.abs(v - frame(x, 0)[1][j]) < 1e-6));
+      k = Math.max(k, Math.abs(kap(w, 1) - kap(x, 0))); s = Math.max(s, Math.abs(lean(w, 1) - lean(x, 0))); }); return [k, s, T.map(t => t.col).join()]; };
+    const [k0, s0, c0] = jump('arc'), [k1, s1, c1] = jump('cloth');
+    assert.ok(k0 > 2.5 && k1 < .06, `${lay} curvature ${k0} ${k1}`); // what is left is one step of the 512-step table
+    assert.ok(s0 > .2 && s1 < .001, `${lay} slope ${s0} ${s1}`); assert.equal(c0, c1);
+    for (const g of track()) for (let i = 0; i < 50; i++) assert.ok(fall(g, (i + 1) / 50) > fall(g, i / 50)); // always dropping
+  }
+});
+
+test('clothoid lines of sight agree with brute force', () => {
+  const {cast, cam} = globalThis.PT; let seed = 7, off = 0; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, M = 300;
+  reset({loop: 'cloth'}); const poly = track().map(g => Array.from({length: M + 1}, (_, i) => at(g, i / M)));
+  for (let r = 0; r < 400; r++) {
+    const d = cam(rnd() * 6.28, (rnd() - .5) * 2.8).d, t = T[Math.floor(rnd() * 118)], p = at(t.g, (t.i + .2 + .6 * rnd()) / t.g.n); let hit = false;
+    for (const P of poly) for (let i = 0; i < M && !hit; i++) {
+      const [a, b] = [P[i], P[i + 1]], ex = b[0] - a[0], ey = b[1] - a[1], D = d[0] * ey - d[1] * ex, wx = a[0] - p[0], wy = a[1] - p[1], s = (wx * ey - wy * ex) / D, v = (wx * d[1] - wy * d[0]) / D;
+      hit = v >= 0 && v <= 1 && s > .02 && Math.abs(p[2] + s * d[2] - a[2] - (b[2] - a[2]) * v) < S.h / 2;
+    }
+    off += !!cast(p, d) !== hit;
+  }
+  assert.ok(off <= 2, `${off} of 400 disagree`);
 });
 
 test('valence', () => {
