@@ -498,6 +498,16 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.close();
   });
 
+  test('typing a name quickly stops the turn towards an earlier match', async () => {
+    const p = await open(1366, 800, {motion: true});
+    await p.set({az: 0, el: 0.3});
+    await p.run(() => document.querySelector('#find').focus());
+    await p.type('no'); // "n" is neodymium, out of sight. "no" is nobelium, in view already
+    await sleep(900); // longer than a turn takes
+    assert.deepEqual(await p.run(() => [PT.S.sel, !!PT.T[101].vis]), [102, true]);
+    await p.close();
+  });
+
   test('lettering stays dark on tiles that fade', async () => {
     const p = await open(1366, 800);
     await p.run(() => {

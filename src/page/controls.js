@@ -51,6 +51,7 @@ for (const i of ['mode', 'loop', 'view'])
     }
   };
 $('find').onchange = e => {
+  cancelAnimationFrame(an); // a turn towards an earlier choice
   pickZ(+e.target.value);
   if (!S.sel || show) return;
   // An element looked up by name may be out of sight

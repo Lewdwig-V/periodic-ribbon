@@ -2142,6 +2142,7 @@ footer.links a {
       }
     };
   $("find").onchange = (e) => {
+    cancelAnimationFrame(an);
     pickZ(+e.target.value);
     if (!S.sel || show) return;
     score(S.az, S.el);
