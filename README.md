@@ -4,7 +4,14 @@ The periodic table as one unbroken 3D ribbon. Each s, p, d and f block is a loop
 
 ![The ribbon with neodymium selected, tiles shaded by chemical similarity](docs/screenshot.png)
 
-Open `index.html` in a browser. It is one file with no build step or runtime dependencies (the web font is optional). It needs WebGL.
+## Running it
+
+GitHub shows the source of `index.html`, not the running page, so you need a local copy:
+
+1. Open [`index.html`](index.html) on GitHub and choose "Download raw file", or clone the repo.
+2. Open the downloaded file in your browser.
+
+It is one file with no build step or runtime dependencies (the web font is optional). It needs WebGL.
 
 ## How to read it
 
