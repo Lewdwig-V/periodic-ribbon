@@ -13,7 +13,8 @@ Use the [live version](https://lewdwig-v.github.io/periodic-ribbon/), or downloa
 ## How to read it
 
 - **Path:** start at H, at the top, and follow the ribbon down in atomic-number order to Og.
-- **Families:** in Column view, tapping a tile highlights the elements stacked in line with it. Which elements those are depends on the layout.
+- **Layout:** pick one of the seven from the menu above the ribbon, or step through them with the arrows. The sections beside or below it each control one thing, and say what they affect.
+- **Families:** with colours set to Column, tapping a tile highlights the elements stacked in line with it. Which elements those are depends on the layout.
 - **Colour:** red is the s block, blue is p, yellow is d and magenta is f. Darker tiles are the inside of the ribbon, seen on the far side of a loop.
 - **Shading:** in Similarity and Pettifor views, stronger colour means closer to the selected element, which has a solid outline. The element it is being compared with has a dashed one. In Property view, one blue scale replaces the block colours. Hatched tiles have no usable data.
 - **Dot beside the atomic number:** the element's accepted ground state differs from idealised filling.
@@ -60,13 +61,13 @@ Six other layouts are included for comparison. Tiles readable out of 118, with H
 
 Similarity and Pettifor scores are percentiles: 88 means closer than 88% of all comparable pairs. Shading exaggerates the top of that scale so close matches stand out.
 
-In those two views, picking a second element shows both scores, the values behind them and which gaps account for the result. Where the scores differ by 30 or more, a note says which way.
+"Compare two elements" shows both scores for any pair, the values behind them and which gaps account for the result. Where the scores differ by 30 or more, a note says which way.
 
 With a tile selected, "Best angle" guarantees that tile is readable where any angle allows it, then shows as many of its closest elements as it can.
 
 ## Where Pettifor's line breaks
 
-A single line gives each element only two immediate neighbours, so it has to separate some similar pairs. The ring in the Pettifor view shows which.
+A single line gives each element only two immediate neighbours, so it has to separate some similar pairs. The ring under "Test Pettifor's line" shows which.
 
 ![Pettifor's line as an open ring, with the link from rubidium to thallium highlighted](docs/ring.png)
 

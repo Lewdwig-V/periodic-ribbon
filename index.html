@@ -15,38 +15,47 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var
 main{max-width:1240px;margin:auto;padding:18px 16px 40px;display:grid;gap:16px}
 #stage{position:relative;height:min(64svh,620px)}#c{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 .side{display:grid;gap:18px;align-content:start}[hidden]{display:none!important}.row{display:flex;flex-wrap:wrap;gap:8px}
-#count{font-size:38px;font-weight:750;line-height:1;font-variant-numeric:tabular-nums}
+#main{display:grid;gap:10px;align-content:start}#pick{display:flex;gap:8px;align-items:center}#pick label{display:block;flex:none;font-weight:600}#lay{flex:1 1 auto;font-weight:600}#pick button{flex:none;width:44px;padding:0;font-size:20px}
+#count,#chem b{color:var(--ink);font-variant-numeric:tabular-nums}
+details{border-top:1px solid var(--line)}#secs{border-bottom:1px solid var(--line)}summary{display:flex;align-items:center;gap:10px;min-height:52px;font-weight:600;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary::before{content:"";flex:none;width:8px;height:8px;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 4px;transition:transform .15s}details[open]>summary::before{transform:rotate(45deg)}summary small{margin-left:auto;font-weight:400;text-align:right}details>div{padding:0 0 20px;display:grid;gap:12px}
 label{display:grid;grid-template-columns:1fr auto;font-weight:600}label input{grid-column:1/-1;width:100%;height:44px;margin:0;accent-color:var(--p)}
 output{font-variant-numeric:tabular-nums}small,.soft{color:var(--soft);font-size:14px}
-#map{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:1px;margin:8px 0 4px}#map i{aspect-ratio:1/1.5;cursor:pointer;border-radius:1px}
-#info{min-height:104px}.lead{font-weight:600;margin-bottom:6px}.both{display:flex;gap:22px}.both span{font-weight:400}.both b{font-size:22px;font-weight:750;margin-left:4px;font-variant-numeric:tabular-nums}.chip{padding:6px 10px}.chip[aria-pressed=true] small{color:inherit}
-#why{margin-top:14px}.whead{align-items:center;margin-bottom:8px;flex-wrap:nowrap}.whead>*{flex:none}.whead select{flex:0 1 180px}.whead label{display:block}select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:6px 10px}
+#map{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:1px;margin:0}#map i{aspect-ratio:1/1.5;cursor:pointer;border-radius:1px}
+#info{min-height:92px}.lead{font-weight:600;margin-bottom:6px}.both{display:flex;gap:22px}.both span{font-weight:400}.both b{font-size:22px;font-weight:750;margin-left:4px;font-variant-numeric:tabular-nums}.chip{padding:6px 10px}.chip[aria-pressed=true] small{color:inherit}
+.whead{align-items:center;margin-bottom:8px;flex-wrap:nowrap}.whead>*{flex:none}.whead select{flex:0 1 180px}.whead label{display:block}select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:6px 10px}
 table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:7px 8px 7px 0;border-top:1px solid var(--line);vertical-align:top;font-weight:400}thead th{border:0;font-weight:600}tbody th{width:34%}td:last-child,thead th:last-child{width:22%;padding-right:0}
 .bar{display:block;height:8px;margin-top:6px;background:var(--line);border-radius:0 4px 4px 0;overflow:hidden}.bar i{display:block;height:100%;background:var(--ink);border-radius:0 4px 4px 0}
-#audit{margin-top:22px}#audit .row{margin-top:10px}#audit #ringnote,#audit #longh{margin-top:6px}#ring{display:block;width:min(100%,460px);margin:8px auto 0;overflow:visible;cursor:pointer}#ring path{fill:none}
+#audit #longh{margin:0}#ring{display:block;width:min(100%,460px);margin:8px auto 0;overflow:visible;cursor:pointer}#ring path{fill:none}
 #ring .loc{stroke:var(--soft);stroke-width:1;opacity:.5}#ring .far{stroke:var(--ink);stroke-width:1.6}#ring .dim{opacity:.16}#ring .far.dim{opacity:.38}#ring .cmp{stroke:#e0761a;stroke-width:3.2}#ring .seg{stroke-width:8}#ring .tie{stroke:var(--soft);stroke-width:.7}#ring text{font-size:14.5px;dominant-baseline:central;fill:var(--ink)}#ring .on{font-weight:750;fill:#e0761a}#ring .mid,#ring .mid2{text-anchor:middle}#ring .mid{font-size:34px;font-weight:750}#ring .mid2{fill:var(--soft)}
 #leg{margin:12px 0 8px}#leg div{position:relative;height:16px;border-radius:4px}#leg i{position:absolute;top:-4px;height:24px;width:4px;margin-left:-2px;background:var(--ink);box-shadow:0 0 0 2px var(--bg);border-radius:2px}#leg p{display:flex;justify-content:space-between;font-size:13px;margin-top:6px;font-variant-numeric:tabular-nums}
-#weights:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:8px}#weights .lead{grid-column:1/-1;margin:6px 0 0}#tri{grid-column:1/-1;order:1;position:relative;width:min(84%,340px);aspect-ratio:200/173.2;margin:2px auto 4px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#tri canvas{clip-path:polygon(50% 0,0 100%,100% 100%)}#tri canvas,#tri svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#weights{display:grid;grid-template-columns:1fr 1fr;gap:8px}#tri{grid-column:1/-1;order:1;position:relative;width:min(84%,340px);aspect-ratio:200/173.2;margin:2px auto 4px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#tri canvas{clip-path:polygon(50% 0,0 100%,100% 100%)}#tri canvas,#tri svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #tri text{font-weight:750;font-size:9px;text-anchor:middle;dominant-baseline:central;fill:#17141f}#tri .out{fill:var(--ink)}#zones path{fill:none;stroke:#17141f;stroke-width:.8;stroke-linejoin:round}#tri .rim{fill:none;stroke:#17141f;stroke-width:1.2}#tri .lead2{stroke:var(--ink);stroke-width:.8}#knob circle{fill:#fff;stroke:#17141f;stroke-width:2.4}#tri #knob text{font-size:11px}.ax i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px}
 .ax{text-align:left;order:2}.ax[data-i="0"]{grid-column:1/-1;justify-self:center;text-align:center;order:0}.ax b{display:block;font-weight:600}.ax small{display:block;line-height:1.3}#even{order:3;grid-column:1/-1;justify-self:center}.ax output{color:var(--ink);font-weight:600}#trinote{order:4;grid-column:1/-1}
-@media(min-width:900px){main{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);column-gap:40px}header{grid-column:1/-1}#stage{height:min(82vh,820px)}}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);column-gap:40px}header{grid-column:1/-1}#main{position:sticky;top:12px;align-self:start}#stage{height:min(58vh,700px)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body><main>
-<header><h1>Lobed ribbon periodic table</h1><p class="soft">Drag to rotate, pinch or scroll to zoom, tap a tile to trace its column or its chemical relatives.</p></header>
+<header><h1>Lobed ribbon periodic table</h1><p class="soft">Drag to rotate, pinch or scroll to zoom, tap a tile to select it.</p></header>
+<section id="main">
+<div id="pick"><label for="lay">Layout</label><select id="lay"></select><button id="prev" aria-label="Previous layout">‹</button><button id="next" aria-label="Next layout">›</button></div>
 <div id="stage"><canvas id="c" tabindex="0" aria-label="3D ribbon periodic table. Arrow keys rotate."></canvas></div>
+<div class="row"><button id="best">Best angle</button><button id="top">Top view</button><button id="reset">Reset</button></div><p id="msg" role="status"></p>
+<p id="laynote"></p>
+<p class="soft"><b id="count"></b> of 118 tiles are readable from here. <span id="rel"></span> <span id="chem"></span></p>
+</section>
 <div class="side">
-<section><div><span id="count"></span> <span>of 118 tiles readable from here</span><div id="rel" class="soft" style="min-height:21px"></div></div>
-<p id="chem" class="soft"></p>
-<div id="map" aria-hidden="true"></div><small id="cap">Same table, flat: s, f, d, p. Faint cells are blocked or edge-on.</small>
-<div class="row" style="margin-top:10px"><button id="best">Find best angle</button><button id="top">Look down the spine</button><button id="reset">Reset</button></div><p id="msg" role="status"></p></section>
 <section id="info" aria-live="polite"></section>
-<section><div class="row" id="view" role="group" aria-label="Highlight by"></div><p class="soft" id="viewnote" style="margin-top:8px"></p>
-<div id="near" style="margin-top:8px"></div><div id="why"></div><div id="audit" hidden></div><div id="weights" hidden style="margin-top:10px"></div></section>
-<section><div class="row" id="lay" role="group" aria-label="Loop layout"></div><p class="soft" id="laynote" style="margin-top:8px"></p></section>
-<section><label for="H">Period pitch H <output id="Ho"></output><input id="H" type="range" min="1.2" max="6" step=".1"></label>
+<div id="secs">
+<details id="s-colour"><summary>Ribbon colours<small></small></summary><div><p class="soft" id="viewnote"></p><div class="row" id="view" role="group" aria-label="Colour the ribbon by"></div><div id="near"></div></div></details>
+<details id="s-compare"><summary>Compare two elements<small></small></summary><div><p class="soft">Changes nothing else. The second element gets a dashed outline on the ribbon.</p><div id="why"></div></div></details>
+<details id="s-mix"><summary>Similarity mix<small></small></summary><div><p class="soft">What should count as similar? This changes every Similarity score: ribbon colours, comparisons and the layout's stacked score.</p><div id="weights"></div></div></details>
+<details id="s-line"><summary>Test Pettifor's line<small></small></summary><div id="audit"></div></details>
+<details id="s-shape"><summary>Ribbon shape<small></small></summary><div><p class="soft">Changes the ribbon's proportions, and so how many tiles are readable.</p>
+<label for="H">Period pitch H <output id="Ho"></output><input id="H" type="range" min="1.2" max="6" step=".1"></label>
 <label for="h">Ribbon height <output id="ho"></output><input id="h" type="range" min=".2" max="1.2" step=".05"></label>
 <p id="clash" style="font-weight:600"></p>
-<div class="row" id="mode" role="group" aria-label="Pitch rule" style="margin-top:10px"></div><p class="soft" id="modenote" style="margin-top:8px"></p></section>
+<div class="row" id="mode" role="group" aria-label="Pitch rule" style="margin-top:10px"></div><p class="soft" id="modenote" style="margin-top:8px"></p></div></details>
+<details id="s-flat"><summary>Flat table<small></small></summary><div><p class="soft" id="cap"></p><div id="map" aria-hidden="true"></div></div></details>
+</div>
 </div></main>
 <script>
 {
@@ -131,14 +140,14 @@ const emph=t=>{if(S.view=='prop')return RANK[S.prop].r[t.Z-1]??-1;if(!S.sel)retu
 const conf=t=>{const noble=[0,2,10,18,36,54,86][t.b.per-1],v=B.filter(b=>b.per==t.b.per&&b.j<=t.b.j).map(b=>[b.shell+L[b.l],b==t.b?t.q+1:b.n]);
  return (noble?'['+E[noble-1][0]+'] ':'')+v.sort((a,b)=>a[0][0]-b[0][0]||L.indexOf(a[0][1])-L.indexOf(b[0][1])).map(a=>a[0]+a[1]).join(' ')};
 const sup=s=>s.replace(/([spdf])(\d+)/g,'$1<sup>$2</sup>');
-const D={H:2.8,h:.6,lay:'pair',mode:'block',az:4.45,el:.3,zoom:1,px:0,py:0,sel:0,view:'col',w:[1/3,1/3,1/3],prop:'en',cmp:0,src:'xtal'};
+const D={H:2.8,h:.6,lay:'pair',mode:'block',az:4.45,el:.3,zoom:1,px:0,py:0,sel:0,view:'col',w:[1/3,1/3,1/3],prop:'en',cmp:0,src:'xtal',open:['colour']};
 const S={...D};
 const LAY={pair:['Paired lobes','s and d on one side of the spine, p and f on the other. Every block hands over on the same tangent.'],
  three:['Three lobes','Main group, transition metals and f block. The s block joins p in one loop of eight, so each noble gas runs straight into the next alkali metal. H and He sit over F and Ne.'],
  four:['Four lobes','One lobe per block, joined by a small ring. The s tiles are twice as wide so that they stay readable.'],nest:['All one side','Same shared tangent, but all four loops nest. The s loop sits behind up to three walls.'],conc:['Concentric','Loops share a centre and never touch, so the dotted links, which carry no elements, have to bridge them.'],
  sch:['Schaltenbrand 1920','Four nested coils of 2, 6, 10 and 14, but cut by family rather than by orbital. H and He share the smallest coil with the halogens and noble gases, so helium sits over neon. Idealised from his figure and extended to 118.'],
  cro:['Crookes 1898','A figure-eight with seven elements to a lobe. Noble gases and the iron, ruthenium and osmium triads sit at the crossing. He spaced heights by atomic weight; this uses equal steps. The lanthanides, actinides and blanks are our extension.']};
-const VIEW={col:['Column',''],sim:['Similarity','Shaded by closeness to the selected element, weighted by the triangle below. Scores are the percentage of all pairs that are less alike. Hatched means too little data to compare.'],pet:['Pettifor','Shaded by distance along Pettifor\'s 1984 chemical scale, which ranks elements 1 to 103 by how they behave in binary compounds. Scores are the percentage of all pairs further apart on it. Hatched means unranked.'],prop:['Property','Shaded by rank, so small differences still show. Hatched means no value.']};
+const VIEW={col:['Column',''],sim:['Similarity','Shaded by closeness to the selected element, using the weights under Similarity mix. Scores are the percentage of all pairs that are less alike. Hatched means too little data to compare.'],pet:['Pettifor','Shaded by distance along Pettifor\'s 1984 chemical scale, which ranks elements 1 to 103 by how they behave in binary compounds. Scores are the percentage of all pairs further apart on it. Hatched means unranked.'],prop:['Property','Shaded by rank, so small differences still show. Hatched means no value.']};
 const MODE={block:['Equal drop per block','Each block drops H/4, so slopes stay shallow. Short periods take less than H.'],period:['Equal drop per period','Every period drops exactly H. Period 1 has to fall that far in two tiles, hence the steep start.']};
 let Zt,cx0,cy0,bw,hull=[],G=[];
 // The ribbon is a list of segments: arcs [cx,cy,R,start,sweep] or lines [x0,y0,x1,y1], each holding equal slots of elements (0 = blank)
@@ -237,10 +246,10 @@ function atlas(){if(!gl)return;const c=document.createElement('canvas'),W=2048,q
  T.forEach((t,i)=>{const X0=(i%11+.5)*q,Y=Math.floor(i/11)*q;x.font=`750 ${q*.52}px Archivo,system-ui,sans-serif`;x.fillText(E[i][0],X0,Y+q*.86);x.font=`600 ${q*.27}px Archivo,system-ui,sans-serif`;x.fillText(t.Z+(X[t.Z]?' •':''),X0,Y+q*.34)});
  gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
  const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,4)}
-function mesh(){if(!gl)return;const v=[];
+function mesh(){if(!gl)return;const v=[],cz=cmpZ();
  const quad=(a,b,n1,n2,t1,t2,u1,u2,id,l,sl,wd=1)=>{const h=S.h/2,p=(q,s,n,t,u)=>v.push(q[0],q[1],q[2]+s*h,...n,...t,u,s>0?1:0,id,l,sl,wd);
   p(a,-1,n1,t1,u1);p(b,-1,n2,t2,u2);p(b,1,n2,t2,u2);p(a,-1,n1,t1,u1);p(b,1,n2,t2,u2);p(a,1,n1,t1,u1)};
- G.forEach((g,k)=>g.tiles.forEach((Z,i)=>{const t=Z&&T[Z-1],w=Z?Z==S.sel?(S.view=='prop'?emph(t):1)+10:emph(t)+(Z==cmpZ()?20:0):1,ang=g.line?0:Math.abs(g.shape[4])/g.n,m=Math.max(1,Math.ceil(ang/.18)),c=Z?t.b.l+(ang>1.6&&g.shape[2]<.5?.25:0):0,wd=(g.line?Math.hypot(g.shape[2]-g.shape[0],g.shape[3]-g.shape[1]):Math.abs(g.shape[4])*g.shape[2])/g.n;
+ G.forEach((g,k)=>g.tiles.forEach((Z,i)=>{const t=Z&&T[Z-1],w=Z?Z==S.sel?(S.view=='prop'?emph(t):1)+10:emph(t)+(Z==cz?20:0):1,ang=g.line?0:Math.abs(g.shape[4])/g.n,m=Math.max(1,Math.ceil(ang/.18)),c=Z?t.b.l+(ang>1.6&&g.shape[2]<.5?.25:0):0,wd=(g.line?Math.hypot(g.shape[2]-g.shape[0],g.shape[3]-g.shape[1]):Math.abs(g.shape[4])*g.shape[2])/g.n;
   for(let j=0;j<m;j++){const a=(i+j/m)/g.n,b=(i+(j+1)/m)/g.n,[n1,t1]=frame(g,a),[n2,t2]=frame(g,b);quad(at(g,a),at(g,b),n1,n2,t1,t2,j/m,(j+1)/m,Z-1,c,w,wd)}}));
  G.forEach((g,k)=>{if(!k)return;const a=at(G[k-1],1),b=at(g,0),l=Math.hypot(a[0]-b[0],a[1]-b[1]);if(l>1e-3)quad(a,b,[0,1],[0,1],[1,0],[1,0],0,l,-1,0,1)});
  nv=v.length/FL;gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.DYNAMIC_DRAW)}
@@ -249,7 +258,10 @@ function fit(){W=cv.clientWidth;Hh=cv.clientHeight;const ce=Math.cos(S.el),se=Ma
 // One hue, recedes towards the page background at the low end
 const ramp=()=>hexbg()[0]>.5?[[.84,.91,.98],[.25,.54,.87],[.03,.14,.36]]:[[.09,.19,.38],[.2,.48,.84],[.86,.93,1]];
 const css=c=>`rgb(${c.map(v=>Math.round(v*255))})`,mixc=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),rampAt=v=>{const m=ramp();return css(v<.5?mixc(m[0],m[1],v*2):mixc(m[1],m[2],v*2-1))};
-const cmpZ=()=>S.sel&&(S.view=='sim'||S.view=='pet')?S.cmp&&S.cmp!=S.sel?S.cmp:rel[0]||0:0;
+// Second element of a comparison: the one chosen, or else the closest. It is outlined only when chosen or when the ribbon shows closeness
+const nearest=f=>{let z=0,m=-1;for(let b=1;b<104;b++){const v=b==S.sel?null:f(S.sel,b);if(v!=null&&v>m){m=v;z=b}}return z};
+const partner=()=>!S.sel||!PD[S.sel-1]?0:S.cmp&&S.cmp!=S.sel?S.cmp:nearest(S.view=='pet'?pettifor:alike)||nearest(pettifor);
+const cmpZ=()=>colv()?S.cmp:rel.length?partner():0;
 const hexbg=()=>{const c=getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g).map(Number);return c.slice(0,3).map(x=>x/255)};
 let q=0;const paint=()=>{q||=requestAnimationFrame(()=>{q=0;draw()})};
 function draw(){fit();const c=cam(S.az,S.el);
@@ -259,30 +271,35 @@ function draw(){fit();const c=cam(S.az,S.el);
  gl.uniform1f(U.h,S.h);gl.uniform1f(U.pm,+(S.view=='prop'));gl.uniform3fv(gl.getUniformLocation(prog,'M'),ramp().flat());gl.uniform3fv(U.bg,bg);gl.uniform3fv(gl.getUniformLocation(prog,'C'),[...col.s,...col.p,...col.d,...col.f]);
  gl.drawArrays(gl.TRIANGLES,0,nv)}
  $('count').textContent=score(S.az,S.el);
- $('rel').textContent=S.sel?`${E[S.sel-1][0]} is ${T[S.sel-1].vis?'readable':'hidden'}${rel.length?`, with ${rel.filter(z=>T[z-1].vis).length} of ${rel.length} ${colv()?'others in its column':'closest'}`:''}`:'';
- T.forEach((t,i)=>{const e=cells[i];const pv=S.view=='prop',m=pv?(emph(t)<0?-1:1):S.view=='col'||!S.sel?(t.vis?1:.22):emph(t);e.style.opacity=m<0?1:.08+.92*m;e.style.background=m<0?'repeating-linear-gradient(135deg,var(--line) 0 2px,transparent 2px 4px)':pv?rampAt(emph(t)):`var(--${L[t.b.l]})`;e.style.outline=S.sel==t.Z?'2px solid var(--ink)':cmpZ()==t.Z?'2px dotted var(--ink)':''})}
+ $('rel').textContent=S.sel?`${E[S.sel-1][0]} is ${T[S.sel-1].vis?'readable':'hidden'}${rel.length?`, with ${rel.filter(z=>T[z-1].vis).length} of ${rel.length} ${colv()?'others in its column':'closest'}`:''}.`:'';
+ const cz=cmpZ();T.forEach((t,i)=>{const e=cells[i];const pv=S.view=='prop',m=pv?(emph(t)<0?-1:1):S.view=='col'||!S.sel?(t.vis?1:.22):emph(t);e.style.opacity=m<0?1:.08+.92*m;e.style.background=m<0?'repeating-linear-gradient(135deg,var(--line) 0 2px,transparent 2px 4px)':pv?rampAt(emph(t)):`var(--${L[t.b.l]})`;e.style.outline=S.sel==t.Z?'2px solid var(--ink)':cz==t.Z?'2px dotted var(--ink)':''})}
 $('map').innerHTML=T.map(t=>`<i data-z="${t.Z}" title="${E[t.Z-1][1]}" style="grid-area:${t.b.per}/${OFF[t.b.l]+t.q+1};background:var(--${L[t.b.l]})"></i>`).join('');
 const cells=[...$('map').children];
-function info(){near();$('msg').textContent='';$('best').textContent=S.sel?'Best angle for '+E[S.sel-1][0]:'Find best angle';const t=T[S.sel-1];if(!t){$('info').innerHTML='<h2>No tile selected</h2><p class="soft">Tap one on the ribbon or the flat table.</p>';return}
+function info(){near();$('msg').textContent='';$('best').textContent=S.sel?'Best angle for '+E[S.sel-1][0]:'Best angle';const t=T[S.sel-1];if(!t){$('info').innerHTML='<h2>No tile selected</h2><p class="soft">Tap one on the ribbon or the flat table.</p>';return}
  const [y,n]=E[S.sel-1],l=t.b.l,g=l==0?t.q+1:l==2?t.q+3:l==1?t.q+13:0,f=T.filter(fam).map(x=>E[x.Z-1][0]).join(', ');
  let note=X[t.Z]?`Observed: ${sup((conf(t).match(/^\[.*?\] /)||[''])[0]+X[t.Z])}. The ribbon position is the idealised one.`:t.Z==2&&t.col==T[3].col?'Chemically group 18. The s loop puts it over beryllium.':t.Z>103?'Configuration is predicted, not measured.':'';
  $('info').innerHTML=`<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><h2>${t.Z} ${y}, ${n.toLowerCase()}</h2><p>${sup(conf(t))}</p></div><div class="row" style="flex:none;flex-wrap:nowrap"><button data-s="-1" aria-label="Previous element">‹</button><button data-s="1" aria-label="Next element">›</button></div></div>
  <p class="soft">Period ${t.b.per}, ${L[l]} block${g?(t.Z==2?'':', group '+g):''}. Column: ${f}.</p>${note?`<p>${note}</p>`:''}`}
 let rel=[];
-function near(){rel=closest();const pair=S.view=='sim'||S.view=='pet';audit();$('weights').hidden=S.view!='sim'||!S.sel||!rel.length;tri();
- $('cap').textContent='Same table, flat: s, f, d, p. '+(S.view=='prop'?'Coloured as on the ribbon.':pair&&S.sel?'Stronger colour means more similar.':'Faint cells are blocked or edge-on.');
- $('near').innerHTML='';$('why').innerHTML='';
- if(S.view=='col'){$('viewnote').textContent='Tapping a tile highlights its vertical column.';return}
+const isOpen=k=>$('s-'+k).open,sum=(k,t)=>{$('s-'+k).querySelector('small').textContent=t};
+// Each section draws itself only while open. Its heading always shows its current state
+function near(){rel=closest();const x=S.sel,A=x?E[x-1][0]:'',y=partner();
+ sum('colour',S.view=='prop'?PROPS[S.prop][0]:S.view=='col'?x?'Column of '+A:'By block':VIEW[S.view][0]+(x?' to '+A:''));
+ sum('compare',y?`${A} and ${E[y-1][0]}`:x?'No data for '+A:'Pick an element');
+ sum('mix',S.w.every(v=>Math.abs(v-1/3)<.01)?'Even':S.w.map(v=>Math.round(v*100)).join(' / '));sum('line',SRC[S.src][0]);
+ sum('shape',S.h>S.H/4+1e-6?'Turns overlap':`H ${S.H.toFixed(1)}, height ${S.h.toFixed(2)}`);sum('flat',x?A+' selected':'');
+ if(isOpen('colour'))colours();if(isOpen('compare'))y?why(x,y):$('why').textContent=x?`There is too little data on ${A}.`:'Tap an element on the ribbon to start.';
+ if(isOpen('mix'))tri();if(isOpen('line'))audit();
+ $('cap').textContent='The whole table laid flat: s, f, d, p. Tap a cell to select it. '+(S.view=='prop'?'Coloured as on the ribbon.':!colv()&&x?'Stronger colour means more similar.':'Faint cells are blocked or edge-on.')}
+function colours(){$('viewnote').textContent=S.view=='col'?'Changes only the ribbon\'s colours. Tapping a tile highlights the elements stacked in line with it.':VIEW[S.view][1];
  if(S.view=='prop')return legend();
- if(!S.sel){$('near').textContent='Tap an element to compare from.';return}
- const c=cmpZ();
- $('near').innerHTML=rel.length?`<p class="lead">Closest to ${E[S.sel-1][0]}</p><div class="row">`+rel.map(z=>`<button data-z="${z}" class="chip" aria-pressed="${z==c}">${E[z-1][0]} <small>${pct(sim(S.sel,z))}</small></button>`).join('')+'</div>':`Not enough data to compare ${E[S.sel-1][0]}.`;
- if(rel.length)why(S.sel,c)}
+ if(S.view=='col'||!S.sel){$('near').textContent=S.view=='col'?'':'Tap an element to compare from.';return}
+ const c=partner();$('near').innerHTML=rel.length?`<p class="lead">Closest to ${E[S.sel-1][0]}. Tap one to compare.</p><div class="row">`+rel.map(z=>`<button data-z="${z}" class="chip" aria-pressed="${z==c}">${E[z-1][0]} <small>${pct(sim(S.sel,z))}</small></button>`).join('')+'</div>':`Not enough data to compare ${E[S.sel-1][0]}.`}
 const SRC={xtal:['Crystals','strongest substitutions between ions of the same charge in known crystals'],sim:['Our score','closest pairs by Similarity at the current balance']};
-$('audit').innerHTML=`<h2>Where the line breaks</h2><p class="soft">Pettifor's line, bent into a ring and left open between its two ends. Each link joins a close pair by running along the line, so longer and deeper always means further apart. Dark links span more than ${LONG} steps.</p><div class="row" id="src" role="group" aria-label="Close pairs from">${Object.entries(SRC).map(([k,v])=>`<button data-src="${k}">${v[0]}</button>`).join('')}</div><svg id="ring" viewBox="0 0 400 400" role="img" aria-label="Elements in Pettifor order around a ring, with links joining close pairs"></svg><p class="soft" id="ringnote"></p><p class="lead" id="longh"></p><div class="row" id="longs"></div>`;
+$('audit').innerHTML=`<p class="soft">Changes nothing else. This is Pettifor's line, bent into a ring and left open between its two ends. Each link joins a close pair by running along the line, so longer and deeper always means further apart. Dark links span more than ${LONG} steps.</p><div class="row" id="src" role="group" aria-label="Close pairs from">${Object.entries(SRC).map(([k,v])=>`<button data-src="${k}">${v[0]}</button>`).join('')}</div><svg id="ring" viewBox="0 0 400 400" role="img" aria-label="Elements in Pettifor order around a ring, with links joining close pairs"></svg><p class="soft" id="ringnote"></p><p class="lead" id="longh"></p><div class="row" id="longs"></div>`;
 let linkKey='',LK=[];
-function audit(){const on=S.view=='pet';$('audit').hidden=!on;if(!on)return;const k=S.src+(S.src=='sim'?S.w.join():'');if(k!=linkKey){linkKey=k;LK=links(S.src)}
- const x=S.sel,y=cmpZ(),rk=z=>PD[z-1][5],mine=l=>l[0]==x||l[1]==x,far=LK.filter(l=>l[2]>LONG),own=LK.filter(mine),dim=own.length>0;
+function audit(){const k=S.src+(S.src=='sim'?S.w.join():'');if(k!=linkKey){linkKey=k;LK=links(S.src)}
+ const x=S.sel,y=partner(),rk=z=>PD[z-1][5],mine=l=>l[0]==x||l[1]==x,far=LK.filter(l=>l[2]>LONG),own=LK.filter(mine),dim=own.length>0;
  const fx=q=>q.map(v=>v.toFixed(1)),line=(a,b,c)=>`<path d="M${route(rk(a),rk(b)).map(fx).join('L')}" class="${c}"></path>`;
  let g=[...LK].sort((a,b)=>(a[2]>LONG)-(b[2]>LONG)||mine(a)-mine(b)).map(l=>line(l[0],l[1],(l[2]>LONG?'far':'loc')+(dim&&!mine(l)?' dim':''))).join('');
  if(x&&y&&PD[x-1]&&PD[y-1]){const n=steps(x,y);g+=line(x,y,'cmp')+`<text x="200" y="192" class="mid">${n}</text><text x="200" y="216" class="mid2">step${n==1?'':'s'}</text><text x="200" y="234" class="mid2">${E[x-1][0]} to ${E[y-1][0]}</text>`}
@@ -311,20 +328,25 @@ function why(x,y){const a=PD[x-1],b=PD[y-1],A=E[x-1],Bn=E[y-1],opt=T.map(t=>t.Z!
  const scores=(m='')=>`<p class="lead both"><span>Similarity <b>${s1==null?'no data':pct(s1)}</b></span><span>Pettifor <b>${pct(s2)}</b></span></p>`+(m||note?`<p class="soft" style="margin-bottom:6px">${[m,note].filter(Boolean).join(' ')}</p>`:'');
  const tab=(rows)=>`<table><thead><tr><th></th><th>${A[0]}</th><th>${Bn[0]}</th><th>Gap</th></tr></thead><tbody>${rows}</tbody></table>`;
  const row=(n,p,q,d,c)=>`<tr><th>${n}</th><td>${p}</td><td>${q}</td><td><b class="bar"><i style="width:${Math.min(100,d*50)}%${c?`;background:rgb(${AX[c-1][2]})`:''}"></i></b></td></tr>`;
- if(S.view=='pet'){$('why').innerHTML=head+scores(`Ranks ${a[5]} and ${b[5]} on Pettifor's line, ${steps(x,y)} step${steps(x,y)==1?'':'s'} apart.`);return}
- const g=parts(x,y);if(!g){$('why').innerHTML=head+scores();return}
+ const last=row('Pettifor rank',a[5],b[5],steps(x,y)/51);
+ const g=parts(x,y);if(!g){$('why').innerHTML=head+scores()+tab(last);return}
  const none='<span class="soft">none</span>',num=(q,f)=>q==null?none:f(q),d=g.map(Math.sqrt),k=shared(a,b),st=r=>r[4].map(sgn).join(', '),val=r=>sgn(r[7]);
  const rad=r=>r[4][0]===0?none:k.length?k.map(c=>r[6][c].toFixed(2)).join(', '):r[1]==null?none:`${r[1].toFixed(2)} at ${sgn(r[2])}`;
  const G3=gaps(x,y),part=G3.map((q,i)=>q*S.w[i]),t=part[0]+part[1]+part[2],top=part.indexOf(Math.max(...part));
  $('why').innerHTML=head+scores(t>1e-6?`${AX[top][0]} makes up ${Math.round(part[top]/t*100)}% of the gap.`:'')+tab(
   row('Valence',val(a),val(b),d[0],1)+row('Oxidation states',st(a),st(b),d[1],1)+row('Electronegativity',num(a[0],q=>q.toFixed(2)),num(b[0],q=>q.toFixed(2)),d[2],2)+row('Ionisation energy, eV',a[3].toFixed(1),b[3].toFixed(1),d[3],2)+
-  row('Ionic radius, Å'+(k.length?' at '+k.map(sgn).join(', '):''),rad(a),rad(b),d[4],3))}
-function ui(){tri();$('chem').innerHTML=`Stacked neighbours are closer than <b>${pct(stacked())}%</b> of pairs on average. Chance would be 50%.`;$('H').value=S.H;$('h').value=S.h;$('mode').hidden=$('modenote').hidden=S.lay=='cro'||S.lay=='three';$('Ho').textContent=S.H.toFixed(1)+' tiles';$('ho').textContent=S.h.toFixed(2)+' tiles';
+  row('Ionic radius, Å'+(k.length?' at '+k.map(sgn).join(', '):''),rad(a),rad(b),d[4],3)+last)}
+function ui(){$('chem').innerHTML=`Stacked neighbours are closer than <b>${pct(stacked())}%</b> of pairs on average (chance is 50%).`;$('H').value=S.H;$('h').value=S.h;$('mode').hidden=$('modenote').hidden=S.lay=='cro'||S.lay=='three';$('Ho').textContent=S.H.toFixed(1)+' tiles';$('ho').textContent=S.h.toFixed(2)+' tiles';
  const bad=S.h>S.H/4+1e-6;$('clash').textContent=bad?`Turns overlap: height exceeds H/4 (${(S.H/4).toFixed(2)})`:`Clear: height is ${Math.round(S.h/S.H*400)}% of the H/4 limit`;$('clash').style.color=bad?'light-dark(#b3200f,#ff8a78)':'';
- for(const[id,M,k]of[['lay',LAY,'lay'],['mode',MODE,'mode'],['view',VIEW,'view']]){$(id).innerHTML=Object.keys(M).map(x=>`<button data-k="${k}" data-v="${x}" aria-pressed="${S[k]==x}">${M[x][0]}</button>`).join('');$(id+'note').textContent=M[S[k]][1]}}
+ $('lay').value=S.lay;$('laynote').textContent=LAY[S.lay][1];
+ for(const[id,M,k]of[['mode',MODE,'mode'],['view',VIEW,'view']]){$(id).innerHTML=Object.keys(M).map(x=>`<button data-k="${k}" data-v="${x}" aria-pressed="${S[k]==x}">${M[x][0]}</button>`).join('');$(id+'note').textContent=M[S[k]][1]}}
+const GROUPS=[['Ribbon',['pair','three','four']],['For comparison',['nest','conc']],['Historical',['cro','sch']]],ORDER=GROUPS.flatMap(g=>g[1]);
+$('lay').innerHTML=GROUPS.map(([n,k])=>`<optgroup label="${n}">${k.map(x=>`<option value="${x}">${LAY[x][0]}</option>`).join('')}</optgroup>`).join('');
+const setLay=k=>{S.lay=k;all()},turn=d=>setLay(ORDER[(ORDER.indexOf(S.lay)+d+ORDER.length)%ORDER.length]);
+$('lay').onchange=e=>setLay(e.target.value);$('prev').onclick=()=>turn(-1);$('next').onclick=()=>turn(1);
 const all=()=>{geom();ui();info();mesh();paint()};
 $('H').oninput=e=>{S.H=+e.target.value;all()};$('h').oninput=e=>{S.h=+e.target.value;all()};
-$('weights').innerHTML=`<p class="lead">What should count as similar?</p><div id="tri" tabindex="0" role="group" aria-label="Mix of properties that count as similar. Arrow keys move the balance."><canvas width="400" height="346"></canvas><svg viewBox="0 0 200 173.2" aria-hidden="true"><path d="M100 0L0 173.2H200Z" class="rim"></path><g id="zones"></g><g id="knob"><circle r="12.5"></circle><text></text></g></svg></div>`+AX.map(([n,d,c],i)=>`<button class="ax" data-i="${i}" title="Mostly ${n.toLowerCase()}"><b><i style="background:rgb(${c})"></i>${n}</b><small><output id="w${i}"></output> ${d}</small></button>`).join('')+'<button id="even">Even balance</button><p class="soft" id="trinote"></p>';
+$('weights').innerHTML=`<div id="tri" tabindex="0" role="group" aria-label="Mix of properties that count as similar. Arrow keys move the balance."><canvas width="400" height="346"></canvas><svg viewBox="0 0 200 173.2" aria-hidden="true"><path d="M100 0L0 173.2H200Z" class="rim"></path><g id="zones"></g><g id="knob"><circle r="12.5"></circle><text></text></g></svg></div>`+AX.map(([n,d,c],i)=>`<button class="ax" data-i="${i}" title="Mostly ${n.toLowerCase()}"><b><i style="background:rgb(${c})"></i>${n}</b><small><output id="w${i}"></output> ${d}</small></button>`).join('')+'<button id="even">Even balance</button><p class="soft" id="trinote"></p>';
 const VX=[[100,0],[0,173.2],[200,173.2]];
 const bary=(x,y)=>{const a=1-y/173.2,c=(x-100*a)/200;let w=[a,1-a-c,c].map(v=>Math.max(0,v));const t=w[0]+w[1]+w[2];return w.map(v=>v/t)};
 const setW=w=>{S.w=w;all()};
@@ -335,7 +357,7 @@ const setW=w=>{S.w=w;all()};
 const xy=w=>[0,1].map(k=>w.reduce((s,v,i)=>s+v*VX[i][k],0));
 let zoneKey=-1,zones=[];
 // Borders where the closest element changes. Regions too small to hold their symbol get it outside, on a leader line
-function drawZones(){if(zoneKey==S.sel)return;zoneKey=S.sel;zones=regions(S.sel).map(r=>{const p=r.p.map(xy);let A=0,X=0,Y=0;p.forEach((a,i)=>{const b=p[(i+1)%p.length],c=a[0]*b[1]-b[0]*a[1];A+=c;X+=(a[0]+b[0])*c;Y+=(a[1]+b[1])*c});X/=3*A;Y/=3*A;
+function drawZones(){if(zoneKey==S.sel)return;zoneKey=S.sel;zones=(S.sel?regions(S.sel):[]).map(r=>{const p=r.p.map(xy);let A=0,X=0,Y=0;p.forEach((a,i)=>{const b=p[(i+1)%p.length],c=a[0]*b[1]-b[0]*a[1];A+=c;X+=(a[0]+b[0])*c;Y+=(a[1]+b[1])*c});X/=3*A;Y/=3*A;
   const inr=Math.min(...p.map((a,i)=>{const b=p[(i+1)%p.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);return l<1e-6?1e9:Math.abs((b[0]-a[0])*(a[1]-Y)-(a[0]-X)*(b[1]-a[1]))/l}));return{...r,p,X,Y,f:Math.min(14,inr*1.15)}});
  const edge=[[0,1],[0,2],[1,2]].map(([i,j])=>{const a=VX[i],b=VX[j],l=Math.hypot(b[0]-a[0],b[1]-a[1]),t=[(b[0]-a[0])/l,(b[1]-a[1])/l];let n=[t[1],-t[0]];if((a[0]-100)*n[0]+(a[1]-115.5)*n[1]<0)n=n.map(v=>-v);return{a,t,n,l,on:[]}});
  for(const z of zones)if(z.f<8){const d=edge.map(e=>(e.a[0]-z.X)*e.n[0]+(e.a[1]-z.Y)*e.n[1]),e=edge[d.indexOf(Math.min(...d))];z.u=(z.X-e.a[0])*e.t[0]+(z.Y-e.a[1])*e.t[1];e.on.push(z)}
@@ -344,24 +366,27 @@ function drawZones(){if(zoneKey==S.sel)return;zoneKey=S.sel;zones=regions(S.sel)
  $('tri').style.marginBottom=low?'34px':'';
  $('zones').innerHTML=zones.map(z=>`<path d="M${z.p.join('L')}Z"></path>`).join('')+zones.map(z=>z.f<8?'':`<text x="${z.X}" y="${z.Y}" data-z="${z.z}" style="font-size:${z.f}px">${E[z.z-1][0]}</text>`).join('')+out}
 function tri(){const w=S.w,[x,y]=xy(w),p=w.map(v=>Math.round(v*100));p[0]+=100-p[0]-p[1]-p[2];p.forEach((v,i)=>$('w'+i).textContent=v+'%');$('knob').setAttribute('transform',`translate(${x} ${y})`);
- if(S.view!='sim'||!S.sel||!rel.length)return;drawZones();const A=E[S.sel-1][0],now=E[rel[0]-1][0],rest=zones.filter(z=>z.z!=rel[0]).sort((a,b)=>b.area-a.area).map(z=>E[z.z-1][0]);
- $('knob').lastChild.textContent=now;for(const t of $('zones').querySelectorAll('[data-z]'))t.style.display=t.dataset.z==rel[0]?'none':'';
+ drawZones();const w1=S.sel&&zones.length?nearest(alike):0;$('knob').lastChild.textContent=w1?E[w1-1][0]:'';
+ if(!w1){$('trinote').textContent=S.sel?`There is too little data on ${E[S.sel-1][0]}.`:'Drag the dot towards what matters most. Select an element to see its closest match for each mix.';return}
+ const A=E[S.sel-1][0],now=E[w1-1][0],rest=zones.filter(z=>z.z!=w1).sort((a,b)=>b.area-a.area).map(z=>E[z.z-1][0]);
+ $('knob').lastChild.textContent=now;for(const t of $('zones').querySelectorAll('[data-z]'))t.style.display=t.dataset.z==w1?'none':'';
  $('trinote').textContent=`Drag the dot towards what matters most. It shows the closest match to ${A} for that mix: ${now} here${rest.length?`, and past the lines ${rest.join(', ')}`:', and everywhere else too'}.`}
 {const t=$('tri');let on=false;const mv=e=>{const b=t.getBoundingClientRect();setW(bary((e.clientX-b.left)/b.width*200,Math.min(173.2,Math.max(0,(e.clientY-b.top)/b.height*173.2))))};
  t.onpointerdown=e=>{on=true;t.setPointerCapture(e.pointerId);mv(e)};t.onpointermove=e=>on&&mv(e);t.onpointerup=t.onpointercancel=()=>on=false;
  t.onkeydown=e=>{const k={ArrowUp:[.05,-.025,-.025],ArrowDown:[-.05,.025,.025],ArrowLeft:[0,.05,-.05],ArrowRight:[0,-.05,.05]}[e.key];if(!k)return;e.preventDefault();const w=S.w.map((v,i)=>Math.max(0,v+k[i])),n=w[0]+w[1]+w[2];setW(w.map(v=>v/n))};
  $('weights').onclick=e=>{const b=e.target.closest('button');if(b)setW(b.id=='even'?[1/3,1/3,1/3]:[0,1,2].map(i=>i==b.dataset.i?.9:.05))}}
-for(const i of['lay','mode','view'])$(i).onclick=e=>{const b=e.target.closest('button');if(b){S[b.dataset.k]=b.dataset.v;if(i=='view'&&!colv()&&!S.sel)S.sel=3;all();$(i).querySelector(`[data-v=${b.dataset.v}]`).focus()}};
+for(const i of['mode','view'])$(i).onclick=e=>{const b=e.target.closest('button');if(b){S[b.dataset.k]=b.dataset.v;if(i=='view'&&!colv()&&!S.sel)S.sel=3;all();$(i).querySelector(`[data-v=${b.dataset.v}]`).focus()}};
 $('info').onclick=e=>{const b=e.target.closest('button');if(b){const s=b.dataset.s;pickZ((S.sel-1+ +s+118)%118+1);$('info').querySelector(`[data-s="${s}"]`).focus()}};
 const setCmp=z=>{S.cmp=z;near();mesh();paint()};
-$('near').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p){S.prop=b.dataset.p;near();mesh();paint();$('near').querySelector(`[data-p=${S.prop}]`).focus()}else{const z=b.dataset.z;setCmp(+z);$('near').querySelector(`[data-z="${z}"]`)?.focus()}};
+$('near').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p){S.prop=b.dataset.p;near();mesh();paint();$('near').querySelector(`[data-p=${S.prop}]`).focus()}else{const z=b.dataset.z;$('s-compare').open=true;setCmp(+z);$('near').querySelector(`[data-z="${z}"]`)?.focus()}};
 $('why').onchange=e=>{setCmp(+e.target.value);$('cmp').focus()};
 $('why').onclick=e=>{if(e.target.id=='goto'){const from=S.sel;S.cmp=from;S.sel=+$('cmp').value;info();mesh();paint()}};
 $('map').onclick=e=>e.target.dataset.z&&pickZ(+e.target.dataset.z);
 const pickZ=z=>{S.sel=z;S.cmp=0;info();mesh();paint()};
 let an=0;function go(az,el){cancelAnimationFrame(an);S.zoom=1;S.px=S.py=0;const a=S.az,b=S.el;let da=((az-a)%TAU+TAU*1.5)%TAU-Math.PI;const t0=performance.now(),D=matchMedia('(prefers-reduced-motion:reduce)').matches?1:600;
  const st=n=>{const k=Math.min(1,Math.max(0,(n-t0)/D)),s=k*k*(3-2*k);S.az=a+da*s;S.el=b+(el-b)*s;draw();if(k<1)an=requestAnimationFrame(st)};an=requestAnimationFrame(st)}
-$('best').onclick=()=>{const m=best();$('msg').textContent=m?'':`${E[S.sel-1][0]} is blocked from every angle at these settings. Raise H, lower the ribbon height or switch layout.`;if(m)go(m[1],m[2])};$('top').onclick=()=>go(-Math.PI/2,1.5);$('reset').onclick=()=>{Object.assign(S,D);all()};
+$('best').onclick=()=>{const m=best();$('msg').textContent=m?'':`${E[S.sel-1][0]} is blocked from every angle at these settings. Raise H or lower the height under Ribbon shape, or switch layout.`;if(m)go(m[1],m[2])};$('top').onclick=()=>go(-Math.PI/2,1.5);$('reset').onclick=()=>{Object.assign(S,D,{open:S.open});all()};
+const SECS=[...document.querySelectorAll('#secs details')];for(const d of SECS)d.ontoggle=()=>{S.open=SECS.filter(q=>q.open).map(q=>q.id.slice(2));near()};
 const P=new Map;let moved=0;
 cv.onpointerdown=e=>{cancelAnimationFrame(an);cv.setPointerCapture(e.pointerId);if(!P.size)moved=0;P.set(e.pointerId,[e.offsetX,e.offsetY])};
 cv.onpointermove=e=>{const o=P.get(e.pointerId);if(!o)return;const n=[e.offsetX,e.offsetY],dx=n[0]-o[0],dy=n[1]-o[1];moved+=Math.abs(dx)+Math.abs(dy);
@@ -371,7 +396,7 @@ cv.onpointerup=e=>{if(P.size==1&&moved<8){fit();const c=cam(S.az,S.el),x=(e.offs
 cv.onpointercancel=e=>P.delete(e.pointerId);
 cv.addEventListener('wheel',e=>{e.preventDefault();S.zoom=Math.max(.6,Math.min(8,S.zoom*Math.exp(-e.deltaY*.0015)));paint()},{passive:false});
 cv.onkeydown=e=>{const k={ArrowLeft:[.1,0],ArrowRight:[-.1,0],ArrowUp:[0,.08],ArrowDown:[0,-.08]}[e.key];if(k){e.preventDefault();S.az+=k[0];S.el=Math.max(-1.5,Math.min(1.5,S.el+k[1]));paint()}};
-const start=d=>{Object.assign(S,d||{});atlas();all()};
+const start=d=>{Object.assign(S,d||{});for(const q of SECS)q.open=S.open.includes(q.id.slice(2));atlas();all()};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({...S}));hot?.ready?hot.ready(start):start(hot?.data);
 document.fonts?.load('750 40px Archivo').then(()=>{atlas();paint()}).catch(()=>{});
 const ro=new ResizeObserver(()=>{paint();tri()});ro.observe(cv);
