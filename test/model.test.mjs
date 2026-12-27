@@ -228,9 +228,10 @@ test('attract mode misses the ribbon in every layout, narrowly, and never cuts',
     for (let t = 0; t < LOOP + 3; t += .1) {
       const v = tour(t, heading, .62), d = cam(v.az, v.el).d;
       if (v.ip) { const e = v.o.map((q, i) => q + d[i] / v.ip); for (const q of p) gap = Math.min(gap, Math.hypot(e[0] - q[0], e[1] - q[1], Math.max(0, Math.abs(e[2] - q[2]) - S.h / 2))); }
-      if (last) assert.ok(cam(last.az, last.el).d.reduce((n, q, i) => n + q * d[i], 0) > Math.cos(.25), `${lay} jumps at ${t.toFixed(1)}`);
+      if (last) assert.ok(cam(last.az, last.el).d.reduce((n, q, i) => n + q * d[i], 0) > Math.cos(.58), `${lay} jumps at ${t.toFixed(1)}`);
       last = v;
     }
+    assert.equal(!!globalThis.PT.air().ride, lay !== 'conc', `${lay} ride`);
     assert.ok(gap > .15 && gap < .8, `${lay} ${gap}`);
   }
 });

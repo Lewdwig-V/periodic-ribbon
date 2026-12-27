@@ -253,7 +253,10 @@ function best(){const sel=S.sel?T[S.sel-1]:null,G=Math.PI/180,top=new Set(closes
 // Attract mode. A view is a direction (az, el, ro), the point looked at (o), 1/distance to the eye (ip, 0 = no perspective)
 // and half the height in frame at that point (hf). Everything below is a function of time alone
 const ease=k=>{k=Math.min(1,Math.max(0,k));return k*k*(3-2*k)},turn=q=>q-TAU*Math.round(q/TAU);
-const blend=(a,b,k)=>{const l=(x,y)=>x+(y-x)*k;return{az:a.az+turn(b.az-a.az)*k,el:l(a.el,b.el),ro:a.ro+turn(b.ro-a.ro)*k,o:a.o.map((q,i)=>l(q,b.o[i])),ip:l(a.ip,b.ip),hf:l(a.hf,b.hf)}};
+// Closing in from a view without perspective, it lines up first and then comes straight in. Leaving, it backs straight out before turning. t runs 0 to 1
+// Both ends may be turning, so it takes the shorter way round as they stood at the start and follows the angle from there. since: earlier [a, b] pairs
+const blend=(a,b,t,since=[])=>{const way=q=>[...since,[a,b]].reduce((w,[m,n])=>w+turn(n[q]-m[q]-w),0);const go=!a.ip&&b.ip,come=a.ip&&!b.ip,k=ease(go?t/.75:come?(t-.25)/.75:t),n=ease(go?(t-.35)/.65:come?t/.65:t),l=(x,y)=>x+(y-x)*k;
+ return{az:a.az+way('az')*k,el:l(a.el,b.el),ro:a.ro+way('ro')*k,o:a.o.map((q,i)=>l(q,b.o[i])),ip:a.ip+(b.ip-a.ip)*n,hf:l(a.hf,b.hf)}};
 const MISS=.5;let AIR;
 // Where it is safe to fly: a smooth loop round the outside that never comes within MISS of the ribbon, and a shaft down the inside: roomy, with plenty of ribbon round it
 function air(){if(AIR?.G===G)return AIR;const p=[],N=72,put=q=>p.push([q[0]-cx0,q[1]-cy0]);
@@ -262,16 +265,32 @@ function air(){if(AIR?.G===G)return AIR;const p=[],N=72,put=q=>p.push([q[0]-cx0,
  const near=(a,i,f)=>f(Array.from({length:13},(_,j)=>a[(i+j-6+N)%N])),top=raw.map((_,i)=>near(raw,i,q=>Math.max(...q))),rim=top.map((_,i)=>near(top,i,q=>q.reduce((a,b)=>a+b)/13));
  let shaft=[0,0,0],fit1=0;for(let x=-bw;x<bw;x+=.12)for(let y=-bw;y<bw;y+=.12){let m=9,n=0;for(const q of p){const d=Math.hypot(q[0]-x,q[1]-y);m=Math.min(m,d);n+=d<2.4;if(m+.8<=fit1)break}
   const v=Math.min(m,1.2)+.8*n/p.length;if(v>fit1&&new Set(p.map(q=>Math.floor((Math.atan2(q[1]-y,q[0]-x)/TAU+.5)*11.99))).size==12){fit1=v;shaft=[x,y,m]}}
- return AIR={G,shaft,rim:a=>{const f=((a/TAU%1+1)%1)*N,i=Math.floor(f);return rim[i%N]+(rim[(i+1)%N]-rim[i%N])*(f-i)}}}
+ return AIR={G,shaft,ride:course(),rim:a=>{const f=((a/TAU%1+1)%1)*N,i=Math.floor(f);return rim[i%N]+(rim[(i+1)%N]-rim[i%N])*(f-i)}}}
+// The on-ribbon ride: joins at the far side of the lanthanides' loop, takes the next loop and leaves at the far side of the one after. The ribbon's face
+// is the track bed. At the far side of each loop, where there is room, it rolls under the bottom edge to the other face and hangs there upside down:
+// a zero-g stall, in looks at least. There is no such room at the joins, where walls are stacked almost touching
+function course(){const from=G.findIndex(g=>g.tiles.includes(57)),L=[],pos=[];let q=0;G.forEach((g,i)=>{pos[i]=q;q+=g.n;if(i>=from&&L.length<3&&!g.line&&g.id!='ring'&&g.n>=(L.length?3:6))L.push(i)});
+ const curl=i=>Math.sign(G[i].shape[4]);if(S.lay=='conc'||L.length<3||curl(L[0])!=curl(L[2]))return null;
+ const far=L.map(i=>pos[i]+G[i].n*(Math.abs(G[i].shape[4])<3.2?.62:.5)),wide=L.map(i=>.27*G[i].n),a=far[0]-3.4,b=far[2]+Math.min(1.25*wide[2],.38*G[L[2]].n);
+ const spot=x=>{let i=L[0];while(i<G.length-1&&x>=pos[i]+G[i].n)i++;return at(G[i],(x-pos[i])/G[i].n)},unit=v=>{const l=Math.hypot(...v);return v.map(q=>q/l)};
+ // It brakes to a stop at 80%, by then off the track and turned to face it, so that it can back straight out
+ const ride=k=>{const x=a+(b-a)*(1-(1-Math.min(1,k/.8))**1.4),w=ease((x-far[2]+.1*wide[2])/(b-far[2]+.1*wide[2])),p=spot(x),n=spot(x+.35),m=spot(x-.35),t=unit(n.map((q,i)=>q-m[i])),h=Math.hypot(t[0],t[1]);
+  const th=[1,2].reduce((w,j)=>{const y=(x-far[j])/wide[j];return w+Math.PI*(.36*ease((y+1)/.6)+.28*ease((y+.7)/1.4)+.36*ease((y-.4)/.6))},0),off=.35+2.2*(1-ease((x-a)/3))+2.2*w;
+  const l=-curl(L[0])*Math.cos(th),v=-Math.abs(Math.sin(th)),e=[p[0]-t[1]/h*l*off,p[1]+t[0]/h*l*off,p[2]+v*(S.h/2+.35)];
+  const up=[-t[1]/h*l,t[0]/h*l,v],d=unit(t.map((q,i)=>(.3+.7*w)*up[i]-q*(1-w))),az=Math.atan2(d[1],d[0]),el=Math.asin(d[2]),c=cam(az,el);
+  // Coming upright, it carries on rolling the way it was going
+  const s=th+TAU/4*ease((x-far[2]-.3*wide[2])/(b-far[2]-.3*wide[2])),j=-curl(L[0])*Math.cos(s),top=[-t[1]/h*j,t[0]/h*j,s<Math.PI?-Math.sin(s):Math.sin(s)];return{az,el,ro:Math.atan2(-dot(top,c.r),dot(top,c.u)),o:e.map((q,i)=>q-4*d[i]),ip:.25,hf:3.2}};
+ const wall=G.flatMap(g=>Array.from({length:g.n*5+1},(_,i)=>at(g,i/g.n/5)));for(let i=0;i<=150;i++){const v=ride(i/150),d=cam(v.az,v.el).d;for(const q of wall)if(Math.hypot(v.o[0]+4*d[0]-q[0],v.o[1]+4*d[1]-q[1],Math.max(0,Math.abs(v.o[2]+4*d[2]-q[2])-S.h/2))<.13)return null}
+ return ride}
 const far=(az,el,ro,ar)=>{let hh=0;for(const[r,z]of hull)hh=Math.max(hh,(z+S.h/2)*Math.cos(el)+r*Math.abs(Math.sin(el)));hh+=.15;const c=Math.cos(ro),s=Math.sin(ro),x=bw+.5;return{az,el,ro,o:[cx0,cy0,-Zt/2],ip:0,hf:Math.max(Math.hypot(hh*c,x*s),Math.hypot(x*c,hh*s)/ar)}};
 const fly=(e,az,el,ro)=>({az,el,ro,o:cam(az,el).d.map((q,i)=>e[i]-q*4),ip:.25,hf:2.8});
-// Seconds, then the view at k from 0 to 1 through the shot: orbit, plan, fall through the middle, spiral back up past the outside, barrel roll.
+// Seconds, then the view at k from 0 to 1 through the shot: orbit, plan, fall through the middle, spiral back up past the outside, barrel roll, ride.
 // During the plan the point looked at slides up to the top. That can't be seen without perspective, and stops the fall starting inside the ribbon
 const SHOTS=[[12,(k,az,ar)=>far(az,.32+.16*Math.sin(TAU*k),0,ar)],[11,(k,az,ar)=>{const v=far(az,TAU/4,0,ar);v.o[2]+=(Zt/2+2)*ease(k*2);return v}],
  [12,(k,az)=>{const[x,y,m]=air().shaft;return fly([cx0+x+.3*m*Math.cos(3*az),cy0+y+.3*m*Math.sin(3*az),7-(Zt+8.3+S.h)/.8*k],az,TAU/4-2.85*ease(k*2-.7),0)}],
  [18,(k,az)=>{const a=az+TAU*k,t=a+TAU/4-1.05,r=air().rim(t);return fly([cx0+r*Math.cos(t),cy0+r*Math.sin(t),-Zt-1.6-S.h+(Zt+2.8+S.h)*k],a,1.2*(k-.5),-.3*Math.sin(Math.PI*k))}],
- [13,(k,az,ar)=>far(az,.32+.6*Math.sin(Math.PI*k),TAU*ease(k),ar)]],CUT=2.2,LOOP=SHOTS.reduce((a,s)=>a+s[0]-CUT,0);
-function tour(t,az0,ar){let u=t%LOOP,i=0;while(u>=SHOTS[i][0]-CUT)u-=SHOTS[i++][0]-CUT;const az=az0+.16*t,shot=(j,v)=>SHOTS[j][1](v/SHOTS[j][0],az,ar),now=shot(i,u);if(u>=CUT)return now;const j=(i||SHOTS.length)-1;return blend(shot(j,SHOTS[j][0]-CUT+u),now,ease(u/CUT))}
+ [13,(k,az,ar)=>far(az,.32+.6*Math.sin(Math.PI*k),TAU*ease(k),ar)],[18,(k,az,ar)=>{const r=air().ride;return r?r(k):far(az,-.5,0,ar)}]],CUT=3,LOOP=SHOTS.reduce((a,s)=>a+s[0]-CUT,0);
+function tour(t,az0,ar){let u=t%LOOP,i=0;while(u>=SHOTS[i][0]-CUT)u-=SHOTS[i++][0]-CUT;const az=az0+.16*t,shot=(j,v,z=az)=>SHOTS[j][1](v/SHOTS[j][0],z,ar),now=shot(i,u);if(u>=CUT)return now;const j=(i||SHOTS.length)-1,d=SHOTS[j][0]-CUT,then=v=>[shot(j,d+v,az-.16*(u-v)),shot(i,v,az-.16*(u-v))];return blend(shot(j,d+u),now,u/CUT,[0,.2,.4,.6,.8].map(q=>then(q*u)))}
 self.PT={cast,fall,bend,tour,LOOP,air,cam,above,route,dip,links,LONG,XL,split,regions,RANK,PROPS,shared,parts,stacked,pettifor,at,frame,track:()=>G,PD,gaps,closest,sim,S,geom,best,score,T,B,conf,X};
 geom();
 if(self.document&&$('c').getContext){
@@ -468,10 +487,10 @@ const pickZ=z=>{S.sel=z;S.cmp=0;info();mesh();paint()};
 // Attract mode: runs until stopped, then eases back to a view you can use. Layouts, colours and selection can be changed while it flies
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),lbl=()=>{$('demo').textContent=show?.on?'Stop':'Attract mode';$('seen').style.visibility=show?'hidden':''};
 function roll(n){if(!show)return;const dt=Math.min(.1,Math.max(0,(n-(show.n??n))/1e3));show.n=n;W=cv.clientWidth;Hh=cv.clientHeight;show.t+=dt;
- if(show.on)show.v=blend(show.from,tour(show.t,show.az,W/Hh),ease(show.t/1.6));
- else if(show.t<.7)show.v=blend(show.from,own(),ease(show.t/.7));else{show=null;lbl();draw();return}
+ if(show.on)show.v=blend(show.from,tour(show.t+CUT,show.az,W/Hh),Math.min(1,show.t/1.6));
+ else if(show.t<.7)show.v=blend(show.from,own(),show.t/.7);else{show=null;lbl();draw();return}
  if(cv.getBoundingClientRect().bottom>0)render(show.v);show.f=requestAnimationFrame(roll)}
-function play(){if(!gl||show?.on)return;cancelAnimationFrame(an);const from=show?.v||own();cancelAnimationFrame(show?.f);S.zoom=1;S.px=S.py=0;$('msg').textContent='';show={on:true,t:0,from,az:from.az};lbl();show.f=requestAnimationFrame(roll)}
+function play(){if(!gl||show?.on)return;cancelAnimationFrame(an);const from=show?.v||own();cancelAnimationFrame(show?.f);S.zoom=1;S.px=S.py=0;$('msg').textContent='';show={on:true,t:0,from,az:from.az-.16*CUT};lbl();show.f=requestAnimationFrame(roll)}
 function stop(){if(!show?.on)return false;S.az=show.v?.az??S.az;S.el=Math.max(-1.1,Math.min(TAU/4,show.v?.el??S.el));if(calm.matches){cancelAnimationFrame(show.f);show=null}else show={...show,on:false,t:0,from:show.v||own()};lbl();if(!show)draw();return true}
 $('demo').onclick=()=>stop()||play();document.addEventListener('keydown',e=>{if(e.key=='Escape')stop()});
 let an=0;function go(az,el){stop();cancelAnimationFrame(an);S.zoom=1;S.px=S.py=0;const a=S.az,b=S.el;let da=((az-a)%TAU+TAU*1.5)%TAU-Math.PI;const t0=performance.now(),D=matchMedia('(prefers-reduced-motion:reduce)').matches?1:600;
