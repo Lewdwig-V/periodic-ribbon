@@ -8,8 +8,7 @@ import {cmpZ, paint} from './view.js';
 
 export const cv = $('c'),
   gl = cv.getContext('webgl', {antialias: true});
-if (!gl)
-  $('stage').textContent = 'This view needs WebGL, which this browser has turned off. The flat table still works.';
+if (!gl) cv.replaceWith('This view needs WebGL, which this browser has turned off. The flat table still works.');
 export const col = {
   s: [0.851, 0.227, 0.149],
   p: [0.114, 0.373, 0.82],
@@ -51,11 +50,11 @@ const setup = () => {
  float x=(a.x-.5)*wide*sign(g.y),y=(a.y-.5)*h,q=min(h,a.w-l>.1?.62:.95);vec2 e=vec2(x,y)/q+.5;
  vec2 cell=vec2(mod(id,11.),floor(id/11.));
  float m=texture2D(t,(cell+vec2(clamp(e.x,0.,1.),1.-clamp(e.y,0.,1.)))/11.).a*step(a.y,1.5);
- bool lift=flag>1.5&&pm<.5&&v>-.5;if(!lift)c=mix(c,ink,m);
+ bool lift=pm<.5&&v>-.5;if(!lift)c=mix(c,ink,m);
  float side=(.5-abs(a.x-.5))*wide,edge=min(side,1.);c=mix(c*.6,c,smoothstep(.0,.03,edge));
  if(v<-.5){float k=step(.5,fract((a.x*wide+a.y*h)*7.));c=mix(mix(vec3(.5),bg,.55+.25*k),ink,m*.35);}else if(pm<.5)c=mix(mix(c,bg,.86),c,v);
- // Marked tiles keep full-strength lettering, dark or light to suit the faded tile
- if(lift){vec3 f=(l<.5?C[0]:l<1.5?C[1]:l<2.5?C[2]:C[3])*mix(.66,1.,out_);c=mix(c,dot(mix(mix(f,bg,.86),f,v),vec3(.3,.59,.11))>.45?vec3(.09,.08,.12):vec3(1.),m);}
+ // Lettering never fades with its tile. It is dark or light, whichever shows up
+ if(lift){vec3 f=(l<.5?C[0]:l<1.5?C[1]:l<2.5?C[2]:C[3])*mix(.66,1.,out_);c=mix(c,dot(mix(mix(f,bg,.86),f,v),vec3(.3,.59,.11))>.45?vec3(0.):vec3(1.),m);}
  if(flag>.5&&(flag<2.5||a.y<1.5)&&min(side,(.5-abs(a.y-.5))*h)<(flag<2.5?.055:.032)&&(flag<1.5||flag>2.5||fract((a.x*wide+a.y*h)*5.)<.55))c=vec3(1.-step(.5,dot(bg,vec3(.333))));
  gl_FragColor=vec4(mix(c,bg,mist),1.);}`,
   );

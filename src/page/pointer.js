@@ -19,7 +19,8 @@ const below = p => {
   return null;
 };
 const P = new Map();
-let moved = 0;
+let moved = 0,
+  from;
 // The menu opens where the right button is let go, which may be outside the canvas
 const noMenu = e => e.preventDefault();
 cv.oncontextmenu = noMenu;
@@ -29,6 +30,7 @@ cv.onpointerdown = e => {
   cv.setPointerCapture(e.pointerId);
   moved = P.size || show || e.button ? 99 : 0;
   stop();
+  from = P.size ? null : [S.az, S.el];
   P.set(e.pointerId, [e.offsetX, e.offsetY]);
 };
 // Zooms f times, so that whatever is at one point of the canvas ends up at another, or stays where it is
@@ -72,7 +74,14 @@ cv.onpointerup = e => {
   }
   P.delete(e.pointerId);
 };
-cv.onpointercancel = e => P.delete(e.pointerId);
+// The browser has taken the swipe to scroll the page, so undo the little it turned the ribbon first
+cv.onpointercancel = e => {
+  P.delete(e.pointerId);
+  if (from) [S.az, S.el] = from;
+  paint();
+};
+// Two fingers are always for the ribbon
+cv.addEventListener('touchmove', e => e.touches.length > 1 && e.preventDefault(), {passive: false});
 cv.addEventListener(
   'wheel',
   e => {

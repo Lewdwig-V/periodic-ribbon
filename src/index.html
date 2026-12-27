@@ -5,19 +5,21 @@
 <title>Lobed ribbon periodic table</title>
 <meta name="description" content="Interactive 3D periodic table drawn as one unbroken helical ribbon, with s, p, d and f blocks as loops sharing a vertical spine. Drag to rotate, change period pitch and ribbon height, compare seven loop layouts, five of them after Crookes, Schaltenbrand, Janet and Mazurs, shade tiles by chemical similarity or a single property, see why two elements score as they do, and see how many are readable from each angle. A spiral or helix periodic table explorer.">
 <link rel="stylesheet" href="style.css"></head><body><main>
-<header><h1>Lobed ribbon periodic table</h1><p class="soft">Drag to rotate, or with the right button, Shift or two fingers to move. Pinch or scroll to zoom. Tap a tile to select it.</p></header>
+<header><h1>Lobed ribbon periodic table</h1><p>The periodic table is really one long line of elements. Here it is as one unbroken ribbon, coiled so that similar elements sit above each other.</p></header>
 <section id="main">
 <div id="pick"><label for="lay">Layout</label><select id="lay"></select><button id="prev" aria-label="Previous layout">‹</button><button id="next" aria-label="Next layout">›</button><button id="reset">Reset everything</button></div>
-<div id="stage"><canvas id="c" tabindex="0" aria-label="3D ribbon periodic table. Arrow keys rotate."></canvas></div>
-<div class="row"><button id="best">Best angle</button><button id="top">Top view</button><button id="demo">Attract mode</button></div><p id="msg" role="status"></p>
+<div id="stage"><canvas id="c" tabindex="0" aria-label="3D ribbon periodic table. Arrow keys rotate."></canvas><p id="who" aria-hidden="true"></p></div>
+<div class="row"><button id="best">Best angle</button><button id="top">Top view</button><button id="demo">Attract mode</button><p class="soft" id="help"><span>Drag or use the arrow keys to turn, scroll to zoom, right-drag or Shift-drag to move. Click a tile to select it.</span><span>Swipe sideways to turn, pinch to zoom, drag with two fingers to move. Tap a tile to select it.</span></p></div>
+<ul id="key" class="soft"><li>s: groups 1 and 2, helium</li><li>p: groups 13 to 18</li><li>d: transition metals</li><li>f: lanthanides, actinides</li></ul><p id="msg" role="status"></p>
 <p id="laynote"></p>
 <p class="soft"><span id="seen"><b id="count"></b> of 118 tiles are readable from here. <span id="rel"></span></span> <span id="chem"></span></p>
 </section>
 <div class="side">
-<section id="info" aria-live="polite"></section>
+<section><div id="finder"><label for="find">Find an element</label><select id="find"></select><button data-s="-1" aria-label="Previous element">‹</button><button data-s="1" aria-label="Next element">›</button></div>
+<div id="info" aria-live="polite"></div></section>
 <div id="secs"><div>
 <details id="s-colour"><summary>Ribbon colours<small></small></summary><div><p class="soft" id="viewnote"></p><div class="row" id="view" role="group" aria-label="Colour the ribbon by"></div><div id="near"></div></div></details>
-<details id="s-compare"><summary>Compare two elements<small></small></summary><div><p class="soft">Changes nothing else. The second element gets a dashed outline on the ribbon.</p><div id="why"></div></div></details>
+<details id="s-compare"><summary>Compare two elements<small></small></summary><div><p class="soft">Changes nothing else. The second element gets a dashed outline on the ribbon.</p><div id="why"><div class="row whead"><label for="cmp"></label><select id="cmp"></select><button id="goto"></button></div><div id="vals"></div></div></div></details>
 </div><div>
 <details id="s-mix"><summary>Similarity mix<small></small></summary><div><p class="soft">What should count as similar? This changes every Similarity score: ribbon colours, comparisons and the layout's stacked score.</p><div id="weights"></div></div></details>
 <details id="s-line"><summary>Pettifor's line<small></small></summary><div id="audit"></div></details>

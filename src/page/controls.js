@@ -1,6 +1,8 @@
 import {$} from './dom.js';
 import {colv} from '../model/colour.js';
 import {LAY, S, D} from '../model/state.js';
+import {T} from '../model/elements.js';
+import {score} from '../model/visibility.js';
 import {geom} from '../model/layout.js';
 import {mesh} from './gl.js';
 import {paint} from './view.js';
@@ -48,13 +50,17 @@ for (const i of ['mode', 'loop', 'view'])
       $(i).querySelector(`[data-v=${b.dataset.v}]`).focus();
     }
   };
-$('info').onclick = e => {
-  const b = e.target.closest('button');
-  if (b) {
-    const s = b.dataset.s;
-    pickZ(((S.sel - 1 + +s + 118) % 118) + 1);
-    $('info').querySelector(`[data-s="${s}"]`).focus();
-  }
+$('find').onchange = e => {
+  pickZ(+e.target.value);
+  if (!S.sel || show) return;
+  // An element looked up by name may be out of sight
+  score(S.az, S.el);
+  if (!T[S.sel - 1].vis) $('best').click();
+};
+// With nothing selected, forwards starts at hydrogen and back starts at the end
+$('finder').onclick = e => {
+  const s = +e.target.dataset.s;
+  if (s) pickZ((((S.sel || (s < 0 ? 119 : 0)) + s + 117) % 118) + 1);
 };
 const setCmp = z => {
   S.cmp = z;
@@ -78,19 +84,13 @@ $('near').onclick = e => {
     $('near').querySelector(`[data-z="${z}"]`)?.focus();
   }
 };
-$('why').onchange = e => {
-  setCmp(+e.target.value);
-  $('cmp').focus();
-};
-$('why').onclick = e => {
-  if (e.target.id == 'goto') {
-    const from = S.sel;
-    S.cmp = from;
-    S.sel = +$('cmp').value;
-    info();
-    mesh();
-    paint();
-  }
+$('cmp').onchange = e => setCmp(+e.target.value);
+$('goto').onclick = () => {
+  S.cmp = S.sel;
+  S.sel = +$('cmp').value;
+  info();
+  mesh();
+  paint();
 };
 $('map').onclick = e => e.target.dataset.z && pickZ(+e.target.dataset.z);
 export const pickZ = z => {
