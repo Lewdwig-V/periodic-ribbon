@@ -70,6 +70,8 @@ With a tile selected, "Best angle" guarantees that tile is readable where any an
 
 "Top view" looks straight down, giving a plan of the layout. Only the uppermost turn of each loop shows from there, and labels can't be read.
 
+"Attract mode" is gratuitous. It orbits, looks straight down, falls through the middle, spirals back up past the outside and does a barrel roll, on a loop of just under a minute. The camera is the only thing that moves, and a test flies every layout to check that it misses the ribbon. Layout, colours and selection can be changed while it runs. It starts itself after 45 seconds on a page nobody has touched, like any arcade machine, unless the device asks for reduced motion.
+
 ## The lanthanide contraction
 
 *Growth from above*, one of the Property colours, compares each ion's radius with the element one period up in the same block, at the charges they share. The 5d row turns pale straight after the f loop, with nothing tuned to make it happen:

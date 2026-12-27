@@ -219,6 +219,22 @@ test('concentric rings, as drawn, are evenly spaced with s innermost', () => {
   R.forEach((a, l) => a.forEach(r => assert.ok(Math.abs(r - (2 * l + 1) / Math.PI) < 1e-9))); // so each step out is 2/pi
 });
 
+test('attract mode misses the ribbon in every layout, narrowly, and never cuts', () => {
+  const {tour, LOOP, cam} = globalThis.PT;
+  for (const [lay, H, h, heading] of LAYOUTS.flatMap(l => [[l, 2.8, .6, 0], [l, 2.8, .6, 2], [l, 2.8, .6, 4.3], [l, 6, 1.2, 4]])) {
+    reset({lay, H, h});
+    const p = track().flatMap(g => Array.from({length: g.n * 6 + 1}, (_, i) => at(g, i / (g.n * 6))));
+    let gap = 9, last;
+    for (let t = 0; t < LOOP + 3; t += .1) {
+      const v = tour(t, heading, .62), d = cam(v.az, v.el).d;
+      if (v.ip) { const e = v.o.map((q, i) => q + d[i] / v.ip); for (const q of p) gap = Math.min(gap, Math.hypot(e[0] - q[0], e[1] - q[1], Math.max(0, Math.abs(e[2] - q[2]) - S.h / 2))); }
+      if (last) assert.ok(cam(last.az, last.el).d.reduce((n, q, i) => n + q * d[i], 0) > Math.cos(.25), `${lay} jumps at ${t.toFixed(1)}`);
+      last = v;
+    }
+    assert.ok(gap > .15 && gap < .8, `${lay} ${gap}`);
+  }
+});
+
 test('valence', () => {
   const v = Object.fromEntries([1, 2, 6, 7, 11, 17, 18, 21, 26, 29, 30, 60, 92].map(z => [z, PD[z - 1][9]]));
   assert.deepEqual(v, {1: 1, 2: 0, 6: 4, 7: -3, 11: 1, 17: -1, 18: 0, 21: 3, 26: 8, 29: 1, 30: 2, 60: 3, 92: 6});
