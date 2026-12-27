@@ -77,6 +77,8 @@ With a tile selected, "Best angle" guarantees that tile is readable where any an
 
 The ride treats the ribbon's face as the track. It takes the tiny s loops on the outside, since there is no room inside them, and brakes for tight bends. At the far side of a big loop, where there is room, it rolls under the bottom edge to the other face, hanging upside down on the way. In Concentric, where the rings don't join, it slides across the gaps. Everybody is off by lawrencium: board near there or beyond, and the train runs back up the line. All 118 elements can be boarded in every layout at the default proportions; if you pack the ribbon too tightly for that, it may only visit the tile. The camera is the only thing that moves, and tests fly every layout to check that it misses the ribbon. Layout, colours and selection can be changed while it runs. It starts itself after 45 seconds on a page nobody has touched, like any arcade machine, unless the device asks for reduced motion.
 
+"Save a video" films either the ride, from the selected element, or the whole show, in the current layout and colours. You get a 720p MP4 at 60 frames a second, kept under Discord's 20 MB limit for free accounts, and it loops without a visible join. Each frame is drawn and encoded in the browser, so none is dropped and nothing is uploaded. It needs a browser that can encode H.264: Chrome, Edge, or Safari 16.4 or later. Firefox may manage it on some desktops.
+
 ## The lanthanide contraction
 
 *Growth from above*, one of the Property colours, compares each ion's radius with the element one period up in the same block, at the charges they share. The 5d row turns pale straight after the f loop, with nothing tuned to make it happen:

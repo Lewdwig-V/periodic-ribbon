@@ -359,3 +359,36 @@ test('readable count matches a screenshot read by eye', () => {
   assert.deepEqual(eye.filter(z => !seen.includes(z)), []);
   assert.deepEqual(seen.filter(z => !eye.includes(z)), [80, 112]);
 });
+
+test('video clips end exactly where they began, so they loop', () => {
+  const {clip, cam} = globalThis.PT;
+  for (const lay of LAYOUTS) {
+    reset({lay});
+    for (const [kind, Z] of [['show', 0], ['ride', 0], ['ride', 1], ['ride', 82], ['ride', 118]]) {
+      const c = clip(kind, Z, 16 / 9), a = c.at(0), b = c.at(c.len - 1e-9), eye = v => [...cam(v.az, v.el).d, Math.sin(v.ro), ...v.o, v.ip, v.hf];
+      assert.ok(c.len > 14 && c.len < 80); eye(a).forEach((x, i) => assert.ok(Math.abs(x - eye(b)[i]) < 1e-6, `${lay} ${kind} ${Z}`));
+    }
+  }
+});
+
+test('mp4: boxes nest, and the index points at the frames, in order or not', () => {
+  const join = async p => new Uint8Array(await new Blob(p).arrayBuffer()), {mp4} = globalThis.PT;
+  const walk = (b, from = 0, to = b.length, path = '', out = {}) => {
+    const d = new DataView(b.buffer);
+    for (let i = from; i < to;) {
+      const n = d.getUint32(i), t = String.fromCharCode(...b.subarray(i + 4, i + 8)); assert.ok(n >= 8 && i + n <= to, `${path}${t} overruns`);
+      out[t] = [i + 8, i + n]; if (['moov', 'trak', 'edts', 'mdia', 'minf', 'dinf', 'stbl'].includes(t)) walk(b, i + 8, i + n, path + t + '/', out); i += n;
+    }
+    return out;
+  };
+  return Promise.all([[0, 1, 2, 3], [0, 2, 1, 3]].map(async order => {
+    const frames = order.map((at, i) => ({at, key: i === 0, data: Uint8Array.from({length: 5 + i}, () => 10 * i + 7)})), b = await join(mp4(frames, Uint8Array.of(1, 2, 3), 1280, 720, 60, [1, 1, 1, false]));
+    const x = walk(b), d = new DataView(b.buffer), u = (box, k) => d.getUint32(x[box][0] + 4 * k);
+    assert.ok(x.moov[0] < x.mdat[0], 'index first');
+    assert.equal(u('stco', 2), x.mdat[0]); assert.equal(u('stsz', 2), 4);
+    let p = u('stco', 2); frames.forEach((f, i) => { assert.equal(u('stsz', 3 + i), f.data.length); assert.equal(b[p], 10 * i + 7); p += f.data.length; });
+    assert.equal(p, b.length); assert.equal(u('mdhd', 4) / u('mdhd', 3), 4 / 60);
+    assert.equal('ctts' in x, order[1] === 2);
+    if ('ctts' in x) order.forEach((at, i) => assert.equal(i * 256 + u('ctts', 3 + 2 * i) - d.getUint32(x.elst[0] + 12), at * 256)); // shown on time
+  }));
+});
