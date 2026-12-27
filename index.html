@@ -3,7 +3,7 @@
      Includes data from mendeleev and pymatgen, also MIT. Notices: https://github.com/Lewdwig-V/periodic-ribbon/blob/main/THIRD_PARTY_NOTICES.md -->
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lobed ribbon periodic table</title>
-<meta name="claude:search" content="Interactive 3D periodic table drawn as one unbroken helical ribbon, with s, p, d and f blocks as loops sharing a vertical spine. Drag to rotate, change period pitch and ribbon height, compare seven loop layouts, five of them after Crookes, Schaltenbrand, Janet and Mazurs, shade tiles by chemical similarity or a single property, see why two elements score as they do, and see how many are readable from each angle. A spiral or helix periodic table explorer.">
+<meta name="description" content="Interactive 3D periodic table drawn as one unbroken helical ribbon, with s, p, d and f blocks as loops sharing a vertical spine. Drag to rotate, change period pitch and ribbon height, compare seven loop layouts, five of them after Crookes, Schaltenbrand, Janet and Mazurs, shade tiles by chemical similarity or a single property, see why two elements score as they do, and see how many are readable from each angle. A spiral or helix periodic table explorer.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;750&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#15131c);--ink:light-dark(#17141f,#f3f0f8);--soft:light-dark(#5b5668,#b3adc2);--line:light-dark(#d9d5e0,#3a3647);--s:#d93a26;--p:#1d5fd1;--d:#f5b81c;--f:#a82a78}
@@ -615,8 +615,8 @@ let job=null;async function film(kind){stop();if(show){cancelAnimationFrame(show
  say(`${(b.size/1e6).toFixed(1)} MB, 720p, 60 frames a second.`);$('studiod').href=url;$('studiod').download=file.name;part('studiod',1);
  if(navigator.canShare?.({files:[file]})){part('studios',1);$('studios').onclick=()=>navigator.share({files:[file]}).catch(()=>{})}}
 $('studioc').onclick=()=>$('studio').close();$('films').onclick=e=>{const k=e.target.closest('button')?.dataset.film;if(k&&gl)film(k)};
-// Claude's frame allows neither downloads nor sharing
-if(self!==top){$('filmnote').innerHTML=`Videos can't be saved from inside Claude. <a href="${LIVE}" target="_blank" rel="noopener">Open the live page</a> to make one.`;$('films').style.display='none'}
+// A page that embeds this one in a frame may block downloads and sharing
+if(self!==top){$('filmnote').innerHTML=`Videos can't be saved while this page is embedded in another. <a href="${LIVE}" target="_blank" rel="noopener">Open the live page</a> to make one.`;$('films').style.display='none'}
 // Reset asks first, and says what would be lost. A changed viewing angle alone isn't worth a question
 const PARTS=[['layout','lay'],['selected element','sel'],['ribbon colours','view','prop'],['Similarity mix','w'],['ribbon shape','H','h','mode','loop'],['choice of links on Pettifor’s line','src'],['viewing angle','az','el','zoom','px','py']];
 const differs=k=>k=='w'?S.w.some((v,i)=>Math.abs(v-D.w[i])>.004):S[k]!==D[k],changed=()=>PARTS.filter(([,...k])=>k.some(differs)).map(p=>p[0]);
@@ -636,8 +636,7 @@ cv.onpointerup=e=>{if(P.size==1&&moved<8){fit();const c=cam(S.az,S.el),x=(e.offs
 cv.onpointercancel=e=>P.delete(e.pointerId);
 cv.addEventListener('wheel',e=>{e.preventDefault();stop();S.zoom=Math.max(.6,Math.min(8,S.zoom*Math.exp(-e.deltaY*.0015)));paint()},{passive:false});
 cv.onkeydown=e=>{const k={ArrowLeft:[.1,0],ArrowRight:[-.1,0],ArrowUp:[0,.08],ArrowDown:[0,-.08]}[e.key];if(k){e.preventDefault();stop();S.az+=k[0];S.el=Math.max(-1.5,Math.min(TAU/4,S.el+k[1]));paint()}};
-const start=d=>{Object.assign(S,d||{});for(const q of SECS)q.open=S.open.includes(q.id.slice(2));atlas();all()};
-const hot=window.claude?.hot;hot?.snapshot?.(()=>({...S}));hot?.ready?hot.ready(start):start(hot?.data);
+for(const q of SECS)q.open=S.open.includes(q.id.slice(2));atlas();all();
 document.fonts?.load('750 40px Archivo').then(()=>{atlas();paint()}).catch(()=>{});
 // Like any arcade machine it starts itself, but only if the page has been left alone since it loaded and motion is welcome
 const wait=setTimeout(()=>{if(!document.hidden&&!calm.matches)play()},45e3);for(const k of['pointerdown','keydown','wheel'])addEventListener(k,()=>clearTimeout(wait),{once:true,capture:true,passive:true});
