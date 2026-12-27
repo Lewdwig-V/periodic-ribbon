@@ -4,7 +4,7 @@ import {emph} from '../model/colour.js';
 import {S} from '../model/state.js';
 import {G, frame, at} from '../model/layout.js';
 import {kin} from '../model/visibility.js';
-import {cmpZ} from './view.js';
+import {cmpZ, paint} from './view.js';
 
 export const cv = $('c'),
   gl = cv.getContext('webgl', {antialias: true});
@@ -23,7 +23,8 @@ export let prog,
   U = {},
   tex;
 const FL = 13; // x y z nx ny tx ty u v id col
-if (gl) {
+// Everything kept on the graphics card
+const setup = () => {
   const sh = (t, s) => {
     const o = gl.createShader(t);
     gl.shaderSource(o, s);
@@ -77,6 +78,17 @@ if (gl) {
   U = new Proxy({}, {get: (o, n) => (o[n] ??= gl.getUniformLocation(prog, n))});
   gl.enable(gl.DEPTH_TEST);
   tex = gl.createTexture();
+};
+if (gl) {
+  setup();
+  // The browser can take the graphics away at any time, for example from a phone tab in the background. It gives them back only if asked
+  cv.addEventListener('webglcontextlost', e => e.preventDefault());
+  cv.addEventListener('webglcontextrestored', () => {
+    setup();
+    atlas();
+    mesh();
+    paint();
+  });
 }
 export function atlas() {
   if (!gl) return;

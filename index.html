@@ -5,7 +5,6 @@
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lobed ribbon periodic table</title>
 <meta name="description" content="Interactive 3D periodic table drawn as one unbroken helical ribbon, with s, p, d and f blocks as loops sharing a vertical spine. Drag to rotate, change period pitch and ribbon height, compare seven loop layouts, five of them after Crookes, Schaltenbrand, Janet and Mazurs, shade tiles by chemical similarity or a single property, see why two elements score as they do, and see how many are readable from each angle. A spiral or helix periodic table explorer.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;750&display=swap">
 <style>
 :root {
   color-scheme: light dark;
@@ -18,11 +17,15 @@
   --d: #f5b81c;
   --f: #a82a78;
 }
-:root[data-theme='light'] {
-  color-scheme: light;
-}
-:root[data-theme='dark'] {
-  color-scheme: dark;
+/* Safari before 17.5, for one, has no light-dark(), so it gets the light colours */
+@supports not (color: light-dark(#000, #fff)) {
+  :root {
+    color-scheme: light;
+    --bg: #fff;
+    --ink: #17141f;
+    --soft: #5b5668;
+    --line: #d9d5e0;
+  }
 }
 * {
   box-sizing: border-box;
@@ -2248,7 +2251,7 @@ footer.links a {
   }
   function tri() {
     const w = S.w, [x, y] = xy(w), p = w.map((v) => Math.round(v * 100));
-    p[0] += 100 - p[0] - p[1] - p[2];
+    p[p.indexOf(Math.max(...p))] += 100 - p[0] - p[1] - p[2];
     p.forEach((v, i) => $("w" + i).textContent = v + "%");
     $("knob").setAttribute("transform", `translate(${x} ${y})`);
     drawZones();
@@ -2289,7 +2292,7 @@ footer.links a {
         ArrowLeft: [0, 0.05, -0.05],
         ArrowRight: [0, -0.05, 0.05]
       }[e.key];
-      if (!k) return;
+      if (!k || e.altKey || e.ctrlKey || e.metaKey) return;
       e.preventDefault();
       const w = S.w.map((v, i) => Math.max(0, v + k[i])), n = w[0] + w[1] + w[2];
       setW(w.map((v) => v / n));
@@ -2638,7 +2641,7 @@ footer.links a {
   var U = {};
   var tex;
   var FL = 13;
-  if (gl) {
+  var setup = () => {
     const sh = (t, s) => {
       const o = gl.createShader(t);
       gl.shaderSource(o, s);
@@ -2692,6 +2695,16 @@ footer.links a {
     U = new Proxy({}, { get: (o, n) => o[n] ??= gl.getUniformLocation(prog, n) });
     gl.enable(gl.DEPTH_TEST);
     tex = gl.createTexture();
+  };
+  if (gl) {
+    setup();
+    cv.addEventListener("webglcontextlost", (e) => e.preventDefault());
+    cv.addEventListener("webglcontextrestored", () => {
+      setup();
+      atlas();
+      mesh();
+      paint();
+    });
   }
   function atlas() {
     if (!gl) return;
@@ -2996,7 +3009,7 @@ footer.links a {
     if (e.button == 2) addEventListener("contextmenu", noMenu, { once: true });
     cancelAnimationFrame(an);
     cv.setPointerCapture(e.pointerId);
-    if (!P.size) moved = show || e.button ? 99 : 0;
+    moved = P.size || show || e.button ? 99 : 0;
     stop();
     P.set(e.pointerId, [e.offsetX, e.offsetY]);
   };
@@ -3044,7 +3057,7 @@ footer.links a {
   );
   cv.onkeydown = (e) => {
     const k = { ArrowLeft: [0.1, 0], ArrowRight: [-0.1, 0], ArrowUp: [0, 0.08], ArrowDown: [0, -0.08] }[e.key];
-    if (k) {
+    if (k && !(e.altKey || e.ctrlKey || e.metaKey)) {
       e.preventDefault();
       stop();
       S.az += k[0];
@@ -3058,11 +3071,15 @@ footer.links a {
   for (const q2 of SECS) q2.open = S.open.includes(q2.id.slice(2));
   atlas();
   all();
-  document.fonts?.load("750 40px Archivo").then(() => {
+  var font = document.createElement("link");
+  font.rel = "stylesheet";
+  font.href = "https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;750&display=swap";
+  font.onload = () => document.fonts.load("750 40px Archivo").then(() => {
     atlas();
     paint();
   }).catch(() => {
   });
+  document.head.append(font);
   var wait = setTimeout(() => {
     if (!document.hidden && !calm.matches) play();
   }, 45e3);
@@ -3073,11 +3090,6 @@ footer.links a {
     tri();
   });
   ro.observe(cv);
-  var mo = new MutationObserver(() => {
-    near();
-    paint();
-  });
-  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   matchMedia("(prefers-color-scheme:dark)").onchange = () => {
     near();
     paint();

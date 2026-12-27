@@ -83,8 +83,8 @@ after(async () => {
   rmSync(dir, {recursive: true, force: true, maxRetries: 10, retryDelay: 100});
 });
 
-// Opens the page in its own window. Reduced motion makes "Best angle" and the like jump straight there
-async function open(width, height, {motion = false, url = PAGE.href} = {}) {
+// Opens the page in its own window. Reduced motion makes "Best angle" and the like jump straight there. Requests that match `stall` are never answered
+async function open(width, height, {motion = false, url = PAGE.href, stall} = {}) {
   const {targetId} = await send('Target.createTarget', {url: 'about:blank', newWindow: true});
   const {sessionId: s} = await send('Target.attachToTarget', {targetId, flatten: true});
   errors.set(s, []);
@@ -98,6 +98,7 @@ async function open(width, height, {motion = false, url = PAGE.href} = {}) {
       {features: [{name: 'prefers-reduced-motion', value: motion ? 'no-preference' : 'reduce'}]},
       s,
     ),
+    stall && send('Fetch.enable', {patterns: [{urlPattern: stall}]}, s),
   ]);
   const run = async (f, ...args) => {
     const r = await send(
@@ -119,7 +120,7 @@ async function open(width, height, {motion = false, url = PAGE.href} = {}) {
   await until(
     'the page to draw',
     () =>
-      document.readyState === 'complete' &&
+      document.readyState !== 'loading' &&
       (document.querySelector('#count')?.textContent || document.querySelector('iframe')),
   );
   const mouse = (type, x, y, o) => send('Input.dispatchMouseEvent', {type, x, y, ...o}, s),
@@ -206,27 +207,52 @@ const spot = (p, Z) =>
       dot = a => a[0] * q[0] + a[1] * q[1] + a[2] * q[2];
     return [box.left + box.width / 2 + S.px + dot(v.r) * k, box.top + box.height / 2 + S.py - dot(v.u) * k];
   }, Z);
+// How many pixels show each block's colour
+const colours = p =>
+  p.run(async () => {
+    const c = document.querySelector('#c');
+    c.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowLeft'})); // asks for a redraw; the next callback runs straight after it, before the buffer is cleared
+    await new Promise(requestAnimationFrame);
+    const x = Object.assign(document.createElement('canvas'), {width: c.width, height: c.height}).getContext('2d');
+    x.drawImage(c, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height).data,
+      n = {s: 0, p: 0, d: 0, f: 0},
+      col = {s: [217, 58, 38], p: [29, 95, 209], d: [245, 184, 28], f: [168, 42, 120]};
+    for (let i = 0; i < d.length; i += 4)
+      for (const k in col) if (col[k].every((v, j) => Math.abs(v - d[i + j]) < 32)) n[k]++;
+    return n;
+  });
 const near = (a, b, by = 0.01) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
 
 describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge found: set CHROME to its path'}, () => {
   test('draws the ribbon in all four block colours, and counts the readable tiles', async () => {
     const p = await open(1366, 800);
-    const seen = await p.run(async () => {
-      const c = document.querySelector('#c');
-      c.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowLeft'})); // asks for a redraw; the next callback runs straight after it, before the buffer is cleared
-      await new Promise(requestAnimationFrame);
-      const x = Object.assign(document.createElement('canvas'), {width: c.width, height: c.height}).getContext('2d');
-      x.drawImage(c, 0, 0);
-      const d = x.getImageData(0, 0, c.width, c.height).data,
-        n = {s: 0, p: 0, d: 0, f: 0},
-        col = {s: [217, 58, 38], p: [29, 95, 209], d: [245, 184, 28], f: [168, 42, 120]};
-      for (let i = 0; i < d.length; i += 4)
-        for (const k in col) if (col[k].every((v, j) => Math.abs(v - d[i + j]) < 32)) n[k]++;
-      return n;
-    });
+    const seen = await colours(p);
     for (const k of 'spdf') assert.ok(seen[k] > 800, `${k} block: ${seen[k]} pixels`);
     const {az, el} = await p.state();
     assert.equal(+(await p.text('#count')), await p.run((az, el) => PT.score(az, el), az, el));
+    await p.close();
+  });
+
+  test('starts without waiting for a font server that never answers', async () => {
+    const p = await open(1366, 800, {stall: 'https://fonts.googleapis.com/*'});
+    assert.equal(await p.run(() => document.readyState), 'interactive'); // still waiting for the font
+    await p.close();
+  });
+
+  test('the ribbon comes back, lettering and all, after the browser has taken its graphics away', async () => {
+    const p = await open(1366, 800),
+      {az} = await p.state(),
+      before = await colours(p);
+    await p.run(() => {
+      const c = document.querySelector('#c'),
+        x = c.getContext('webgl').getExtension('WEBGL_lose_context');
+      c.addEventListener('webglcontextlost', () => setTimeout(() => x.restoreContext()));
+      x.loseContext();
+    });
+    await p.until('the graphics', () => !document.querySelector('#c').getContext('webgl').isContextLost());
+    await p.set({az});
+    assert.deepEqual(await colours(p), before);
     await p.close();
   });
 
@@ -394,6 +420,34 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
       near(e.px, 20, 1);
       near(e.py, -30, 1);
     }
+    // One finger taps. Two that land and lift again don't
+    await p.set({sel: 0, zoom: 1, px: 0, py: 0});
+    const tile = await spot(p, 17),
+      two = [[tile[0] + 60, tile[1]], tile];
+    await p.fingers(two, two);
+    assert.equal((await p.state()).sel, 0);
+    await p.fingers([tile], [tile]);
+    assert.equal((await p.state()).sel, 17);
+    await p.close();
+  });
+
+  test('arrow keys turn the ribbon and move the mix, but with Alt, Ctrl or Cmd they are left to the browser', async () => {
+    const p = await open(1366, 800);
+    for (const q of ['#c', '#tri'])
+      for (const held of ['no key', 'altKey', 'ctrlKey', 'metaKey']) {
+        const did = await p.run(
+          (q, held) => {
+            const now = () => PT.S.az + PT.S.w.join(),
+              was = now(),
+              e = new KeyboardEvent('keydown', {key: 'ArrowLeft', [held]: true, bubbles: true, cancelable: true});
+            document.querySelector(q).dispatchEvent(e);
+            return [e.defaultPrevented, now() !== was];
+          },
+          q,
+          held,
+        );
+        assert.deepEqual(did, Array(2).fill(held === 'no key'), `${q}, ${held}`);
+      }
     await p.close();
   });
 
@@ -458,6 +512,10 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     assert.ok(w[0] < 0.01);
     assert.equal(await p.text('#w0'), '0%');
     assert.notEqual(await p.text('#chem'), before);
+    // 0, 92.5 and 7.5 round to 101 in all, and the first can't give one back
+    await p.click('.ax[data-i="1"]');
+    await p.key('#tri', 'ArrowDown');
+    assert.deepEqual(await Promise.all([0, 1, 2].map(i => p.text('#w' + i))), ['0%', '92%', '8%']);
     await p.click('#even');
     near((await p.state()).w[0], 1 / 3, 1e-9);
     assert.equal(await p.text('#chem'), before);
@@ -620,6 +678,35 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await sleep(300);
     assert.deepEqual(await p.state(), a);
     assert.equal(await p.run(() => document.querySelector('#c').style.objectFit), '');
+    await p.close();
+  });
+
+  test('films a whole ride, into a video that plays to its end', async () => {
+    const p = await open(1366, 800);
+    await p.click('#map [data-z="82"]');
+    await p.click('#films [data-film="ride"]');
+    await p.run(async () => {
+      while (document.querySelector('#studioc').textContent !== 'Close') await new Promise(r => setTimeout(r, 250));
+    });
+    assert.match(await p.text('#studiop'), /^\d+\.\d MB, 720p, 60 frames a second\.$/);
+    await p.until('the video to play', () => document.querySelector('#studiov').currentTime > 0);
+    const v = await p.run(async () => {
+      const v = document.querySelector('#studiov');
+      v.pause();
+      v.currentTime = v.duration - 0.05;
+      await new Promise(r => (v.onseeked = v.onerror = r));
+      return {
+        size: [v.videoWidth, v.videoHeight],
+        long: v.duration,
+        left: v.duration - v.currentTime,
+        error: v.error?.message,
+        name: document.querySelector('#studiod').download,
+      };
+    });
+    assert.equal(v.error, undefined);
+    assert.deepEqual(v.size, [1280, 720]);
+    assert.ok(v.long > 30 && v.long < 45 && v.left < 0.1, `${v.long} s, stopped ${v.left} s from the end`);
+    assert.equal(v.name, 'periodic-ribbon-ride-from-pb.mp4');
     await p.close();
   });
 

@@ -9,8 +9,8 @@ A 3D periodic table drawn as one continuous ribbon. The published app is `index.
 ```sh
 npm install                                   # once, for esbuild
 npm run build                                 # src/ to index.html. Run it after any change in src/, and before the page tests
-node --test                                   # everything, about 20 s
-node --test test/page.test.mjs                # the page in a real browser: layout, panels, dragging, the ride
+node --test                                   # everything, just over a minute
+node --test test/page.test.mjs                # the page in a real browser: layout, panels, dragging, the ride, filming
 node --test --test-name-pattern="valence"     # one test, by name
 python tools/build_table.py --check           # src/model/data.js and elements.csv match data/ (stdlib only)
 python tools/build_table.py                   # rewrite both after changing data/ or the overrides in this script, then build
@@ -23,7 +23,13 @@ Seven of the model tests take nearly all their time. While working on anything b
 node --test --test-skip-pattern="boarded|best angle always|attract mode|Best angle reaches|hand-picked|video clips" test/model.test.mjs
 ```
 
-The tests are independent, so the full suite can also be split by name pattern into concurrent processes, which halves the time (`a boarded ride` alone takes about 8 s).
+One page test films a whole ride, which takes about a minute. The rest take about 20 s:
+
+```sh
+node --test --test-skip-pattern="films a whole ride"
+```
+
+The tests are independent, so those can also be split by name pattern into concurrent processes, which halves the time (`a boarded ride` alone takes about 8 s).
 
 The page tests drive Chrome or Edge over its debugging port, with software WebGL and no network. They are skipped, and say so, if neither browser is found: set `CHROME` to its path.
 
@@ -43,7 +49,7 @@ GitHub runs `node --test` and the data check on every pull request and on `main`
 - **`index.html` is generated.** Change `src/`, run `npm run build`, and commit both. `test/build.test.mjs` fails if they don't match.
 - **Page modules import each other in circles.** That is safe only while they use each other inside functions. A page module that needs another one's value while loading can get `undefined` with no error, because esbuild turns `const` into `var`. To check, serve `src/` from any local web server and open it: there the same mistake is an error.
 - A module can't assign another module's variable. Export a function that does it, like `measure()` in `view.js` or `drop()` in `attract.js`.
-- The page half is tested from outside, by `test/page.test.mjs`, which reads the model through `self.PT`, set in `main.js`. It isn't tested on filming to the end, colour schemes, or Firefox and Safari.
+- The page half is tested from outside, by `test/page.test.mjs`, which reads the model through `self.PT`, set in `main.js`. It isn't tested on colour schemes, or in Firefox and Safari.
 - `ln` and `turn` each mean one thing in the model and another in the page.
 
 ### State and redraw

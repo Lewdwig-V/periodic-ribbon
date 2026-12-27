@@ -27,7 +27,7 @@ cv.onpointerdown = e => {
   if (e.button == 2) addEventListener('contextmenu', noMenu, {once: true});
   cancelAnimationFrame(an);
   cv.setPointerCapture(e.pointerId);
-  if (!P.size) moved = show || e.button ? 99 : 0;
+  moved = P.size || show || e.button ? 99 : 0;
   stop();
   P.set(e.pointerId, [e.offsetX, e.offsetY]);
 };
@@ -85,7 +85,7 @@ cv.addEventListener(
 );
 cv.onkeydown = e => {
   const k = {ArrowLeft: [0.1, 0], ArrowRight: [-0.1, 0], ArrowUp: [0, 0.08], ArrowDown: [0, -0.08]}[e.key];
-  if (k) {
+  if (k && !(e.altKey || e.ctrlKey || e.metaKey)) {
     e.preventDefault();
     stop();
     S.az += k[0];
