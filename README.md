@@ -41,7 +41,7 @@ Six other layouts are included, five of them after historical designs. Tiles rea
 | Schaltenbrand, 1920 | 80 | 62 | 86 | 80 |
 | Janet's tubes, 1928 | 68 | 63 | 85 | 79 |
 | Janet's lemniscate, 1928 | 79 | 71 | 85 | 79 |
-| Mazurs' lemniscate, 1974 | 83 | 70 | 87 | 80 |
+| Mazurs' lemniscate, 1974 | 83 | 70 | 87 | 81 |
 
 ![Mazurs' three-lobe layout on the left and Janet's four-lobe layout on the right](docs/lobes.png)
 
