@@ -23,6 +23,8 @@ output{font-variant-numeric:tabular-nums}small,.soft{color:var(--soft);font-size
 #why{margin-top:14px}.whead{align-items:center;margin-bottom:8px;flex-wrap:nowrap}.whead>*{flex:none}.whead select{flex:0 1 180px}.whead label{display:block}select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:6px 10px}
 table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:7px 8px 7px 0;border-top:1px solid var(--line);vertical-align:top;font-weight:400}thead th{border:0;font-weight:600}tbody th{width:34%}td:last-child,thead th:last-child{width:22%;padding-right:0}
 .bar{display:block;height:8px;margin-top:6px;background:var(--line);border-radius:0 4px 4px 0;overflow:hidden}.bar i{display:block;height:100%;background:var(--ink);border-radius:0 4px 4px 0}
+#audit{margin-top:22px}#audit .row{margin-top:10px}#audit #ringnote,#audit #longh{margin-top:6px}#ring{display:block;width:min(100%,460px);margin:8px auto 0;overflow:visible;cursor:pointer}#ring path{fill:none}
+#ring .loc{stroke:var(--soft);stroke-width:1;opacity:.5}#ring .far{stroke:var(--ink);stroke-width:1.6}#ring .dim{opacity:.16}#ring .far.dim{opacity:.38}#ring .cmp{stroke:#e0761a;stroke-width:3.2}#ring .seg{stroke-width:8}#ring .tie{stroke:var(--soft);stroke-width:.7}#ring text{font-size:14.5px;dominant-baseline:central;fill:var(--ink)}#ring .on{font-weight:750;fill:#e0761a}#ring .mid,#ring .mid2{text-anchor:middle}#ring .mid{font-size:34px;font-weight:750}#ring .mid2{fill:var(--soft)}
 #leg{margin:12px 0 8px}#leg div{position:relative;height:16px;border-radius:4px}#leg i{position:absolute;top:-4px;height:24px;width:4px;margin-left:-2px;background:var(--ink);box-shadow:0 0 0 2px var(--bg);border-radius:2px}#leg p{display:flex;justify-content:space-between;font-size:13px;margin-top:6px;font-variant-numeric:tabular-nums}
 #weights:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:8px}#weights .lead{grid-column:1/-1;margin:6px 0 0}#tri{grid-column:1/-1;order:1;position:relative;width:min(84%,340px);aspect-ratio:200/173.2;margin:2px auto 4px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#tri canvas{clip-path:polygon(50% 0,0 100%,100% 100%)}#tri canvas,#tri svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #tri text{font-weight:750;font-size:9px;text-anchor:middle;dominant-baseline:central;fill:#17141f}#tri .out{fill:var(--ink)}#zones path{fill:none;stroke:#17141f;stroke-width:.8;stroke-linejoin:round}#tri .rim{fill:none;stroke:#17141f;stroke-width:1.2}#tri .lead2{stroke:var(--ink);stroke-width:.8}#knob circle{fill:#fff;stroke:#17141f;stroke-width:2.4}#tri #knob text{font-size:11px}.ax i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px}
@@ -39,7 +41,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:ta
 <div class="row" style="margin-top:10px"><button id="best">Find best angle</button><button id="top">Look down the spine</button><button id="reset">Reset</button></div><p id="msg" role="status"></p></section>
 <section id="info" aria-live="polite"></section>
 <section><div class="row" id="view" role="group" aria-label="Highlight by"></div><p class="soft" id="viewnote" style="margin-top:8px"></p>
-<div id="near" style="margin-top:8px"></div><div id="why"></div><div id="weights" hidden style="margin-top:10px"></div></section>
+<div id="near" style="margin-top:8px"></div><div id="why"></div><div id="audit" hidden></div><div id="weights" hidden style="margin-top:10px"></div></section>
 <section><div class="row" id="lay" role="group" aria-label="Loop layout"></div><p class="soft" id="laynote" style="margin-top:8px"></p></section>
 <section><label for="H">Period pitch H <output id="Ho"></output><input id="H" type="range" min="1.2" max="6" step=".1"></label>
 <label for="h">Ribbon height <output id="ho"></output><input id="h" type="range" min=".2" max="1.2" step=".05"></label>
@@ -101,6 +103,15 @@ function regions(x,least=.005){let c=T.filter(t=>t.Z!=x).map(t=>[t.Z,gaps(x,t.Z)
    const A=polyArea(p);if(A>least)out.push({z,area:A,p})}
   c=c.filter(q=>out.some(r=>r.z==q[0]))}
  return out}
+// Close pairs [Z1, Z2, steps apart on Pettifor's line], for auditing it. XL: strongest same-charge substitutions in crystals
+const XL={"of":607,"pairs":[[16,34],[8,16],[37,55],[9,17],[8,34],[19,37],[38,56],[19,55],[11,19],[3,11],[37,81],[17,35],[17,53],[20,38],[55,81],[35,53],[11,37],[19,81],[14,32],[11,81],[3,37],[20,56],[11,55],[3,19],[9,35],[56,82],[57,60],[3,81],[15,33],[25,27],[29,47],[57,62],[57,59],[12,25],[12,48],[27,30],[21,26],[13,26],[3,55],[25,48],[60,62],[13,31],[24,26],[30,48],[12,30],[27,28],[25,30],[13,24],[26,48],[21,24],[42,74],[59,62],[59,60],[57,64],[60,64],[22,50],[12,26],[12,28],[64,68],[68,70],[11,47],[29,30],[23,24],[23,26],[41,73],[39,70],[66,68],[62,64],[20,25],[25,26],[48,80],[21,25],[39,67],[12,27],[29,48],[67,70],[26,30],[13,21],[39,60],[60,67],[39,68],[57,67],[26,31],[9,53],[60,68],[3,47],[64,66],[12,20],[20,48],[12,29],[64,67]]};
+const LONG=25,link=(a,b)=>PD[a-1][5]<PD[b-1][5]?[a,b,steps(a,b)]:[b,a,steps(a,b)];
+function links(src){if(src=='xtal')return XL.pairs.map(p=>link(...p));const o=[];for(let a=1;a<103;a++)for(let b=a+1;b<104;b++){const v=alike(a,b);if(v>=.95)o.push([v,...link(a,b)])}return o.sort((p,q)=>q[0]-p[0]).map(p=>p.slice(1))}
+// Pettifor's line bent round a circle, open at the top between its two ends. A link dips inward and follows the scale, never crossing the opening,
+// and dips further the more steps it spans. Path length therefore grows with every step, which straight chords can't do past halfway round
+const RR=146,ringA=p=>(-70+(p-1)/102*320)*Math.PI/180,ringP=(p,r)=>{const a=ringA(p);return[200+r*Math.cos(a),200+r*Math.sin(a)]};
+const dip=n=>.62*RR*(n/102)**.6;
+function route(p,q){const n=Math.abs(q-p),m=Math.max(14,Math.ceil(n*1.2)),o=[];for(let i=0;i<=m;i++){const t=i/m;o.push(ringP(p+(q-p)*t,RR-dip(n)*(1-Math.abs(2*t-1)**5)))}return o}
 // Which score rates a pair much higher, if either: 'pet', 'sim' or ''
 const split=(x,y)=>{const a=alike(x,y),b=pettifor(x,y);return a==null||b==null||Math.abs(a-b)<.3?'':a<b?'pet':'sim'};
 // Display only: spreads out the top of the scale, where the interesting pairs are
@@ -120,7 +131,7 @@ const emph=t=>{if(S.view=='prop')return RANK[S.prop].r[t.Z-1]??-1;if(!S.sel)retu
 const conf=t=>{const noble=[0,2,10,18,36,54,86][t.b.per-1],v=B.filter(b=>b.per==t.b.per&&b.j<=t.b.j).map(b=>[b.shell+L[b.l],b==t.b?t.q+1:b.n]);
  return (noble?'['+E[noble-1][0]+'] ':'')+v.sort((a,b)=>a[0][0]-b[0][0]||L.indexOf(a[0][1])-L.indexOf(b[0][1])).map(a=>a[0]+a[1]).join(' ')};
 const sup=s=>s.replace(/([spdf])(\d+)/g,'$1<sup>$2</sup>');
-const D={H:2.8,h:.6,lay:'pair',mode:'block',az:4.45,el:.3,zoom:1,px:0,py:0,sel:0,view:'col',w:[1/3,1/3,1/3],prop:'en',cmp:0};
+const D={H:2.8,h:.6,lay:'pair',mode:'block',az:4.45,el:.3,zoom:1,px:0,py:0,sel:0,view:'col',w:[1/3,1/3,1/3],prop:'en',cmp:0,src:'xtal'};
 const S={...D};
 const LAY={pair:['Paired lobes','s and d on one side of the spine, p and f on the other. Every block hands over on the same tangent.'],
  three:['Three lobes','Main group, transition metals and f block. The s block joins p in one loop of eight, so each noble gas runs straight into the next alkali metal. H and He sit over F and Ne.'],
@@ -191,7 +202,7 @@ function best(){const sel=S.sel?T[S.sel-1]:null,G=Math.PI/180,top=new Set(closes
   for(let e=sel?-75:0;e<=75;e+=7.5)for(let a=0;a<360;a+=12)go(a*G,e*G);
   if(m[0]>=0){const[,a,e]=m;for(let x=-8;x<=8;x+=4)for(let y=-5;y<=5;y+=2.5)go(a+x*G,Math.max(-85*G,Math.min(85*G,e+y*G)));return m}}
  return null}
-self.PT={split,regions,RANK,PROPS,shared,parts,stacked,pettifor,at,frame,track:()=>G,PD,gaps,closest,sim,S,geom,best,score,T,B,conf,X};
+self.PT={route,dip,links,LONG,XL,split,regions,RANK,PROPS,shared,parts,stacked,pettifor,at,frame,track:()=>G,PD,gaps,closest,sim,S,geom,best,score,T,B,conf,X};
 geom();
 if(self.document&&$('c').getContext){
 const cv=$('c'),gl=cv.getContext('webgl',{antialias:true});
@@ -258,7 +269,7 @@ function info(){near();$('msg').textContent='';$('best').textContent=S.sel?'Best
  $('info').innerHTML=`<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><h2>${t.Z} ${y}, ${n.toLowerCase()}</h2><p>${sup(conf(t))}</p></div><div class="row" style="flex:none;flex-wrap:nowrap"><button data-s="-1" aria-label="Previous element">‹</button><button data-s="1" aria-label="Next element">›</button></div></div>
  <p class="soft">Period ${t.b.per}, ${L[l]} block${g?(t.Z==2?'':', group '+g):''}. Column: ${f}.</p>${note?`<p>${note}</p>`:''}`}
 let rel=[];
-function near(){rel=closest();const pair=S.view=='sim'||S.view=='pet';$('weights').hidden=S.view!='sim'||!S.sel||!rel.length;tri();
+function near(){rel=closest();const pair=S.view=='sim'||S.view=='pet';audit();$('weights').hidden=S.view!='sim'||!S.sel||!rel.length;tri();
  $('cap').textContent='Same table, flat: s, f, d, p. '+(S.view=='prop'?'Coloured as on the ribbon.':pair&&S.sel?'Stronger colour means more similar.':'Faint cells are blocked or edge-on.');
  $('near').innerHTML='';$('why').innerHTML='';
  if(S.view=='col'){$('viewnote').textContent='Tapping a tile highlights its vertical column.';return}
@@ -267,6 +278,27 @@ function near(){rel=closest();const pair=S.view=='sim'||S.view=='pet';$('weights
  const c=cmpZ();
  $('near').innerHTML=rel.length?`<p class="lead">Closest to ${E[S.sel-1][0]}</p><div class="row">`+rel.map(z=>`<button data-z="${z}" class="chip" aria-pressed="${z==c}">${E[z-1][0]} <small>${pct(sim(S.sel,z))}</small></button>`).join('')+'</div>':`Not enough data to compare ${E[S.sel-1][0]}.`;
  if(rel.length)why(S.sel,c)}
+const SRC={xtal:['Crystals','strongest substitutions between ions of the same charge in known crystals'],sim:['Our score','closest pairs by Similarity at the current balance']};
+$('audit').innerHTML=`<h2>Where the line breaks</h2><p class="soft">Pettifor's line, bent into a ring and left open between its two ends. Each link joins a close pair by running along the line, so longer and deeper always means further apart. Dark links span more than ${LONG} steps.</p><div class="row" id="src" role="group" aria-label="Close pairs from">${Object.entries(SRC).map(([k,v])=>`<button data-src="${k}">${v[0]}</button>`).join('')}</div><svg id="ring" viewBox="0 0 400 400" role="img" aria-label="Elements in Pettifor order around a ring, with links joining close pairs"></svg><p class="soft" id="ringnote"></p><p class="lead" id="longh"></p><div class="row" id="longs"></div>`;
+let linkKey='',LK=[];
+function audit(){const on=S.view=='pet';$('audit').hidden=!on;if(!on)return;const k=S.src+(S.src=='sim'?S.w.join():'');if(k!=linkKey){linkKey=k;LK=links(S.src)}
+ const x=S.sel,y=cmpZ(),rk=z=>PD[z-1][5],mine=l=>l[0]==x||l[1]==x,far=LK.filter(l=>l[2]>LONG),own=LK.filter(mine),dim=own.length>0;
+ const fx=q=>q.map(v=>v.toFixed(1)),line=(a,b,c)=>`<path d="M${route(rk(a),rk(b)).map(fx).join('L')}" class="${c}"></path>`;
+ let g=[...LK].sort((a,b)=>(a[2]>LONG)-(b[2]>LONG)||mine(a)-mine(b)).map(l=>line(l[0],l[1],(l[2]>LONG?'far':'loc')+(dim&&!mine(l)?' dim':''))).join('');
+ if(x&&y&&PD[x-1]&&PD[y-1]){const n=steps(x,y);g+=line(x,y,'cmp')+`<text x="200" y="192" class="mid">${n}</text><text x="200" y="216" class="mid2">step${n==1?'':'s'}</text><text x="200" y="234" class="mid2">${E[x-1][0]} to ${E[y-1][0]}</text>`}
+ for(const t of T)if(PD[t.Z-1]){const p=rk(t.Z),a=fx(ringP(p-.42,RR+5)),b=fx(ringP(p+.42,RR+5));g+=`<path d="M${a}A${RR+5} ${RR+5} 0 0 1 ${b}" stroke="var(--${L[t.b.l]})" class="seg"></path>`}
+ // Labels: both ends of the line, every long link and the current pair, nudged apart and tied back with a leader
+ const by=T.filter(t=>PD[t.Z-1]).map(t=>t.Z).sort((a,b)=>rk(a)-rk(b)),want=new Set([by[0],by[by.length-1],...far.flatMap(l=>[l[0],l[1]]),...own.flatMap(l=>[l[0],l[1]])]);if(x&&PD[x-1]){want.add(x);if(y)want.add(y)}
+ const lab=by.filter(z=>want.has(z)).map(z=>({z,p:rk(z),q:rk(z)})),gap=Math.min(1.72,101/Math.max(1,lab.length-1));
+ for(let n=0;n<200;n++)for(let i=1;i<lab.length;i++){const d=lab[i-1].q+gap-lab[i].q;if(d>0){lab[i-1].q-=d/2;lab[i].q+=d/2}}
+ for(const l of lab){const a=ringA(l.q)*180/Math.PI,flip=Math.cos(ringA(l.q))<0,at=fx(ringP(l.q,RR+23)),on=l.z==x||l.z==y;g+=`<path d="M${fx(ringP(l.p,RR+9))}L${fx(ringP(l.q,RR+19))}" class="tie"></path><text x="${at[0]}" y="${at[1]}" class="${on?'on':''}" text-anchor="${flip?'end':'start'}" transform="rotate(${(flip?a+180:a).toFixed(1)} ${at})">${E[l.z-1][0]}</text>`}
+ $('ring').innerHTML=g;for(const b of $('src').children)b.setAttribute('aria-pressed',b.dataset.src==S.src);
+ const nf=own.filter(l=>l[2]>LONG).length;$('ringnote').textContent=`The ${LK.length} ${SRC[S.src][1]}. ${far.length} are long links.${x?own.length?` ${E[x-1][0]} has ${own.length}, ${nf||'none'} of them long.`:` None involve ${E[x-1][0]}.`:''}`;
+ $('longh').textContent=far.length?'Long links':'';$('longs').innerHTML=far.map(l=>`<button class="chip" data-a="${l[0]}" data-b="${l[1]}" aria-pressed="${mine(l)&&(l[0]==y||l[1]==y)}">${E[l[0]-1][0]}/${E[l[1]-1][0]} <small>${l[2]}</small></button>`).join('')}
+$('audit').onclick=e=>{const b=e.target.closest('button');if(b?.dataset.src){S.src=b.dataset.src;near();return}
+ if(b?.dataset.a){S.sel=+b.dataset.a;S.cmp=+b.dataset.b;const q=`[data-a="${b.dataset.a}"][data-b="${b.dataset.b}"]`;info();mesh();paint();$('longs').querySelector(q)?.focus();return}
+ if(e.target.closest('#ring')){const r=$('ring').getBoundingClientRect(),X=(e.clientX-r.left)/r.width*400-200,Y=(e.clientY-r.top)/r.height*400-200;if(Math.hypot(X,Y)<RR*.82)return;
+  let a=Math.atan2(Y,X)*180/Math.PI+70;a=(a%360+360)%360;if(a>322&&a<358)return;const p=Math.max(1,Math.min(103,Math.round((a>=358?0:a)/320*102)+1));pickZ(PD.findIndex(r=>r&&r[5]==p)+1)}};
 // Legend for the property view: values sit at their rank, so the scale is even in elements, not in units
 function legend(){const{v,o,r}=RANK[S.prop],[n,,f,d]=PROPS[S.prop],q=[0,.25,.5,.75,1],z=S.sel,x=z?v[z-1]:null;
  $('near').innerHTML=`<div class="row">`+Object.entries(PROPS).map(([k,p])=>`<button data-p="${k}" aria-pressed="${k==S.prop}">${p[0]}</button>`).join('')+`</div>
@@ -279,7 +311,7 @@ function why(x,y){const a=PD[x-1],b=PD[y-1],A=E[x-1],Bn=E[y-1],opt=T.map(t=>t.Z!
  const scores=(m='')=>`<p class="lead both"><span>Similarity <b>${s1==null?'no data':pct(s1)}</b></span><span>Pettifor <b>${pct(s2)}</b></span></p>`+(m||note?`<p class="soft" style="margin-bottom:6px">${[m,note].filter(Boolean).join(' ')}</p>`:'');
  const tab=(rows)=>`<table><thead><tr><th></th><th>${A[0]}</th><th>${Bn[0]}</th><th>Gap</th></tr></thead><tbody>${rows}</tbody></table>`;
  const row=(n,p,q,d,c)=>`<tr><th>${n}</th><td>${p}</td><td>${q}</td><td><b class="bar"><i style="width:${Math.min(100,d*50)}%${c?`;background:rgb(${AX[c-1][2]})`:''}"></i></b></td></tr>`;
- if(S.view=='pet'){$('why').innerHTML=head+scores()+tab(row('Pettifor rank',a[5],b[5],Math.abs(a[5]-b[5])/51));return}
+ if(S.view=='pet'){$('why').innerHTML=head+scores(`Ranks ${a[5]} and ${b[5]} on Pettifor's line, ${steps(x,y)} step${steps(x,y)==1?'':'s'} apart.`);return}
  const g=parts(x,y);if(!g){$('why').innerHTML=head+scores();return}
  const none='<span class="soft">none</span>',num=(q,f)=>q==null?none:f(q),d=g.map(Math.sqrt),k=shared(a,b),st=r=>r[4].map(sgn).join(', '),val=r=>sgn(r[7]);
  const rad=r=>r[4][0]===0?none:k.length?k.map(c=>r[6][c].toFixed(2)).join(', '):r[1]==null?none:`${r[1].toFixed(2)} at ${sgn(r[2])}`;

@@ -7,7 +7,7 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 globalThis.self = globalThis;
 globalThis.document = undefined;
 (0, eval)(html.split('<script>')[1].split('</script>')[0]);
-const {S, T, B, X, geom, best, score, closest, conf, sim, PD, at, frame, track, parts, gaps, stacked, pettifor, split, regions, RANK, shared} = globalThis.PT;
+const {S, T, B, X, geom, best, score, closest, conf, sim, PD, at, frame, track, parts, gaps, stacked, pettifor, split, links, route, dip, LONG, XL, regions, RANK, shared} = globalThis.PT;
 const reset = o => { Object.assign(S, {H: 2.8, h: .6, lay: 'pair', mode: 'block', view: 'col', sel: 0, w: [1 / 3, 1 / 3, 1 / 3]}, o); geom(); };
 
 test('118 tiles in 19 blocks, Z in ribbon order', () => {
@@ -151,6 +151,30 @@ test('large disagreements with Pettifor are flagged, in the right direction', ()
   assert.equal(split(3, 100), '');    // no Similarity score for Fm
   reset({view: 'pet'});
   assert.equal(split(9, 17), 'pet');  // same answer in either view
+});
+
+test("links audit Pettifor's line from two sources", () => {
+  reset({view: 'pet'});
+  const rank = z => PD[z - 1][5], x = links('xtal'), s = links('sim');
+  for (const [a, b, n] of [...x, ...s]) { assert.ok(rank(a) < rank(b)); assert.equal(n, rank(b) - rank(a)); }
+  assert.equal(x.length, Math.round(XL.of * .15));
+  assert.ok(x.some(l => l[0] === 37 && l[1] === 81 && l[2] > LONG)); // Rb and Tl swap, but the line parts them
+  assert.ok(Math.abs(s.length / 4851 - .05) < .002);
+  assert.ok(s.every(l => sim(40, 72) && l[2] >= 1));
+  assert.deepEqual(PD.filter(Boolean).map(r => r[5]).sort((a, b) => a - b), Array.from({length: 103}, (_, i) => i + 1));
+});
+
+test('ring links get longer and deeper with every step, and never cross the opening', () => {
+  const len = p => p.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0);
+  for (const from of [1, 20]) {
+    let last = 0, deep = 0;
+    for (let n = 1; from + n <= 103; n++) {
+      const p = route(from, from + n), l = len(p);
+      assert.ok(l > last && dip(n) > deep, `${n} steps`); last = l; deep = dip(n);
+      assert.deepEqual(route(from + n, from).map(q => q.map(Math.round)).reverse(), p.map(q => q.map(Math.round))); // A-B is B-A
+      for (const [x, y] of p) { const up = Math.atan2(x - 200, 200 - y) * 180 / Math.PI; assert.ok(Math.abs(up) > 19.9); }
+    }
+  }
 });
 
 test('radii are compared by ratio', () => {

@@ -1,4 +1,4 @@
-"""Reduce data/mendeleev.json to the PD table embedded in index.html.
+"""Embed the data in index.html: PD from data/mendeleev.json, and XL (crystal links) from data/links.json.
 
     python tools/build_table.py          # rewrite index.html in place
     python tools/build_table.py --check  # exit 1 if index.html is stale
@@ -47,9 +47,11 @@ def row(o):
 
 rows = [row(o) for o in json.loads((ROOT / "data" / "mendeleev.json").read_text())]
 line = "const PD=" + json.dumps(rows, separators=(",", ":")) + ";"
-old = PAGE.read_text()
-new, n = re.subn(r"^const PD=.*;$", lambda _: line, old, flags=re.M)
-assert n == 1, "PD table not found in index.html"
+links = "const XL=" + json.dumps(json.loads((ROOT / "data" / "links.json").read_text()), separators=(",", ":")) + ";"
+old = new = PAGE.read_text()
+for name, text in (("PD", line), ("XL", links)):
+    new, n = re.subn(rf"^const {name}=.*;$", lambda _: text, new, flags=re.M)
+    assert n == 1, f"{name} not found in index.html"
 if "--check" in sys.argv:
     sys.exit(0 if new == old else "index.html is stale: run tools/build_table.py")
 PAGE.write_text(new)

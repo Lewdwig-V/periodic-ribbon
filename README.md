@@ -64,6 +64,19 @@ In those two views, picking a second element shows both scores, the values behin
 
 With a tile selected, "Best angle" guarantees that tile is readable where any angle allows it, then shows as many of its closest elements as it can.
 
+## Where Pettifor's line breaks
+
+A single line gives each element only two immediate neighbours, so it has to separate some similar pairs. The ring in the Pettifor view shows which.
+
+![Pettifor's line as an open ring, with the link from rubidium to thallium highlighted](docs/ring.png)
+
+- The line is bent into a circle and left open between its ends, He and H. They are 102 steps apart, so they shouldn't look like neighbours.
+- Each link joins a close pair by running along the line, never across the opening. Its length and depth both grow with every step. Straight chords can't do that: they get shorter again past halfway round.
+- A link has no direction, so A to B and B to A are the same.
+- Dark links span more than 25 steps.
+
+By default the links are the strongest 15% of the same-charge substitutions used by the benchmark below: 91 pairs, of which 16 are long. Many are well-known chemistry, such as Tl⁺ standing in for the alkali metals, Ba/Pb and Li/Ag. The links can also come from Similarity, using the closest 5% of pairs at the current balance.
+
 ## Limits
 
 - The ribbon follows idealised Madelung filling. The 20 elements whose accepted ground states differ are marked with a dot.
@@ -98,11 +111,13 @@ python tools/build_table.py --check  # embedded data matches data/
 python tools/benchmark.py            # needs pymatgen and scipy
 ```
 
-To refresh the data, run `tools/fetch_data.py`, then `tools/build_table.py`.
+To refresh the data, run `tools/fetch_data.py` and `tools/fetch_links.py` (needs pymatgen), then `tools/build_table.py`.
 
 ## Sources and prior art
 
 Element data comes from the [mendeleev](https://github.com/lmmentel/mendeleev) Python package (MIT), version 1.4.0, with overrides for Lu, Ra and No noted in `tools/build_table.py`.
+
+The crystal links come from [Hautier et al. (2011)](https://doi.org/10.1021/ic102031h), as shipped with [pymatgen](https://github.com/materialsproject/pymatgen) (MIT).
 
 Helical tables are old. Both historical layouts here are idealised reconstructions extended to 118 elements, not facsimiles.
 

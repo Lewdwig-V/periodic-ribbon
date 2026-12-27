@@ -5,44 +5,22 @@
 
 Reference: ion substitution strengths mined from the ICSD by Hautier et al., Inorg. Chem. 50, 656 (2011),
 as shipped with pymatgen. An element pair takes its strongest substitution between ions of the same charge,
-counting only ions with at least MIN_COUNT entries. Agreement is Spearman's rank correlation.
+counting only ions with at least 100 entries. Agreement is Spearman's rank correlation.
 
 This measures one kind of similarity. Substitution is strict about size, for example, so use it to check
 the score, not to define it.
 """
 import json
-import re
 import subprocess
-from pathlib import Path
 
 import numpy as np
-import pymatgen.core
-import yaml
 from scipy.stats import spearmanr
 
-ROOT = Path(__file__).parent.parent
-CORE = Path(list(pymatgen.core.__path__)[0])
-MIN_COUNT = 100
+from crystal import ROOT, Z, load
+
 SHOW = ["F Cl", "F O", "O S", "Li Na", "Li Mg", "Be Al", "Be Mg", "B Si", "Mg Zn", "Zr Hf", "Y Lu", "Y La"]
 
-symbols = [o["s"] for o in json.loads((ROOT / "data" / "mendeleev.json").read_text())]
-Z = {s: i + 1 for i, s in enumerate(symbols)}
-
-
-def ion(text):
-    m = re.match(r"^([A-Z][a-z]?)(\d*\.?\d*)([+-])$", text)
-    return (Z[m[1]], float(m[2] or 1) * (1 if m[3] == "+" else -1)) if m and m[1] in Z else None
-
-
-counts = yaml.safe_load((CORE / "icsd_bv.yaml").read_text())["occurrence"]
-common = {ion(k) for k, n in counts.items() if n >= MIN_COUNT}
-crystal, any_charge = {}, {}
-for a, b, strength in json.loads((CORE / "structure_prediction/data/lambda.json").read_text()):
-    p, q = ion(a), ion(b)
-    if p and q and p in common and q in common and p[0] != q[0]:
-        key = tuple(sorted((p[0], q[0])))
-        for table in [any_charge] + [crystal] * (p[1] == q[1]):
-            table[key] = max(table.get(key, -np.inf), strength)
+crystal, any_charge = load()
 
 rows = np.array(json.loads(subprocess.check_output(["node", ROOT / "tools" / "dump_scores.mjs"])), float)
 keys = [(int(r[0]), int(r[1])) for r in rows]
