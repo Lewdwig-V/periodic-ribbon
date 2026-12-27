@@ -7,7 +7,7 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 globalThis.self = globalThis;
 globalThis.document = undefined;
 (0, eval)(html.split('<script>')[1].split('</script>')[0]);
-const {S, T, B, X, geom, best, score, closest, conf, sim, PD, at, frame, track, parts, gaps, stacked, pettifor, RANK, shared} = globalThis.PT;
+const {S, T, B, X, geom, best, score, closest, conf, sim, PD, at, frame, track, parts, gaps, stacked, pettifor, regions, RANK, shared} = globalThis.PT;
 const reset = o => { Object.assign(S, {H: 2.8, h: .6, lay: 'pair', mode: 'block', view: 'col', sel: 0, w: [1 / 3, 1 / 3, 1 / 3]}, o); geom(); };
 
 test('118 tiles in 19 blocks, Z in ribbon order', () => {
@@ -107,6 +107,22 @@ test('scores are percentiles: they average one half and follow the gaps', () => 
     for (let i = 1; i < all.length; i++) assert.ok(all[i][1] <= all[i - 1][1]);
   }
   assert.ok(pettifor(9, 17) > pettifor(3, 12));
+});
+
+test('triangle regions tile the space and name the closest element', () => {
+  const inside = (p, w) => { let s = 0; return p.every((a, i) => { const b = p[(i + 1) % p.length];
+    const c = (b[1] - a[1]) * (w[2] - a[2]) - (b[2] - a[2]) * (w[1] - a[1]); if (Math.abs(c) < 1e-9) return true; s ||= Math.sign(c); return Math.sign(c) === s; }); };
+  for (const x of [4, 9, 17, 26, 60, 79]) {
+    const r = regions(x, 0);
+    assert.ok(Math.abs(r.reduce((s, q) => s + q.area, 0) - 1) < 1e-9);
+    assert.ok(Math.abs(regions(x).reduce((s, q) => s + q.area, 0) - 1) < 1e-9); // still tiles after dropping slivers
+    for (const w of [[.34, .33, .33], [.7, .2, .1], [.1, .15, .75], [.05, .9, .05]]) {
+      reset({view: 'sim', sel: x, w});
+      const top = sim(x, closest()[0]); // several can share the top score
+      assert.ok(r.filter(q => inside(q.p, w)).some(q => sim(x, q.z) === top));
+    }
+  }
+  assert.deepEqual(regions(17).map(q => q.z).sort((a, b) => a - b), [16, 35]); // Cl: Br, with S in the size corner
 });
 
 test('radii are compared by ratio', () => {

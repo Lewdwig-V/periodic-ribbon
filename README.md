@@ -41,7 +41,7 @@ Four other layouts are included for comparison. Tiles readable out of 118, with 
 ## Highlighting
 
 - **Column:** same block, same position in it.
-- **Similarity:** distance over three axes, balanced by dragging a dot in a triangle. *Bonding* is valence (signed electron count from the nearest closed shell) and common oxidation states. *Electron hold* is Pauling electronegativity and first ionisation energy. *Size* is ionic radius, compared by ratio. The triangle is coloured by which element is closest at each balance.
+- **Similarity:** distance over three axes, balanced by dragging a dot in a triangle. *Bonding* is valence (signed electron count from the nearest closed shell) and common oxidation states. *Electron hold* is Pauling electronegativity and first ionisation energy. *Size* is ionic radius, compared by ratio. The triangle works like a colour gamut chart: each corner is one axis, the white point is an even balance, and the dot shows the closest element for that mix. Lines mark where the closest element changes.
 - **Pettifor:** distance along Pettifor's chemical scale, elements 1 to 103.
 - **Property:** electronegativity, ionic radius, ionisation energy or highest common oxidation state, coloured by rank so that small trends such as the lanthanide contraction stay visible.
 
