@@ -190,8 +190,19 @@ test('property ranks run 0 to 1 and keep order', () => {
   for (let z = 58; z <= 71; z++) assert.ok(RANK.rad.r[z - 1] < RANK.rad.r[z - 2]); // lanthanide contraction
 });
 
+test('stacked neighbours stay alike when the block-derived axis is switched off', () => {
+  const n = {};
+  for (const lay of ['pair', 'sch', 'cro']) { reset({lay, w: [0, .5, .5]}); n[lay] = stacked(); }
+  assert.ok(n.pair > .75 && n.sch > .75 && n.cro > .5 && n.cro < n.pair);
+});
+
+test('s-p gap: p block only, rising along each period', () => {
+  T.forEach(t => { const r = PD[t.Z - 1]; if (r) assert.equal(r[8] !== null, t.b.l === 1); });
+  for (const b of B) if (b.l === 1 && b.per < 7) for (let i = 1; i < 6; i++) assert.ok(PD[b.z0 + i][8] > PD[b.z0 + i - 1][8]);
+});
+
 test('valence', () => {
-  const v = Object.fromEntries([1, 2, 6, 7, 11, 17, 18, 21, 26, 29, 30, 60, 92].map(z => [z, PD[z - 1][7]]));
+  const v = Object.fromEntries([1, 2, 6, 7, 11, 17, 18, 21, 26, 29, 30, 60, 92].map(z => [z, PD[z - 1][9]]));
   assert.deepEqual(v, {1: 1, 2: 0, 6: 4, 7: -3, 11: 1, 17: -1, 18: 0, 21: 3, 26: 8, 29: 1, 30: 2, 60: 3, 92: 6});
 });
 

@@ -23,41 +23,41 @@ Use the [live version](https://lewdwig-v.github.io/periodic-ribbon/), or downloa
 ## Geometry
 
 - **Loop size is block capacity.** Tiles have equal width *w*, so a block of 2(2l+1) tiles closes into a loop of radius (2l+1)w/π: ratios 1:3:5:7.
-- **One shared tangent.** Loops meet the spine with the same heading, so any block can follow any other without a kink in plan. The ribbon's slope can still change between blocks.
+- **One shared tangent.** Loops meet the spine with the same heading, so any block can follow any other without a kink in plan. The join is tangent-continuous (G1), not smooth: curvature jumps where loop sizes change, and the ribbon's slope can change between blocks.
 - **Paired lobes.** s and d curl one way, p and f the other, so at most two loops nest. The cost is that the two sides read in opposite directions.
 - **Pitch.** By default each block drops H/4. Ribbon height must stay under H/4, or turns collide where a four-block period crosses the spine.
 
-Six other layouts are included for comparison. Tiles readable out of 118, with H = 2.8 and height = 0.6 tile widths:
+Six other layouts are included, five of them after historical designs. Tiles readable out of 118, with H = 2.8 and height = 0.6 tile widths:
 
-| Layout | Best angle | Average over a turn, camera 26° up | Stacked similarity |
-|---|---|---|---|
-| Paired lobes | 83 | 59 | 85 |
-| Three lobes | 68 | 57 | 86 |
-| Four lobes | 72 | 56 | 85 |
-| All loops on one side | 61 | 48 | 85 |
-| Concentric | 65 | 38 | 85 |
-| Schaltenbrand 1920 | 59 | 46 | 86 |
-| Crookes 1898 | 104 | 55 | 67 |
+| Layout | Best angle | Average over a turn, camera 26° up | Stacked similarity | Same, without Bonding |
+|---|---|---|---|---|
+| Paired lobes | 83 | 59 | 85 | 79 |
+| Concentric | 65 | 38 | 85 | 79 |
+| Crookes, 1898 | 104 | 55 | 67 | 63 |
+| Schaltenbrand, 1920 | 59 | 46 | 86 | 80 |
+| Janet's tubes, 1928 | 61 | 48 | 85 | 79 |
+| Janet's lemniscate, 1928 | 72 | 56 | 85 | 79 |
+| Mazurs' lemniscate, 1974 | 68 | 57 | 87 | 80 |
 
-![The three-lobe layout on the left and the four-lobe layout on the right](docs/lobes.png)
+![Mazurs' three-lobe layout on the left and Janet's four-lobe layout on the right](docs/lobes.png)
 
-*Three lobes (left) and four (right). Both work like a cloverleaf junction: every lobe touches a small central ring, so the ribbon can run round the ring to any lobe without a kink. The dotted stretches are the ring.*
+*Mazurs' three lobes (left) and Janet's four (right), given height. Both are built here like a cloverleaf junction: every lobe touches a small central ring, so the ribbon can run round the ring to any lobe without a kink. The dotted stretches are the ring.*
 
-- **Three lobes** are the main group, transition metals and f block. The s block joins p in a loop of eight, so each noble gas runs straight into the next alkali metal, and H and He sit over F and Ne. Loop size no longer equals block capacity.
-- **Four lobes** give each block its own lobe. The s tiles are twice as wide so that they stay readable.
+- **Mazurs' lemniscate** has three lobes: the main group, transition metals and f block. The s block joins p in a loop of eight, so each noble gas runs straight into the next alkali metal, and H and He sit over F and Ne. Loop size no longer equals block capacity.
+- **Janet's lemniscate** gives each block its own lobe. The s tiles are twice as wide so that they stay readable.
 
 ![The Crookes layout at its best angle](docs/crookes.png)
 
 *The Crookes layout at its best angle. The ribbon traces a figure-eight, seven elements to a lobe. Noble gases sit alone where it crosses itself, and the long diagonals carry triads such as Fe, Co, Ni. The dotted arcs at lower left are blanks that keep Hf and Rf in the right column.*
 
-"Stacked similarity" is the average Similarity score, described below, of elements directly above one another, at even balance. Chance would be 50. "Readable" means the tile's central area is unblocked and it faces within about 70° of the camera, from inside or outside the loop.
+"Stacked similarity" is the average Similarity score, described below, of elements directly above one another, at even balance. Chance would be 50. It is partly circular, because the Bonding axis includes valence, which is worked out from an element's place in the table. The last column leaves that axis out. "Readable" means the tile's central area is unblocked and it faces within about 70° of the camera, from inside or outside the loop.
 
 ## Highlighting
 
 - **Column:** same block, same position in it.
 - **Similarity:** distance over three axes, balanced by dragging a dot in a triangle. *Bonding* is valence (signed electron count from the nearest closed shell) and common oxidation states. *Electron hold* is Pauling electronegativity and first ionisation energy. *Size* is ionic radius, compared by ratio. The triangle works like a colour gamut chart: each corner is one axis, the white point is an even balance, and the dot shows the closest element for that mix. Lines mark where the closest element changes.
 - **Pettifor:** distance along [Pettifor's chemical scale](https://doi.org/10.1016/0038-1098(84)90765-8) (1984), elements 1 to 103. He ordered the elements empirically so that AB compounds with the same crystal structure group together.
-- **Property:** electronegativity, ionic radius, ionisation energy or highest common oxidation state, coloured by rank so that small trends such as the lanthanide contraction stay visible.
+- **Property:** electronegativity, ionic radius, ionisation energy, polarisability, s–p gap or highest common oxidation state, coloured by rank so that small trends such as the lanthanide contraction stay visible.
 
 Similarity and Pettifor scores are percentiles: 88 means closer than 88% of all comparable pairs. Shading exaggerates the top of that scale so close matches stand out.
 
@@ -83,11 +83,17 @@ By default the links are the strongest 15% of the same-charge substitutions used
 ## Limits
 
 - The ribbon follows idealised Madelung filling. The 20 elements whose accepted ground states differ are marked with a dot.
-- In the layouts with a separate s loop, helium sits over beryllium. The three-lobe and Schaltenbrand layouts put it over neon instead. Lutetium sits under yttrium wherever the f loop holds La to Yb.
+- In the layouts with a separate s loop, helium sits over beryllium. The Crookes, Schaltenbrand and Mazurs layouts group it with the other noble gases. Lutetium sits under yttrium wherever the f loop holds La to Yb; the Schaltenbrand and Crookes layouts put lanthanum there instead. Neither choice is meant as a ruling on group 3.
 - Similarity scores are a ranking, not a measurement. The scale factors, the even balance and the list of common oxidation states are judgement calls, checked in the next section. They sit in `parts`, `val` and `S.w` in `index.html`.
 - Ionic radii are compared at the charges two elements share. If they share none, each uses its usual charge (`CHARGE` in `tools/build_table.py`), so an anion can end up measured against a cation.
-- Electronegativity and ionisation energy are near-duplicates (r = 0.91 over the 82 elements with full data), so they share a weight. Full Mahalanobis whitening was rejected: it would scale their small residual difference up to the same importance as everything else.
+- Electronegativity and ionisation energy are near-duplicates (r = 0.92 over the 82 elements with full data), so they share a weight. Full Mahalanobis whitening was rejected: it would scale their small residual difference up to the same importance as everything else.
 - Two kinds of odd result come from the data, not the chemistry. N/P scores 23 mostly because N³⁺ and N⁵⁺ have tiny, notional radii. Hydrogen and astatine have no radius in the source, so a typical size gap is filled in, which is partly why hydrogen comes out as carbon's closest match.
+- Valence is a signed count from the nearest closed shell, so it jumps between groups 10 and 11 (Ni 10, Cu 1). That holds Ni/Cu, Pd/Ag and Pt/Au down to 77, 63 and 75.
+- Scores are percentiles over all pairs, and the f block is crowded: 78% of the closest 5% of pairs are two f-block elements. A high score means less there than elsewhere.
+- Pauling electronegativity has two versions in circulation. This uses the revised values, such as Au 2.54 and W 2.36, not the older ones in the CRC Handbook (2.4 and 1.7). For lead it uses the Pb(II) value, 1.87. The choice makes no real difference to the benchmark.
+- Ionic radii are Shannon's effective radii, which are 0.14 Å smaller for cations, and larger for anions, than his crystal radii.
+- Pettifor numbers are from his 1984 paper. Later versions move yttrium and shift a few transition metals and lanthanides by a place.
+- The s–p gap is calculated here, for free atoms: spherically averaged, scalar-relativistic LDA, no spin-orbit splitting. It matches NIST's reference values to 0.03 eV for tin and lead.
 - Elements past 103 are left unknown, because too little has been measured.
 
 ## Checking the scores
@@ -97,12 +103,12 @@ By default the links are the strongest 15% of the same-charge substitutions used
 | Score | Rank correlation |
 |---|---|
 | Similarity, even balance | 0.58 |
-| Similarity, radii compared by difference | 0.51 |
+| Similarity, radii compared by difference | 0.52 |
 | Pettifor | 0.43 |
 
 Fitting the three weights to this data did not help on held-out elements (0.57 against 0.58), so even balance stays the default. Radii were switched from differences to ratios because of this test, so the 0.58 is not a fully independent check.
 
-Similarity and Pettifor's scale agree moderately: 0.50 over all 4,851 pairs, mostly through the electron hold axis (0.58). They are shown side by side rather than blended, for two reasons. The best blend gave no real gain on held-out elements (0.58 against 0.57), and Pettifor's scale was itself tuned on crystal structures, so crystal data can't judge the blend fairly.
+Similarity and Pettifor's scale agree moderately: 0.50 over all 4,851 pairs, mostly through the electron hold axis (0.57). They are shown side by side rather than blended, for two reasons. The best blend gave no gain on held-out elements (0.58 for both), and Pettifor's scale was itself tuned on crystal structures, so crystal data can't judge the blend fairly.
 
 Substitution is one kind of similarity, and a strict one about size: Be/Mg is in its bottom tenth. The benchmark checks the score; it does not define it.
 
@@ -114,15 +120,19 @@ python tools/build_table.py --check  # embedded data matches data/
 python tools/benchmark.py            # needs pymatgen and scipy
 ```
 
-To refresh the data, run `tools/fetch_data.py` and `tools/fetch_links.py` (needs pymatgen), then `tools/build_table.py`.
+To refresh the data, run `tools/fetch_data.py`, `tools/fetch_links.py` (needs pymatgen) and `tools/compute_sp_gap.py` (needs PySCF), then `tools/build_table.py`.
 
 ## Sources and prior art
 
-Element data comes from the [mendeleev](https://github.com/lmmentel/mendeleev) Python package (MIT), version 1.4.0, with overrides for Lu, Ra and No noted in `tools/build_table.py`.
+Element data comes from the [mendeleev](https://github.com/lmmentel/mendeleev) Python package (MIT), version 1.4.0, with overrides for Ra, No and eleven electronegativities noted in `tools/build_table.py`.
 
 The crystal links come from [Hautier et al. (2011)](https://doi.org/10.1021/ic102031h), as shipped with [pymatgen](https://github.com/materialsproject/pymatgen) (MIT).
 
-Helical tables are old. Both historical layouts here are idealised reconstructions extended to 118 elements, not facsimiles.
+There is no new chemistry here, and little new geometry. Winding the elements into a helix goes back to de Chancourtois in 1862, and most of these layouts have a direct ancestor. The versions here are idealised, extended to 118 elements and not facsimiles.
 
-- **Schaltenbrand 1920** follows [his figure](https://www.meta-synthesis.com/webbook/35_pt/pt_database.php?PT_id=78): four nested eccentric coils holding 2, 6, 10 and 14 elements, cut by family instead of by orbital. Helium sits over neon. The exact tangencies are ours; his drawing is looser.
-- **Crookes 1898** follows [his paper](https://www.scientificamerican.com/article/on-the-position-of-helium-argon-and/) and the [1888 model](https://collection.sciencemuseumgroup.org.uk/objects/co13105/crookes-spiral-periodic-system-model): a figure-eight with seven elements per lobe, and noble gases at the crossing. He left one division at the crossing and spaced heights by atomic weight. Here the crossing is three tiles wide, so the transition triads fit, and height falls equally per step. The placement of hydrogen, the lanthanides, the actinides and the blanks is our extension.
+- **Janet's tubes, 1928**, follow Charles Janet's [helix on four nested cylinders](https://www.meta-synthesis.com/webbook/35_pt/pt_database.php?PT_id=289), which touch along one line. He drew them lying down; here they stand on end.
+- **Janet's lemniscate, 1928**, follows his [flat version of the same idea](https://www.meta-synthesis.com/webbook/35_pt/pt_database.php?PT_id=305), with one lobe per block. The name comes from Edward Mazurs. The height, the central ring and the wider s tiles are ours.
+- **Mazurs' lemniscate, 1974**, follows [Mazurs' redrawing of Janet](https://www.meta-synthesis.com/webbook/35_pt/pt_database.php?PT_id=260), with s and p in one loop. Roy Alexander's [3D table](https://www.meta-synthesis.com/webbook/35_pt/pt_database.php?PT_id=21) of 1965 also loops the d and f blocks out from an unbroken main sequence.
+- **Schaltenbrand, 1920**, follows [his figure](https://www.meta-synthesis.com/webbook/35_pt/pt_database.php?PT_id=78): four nested eccentric coils holding 2, 6, 10 and 14 elements, cut by family instead of by orbital. Helium sits over neon. The exact tangencies are ours; his drawing is looser.
+- **Crookes, 1898**, follows [his paper](https://www.scientificamerican.com/article/on-the-position-of-helium-argon-and/) and the [1888 model](https://collection.sciencemuseumgroup.org.uk/objects/co13105/crookes-spiral-periodic-system-model): a figure-eight with seven elements per lobe, and noble gases at the crossing. He left one division at the crossing and spaced heights by atomic weight. Here the crossing is three tiles wide, so the transition triads fit, and height falls equally per step. The placement of hydrogen, the lanthanides, the actinides and the blanks is our extension.
+- **Paired lobes** may well have an ancestor too. We haven't found one, but we haven't searched exhaustively either, so tell us if you know of it.
