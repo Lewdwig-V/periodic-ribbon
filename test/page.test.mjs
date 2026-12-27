@@ -181,6 +181,12 @@ async function open(width, height, {motion = false, url = PAGE.href, stall} = {}
         );
       await touch('touchEnd', []);
     },
+    async type(text) {
+      for (const key of text) {
+        await send('Input.dispatchKeyEvent', {type: 'keyDown', key, text: key}, s);
+        await send('Input.dispatchKeyEvent', {type: 'keyUp', key}, s);
+      }
+    },
     async close() {
       const e = errors.get(s);
       await send('Target.closeTarget', {targetId});
@@ -289,7 +295,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
       ].map(q => look(...q)),
     );
     for (const r of [phone, tablet]) assert.ok(r.side.top > r.main.bottom && r.columns === 1);
-    near(phone.stage.height, 0.64 * 844, 1);
+    near(phone.stage.height, 0.6 * 844, 1);
     near(tablet.stage.height, 620, 1);
     assert.ok(laptop.side.left > laptop.main.right && laptop.columns === 1);
     for (const r of [desk, ultra]) {
@@ -431,6 +437,98 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.close();
   });
 
+  test('touch: swiping up or down on the ribbon scrolls the page, and leaves the ribbon as it was', async () => {
+    const p = await open(390, 664),
+      a = await p.state(),
+      scrolled = () => p.run(() => scrollY);
+    await p.fingers([[230, 470]], [[230, 250]]);
+    await p.until('the page to scroll', () => scrollY > 100);
+    assert.deepEqual(await p.state(), a);
+    // A drag that starts sideways stays with the ribbon. First let the page come to rest
+    await p.run(async () => {
+      for (let y; y !== scrollY; ) {
+        y = scrollY;
+        await new Promise(r => setTimeout(r, 150));
+      }
+      scrollTo(0, 0);
+    });
+    await p.fingers([[150, 400]], [[250, 420]]);
+    assert.equal(await scrolled(), 0);
+    near((await p.state()).az, a.az - 100 * 0.009);
+    await p.close();
+  });
+
+  test('an element can be found by typing its name, and turns into view', async () => {
+    const p = await open(1366, 800),
+      focused = () => p.run(() => document.activeElement.id);
+    for (const [name, Z] of [
+      ['tin', 50],
+      ['gold', 79],
+      ['nobel', 102],
+    ]) {
+      await p.set({az: 4.45, el: 0.3});
+      await p.run(() => document.querySelector('#find').blur()); // so that the letters start a new search
+      await p.run(() => document.querySelector('#find').focus());
+      await p.type(name);
+      assert.equal((await p.state()).sel, Z);
+      await p.until(name + ' to show', Z => PT.T[Z - 1].vis, Z);
+      await sleep(1100); // a list forgets what was typed after a second
+    }
+    // The comparison's list keeps its place while it is typed in, and its button keeps the focus
+    await p.run(() => {
+      document.querySelector('#s-compare').open = true;
+      document.querySelector('#cmp').focus();
+    });
+    await p.type('gold');
+    assert.equal((await p.state()).cmp, 79);
+    await p.run(() => document.querySelector('#goto').focus());
+    await p.click('#goto');
+    assert.equal((await p.state()).sel, 79);
+    assert.equal(await focused(), 'goto');
+    // From nothing, the arrows start at either end
+    for (const [s, Z] of [
+      [1, 1],
+      [-1, 118],
+    ]) {
+      await p.choose('#find', '0');
+      assert.equal((await p.state()).sel, 0);
+      await p.click(`#finder [data-s="${s}"]`);
+      assert.equal((await p.state()).sel, Z);
+    }
+    await p.close();
+  });
+
+  test('typing a name quickly stops the turn towards an earlier match', async () => {
+    const p = await open(1366, 800, {motion: true});
+    await p.set({az: 0, el: 0.3});
+    await p.run(() => document.querySelector('#find').focus());
+    await p.type('no'); // "n" is neodymium, out of sight. "no" is nobelium, in view already
+    await sleep(900); // longer than a turn takes
+    assert.deepEqual(await p.run(() => [PT.S.sel, !!PT.T[101].vis]), [102, true]);
+    await p.close();
+  });
+
+  test('lettering stays dark on tiles that fade', async () => {
+    const p = await open(1366, 800);
+    await p.run(() => {
+      document.documentElement.style.colorScheme = 'light';
+    });
+    await p.click('#map [data-z="79"]');
+    await p.click('#view [data-v="sim"]');
+    const dark = await p.run(async () => {
+      const c = document.querySelector('#c');
+      c.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowLeft'}));
+      await new Promise(requestAnimationFrame);
+      const x = Object.assign(document.createElement('canvas'), {width: c.width, height: c.height}).getContext('2d');
+      x.drawImage(c, 0, 0);
+      return x
+        .getImageData(0, 0, c.width, c.height)
+        .data.reduce((n, v, i, d) => n + (i % 4 == 0 && v + d[i + 1] + d[i + 2] < 200), 0);
+    });
+    assert.ok(dark > 1300, `${dark} dark pixels`);
+    await p.close();
+  });
+
   test('arrow keys turn the ribbon and move the mix, but with Alt, Ctrl or Cmd they are left to the browser', async () => {
     const p = await open(1366, 800);
     for (const q of ['#c', '#tri'])
@@ -472,17 +570,20 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     });
     await p.drag([left + 4, top + 4], [left + 4, top + 4]);
     assert.equal((await p.state()).sel, 0, 'tapping the background clears it');
-    assert.match(await p.text('#info'), /No tile selected/);
+    assert.match(await p.text('#info'), /No element selected/);
     await p.close();
   });
 
   test('panels follow the selection and each other', async () => {
     const p = await open(1920, 950);
     await p.click('#map [data-z="17"]');
-    assert.match(await p.text('#info'), /17 Cl, chlorine.*Period 3, p block, group 17/s);
-    await p.click('#info [data-s="1"]');
+    assert.match(
+      await p.text('#info'),
+      /17 Cl, chlorine.*In line with fluorine, bromine, iodine, astatine and tennessine.*Period 3, p block, group 17/s,
+    );
+    await p.click('#finder [data-s="1"]');
     assert.equal((await p.state()).sel, 18);
-    await p.click('#info [data-s="-1"]');
+    await p.click('#finder [data-s="-1"]');
     await p.click('#view [data-v="sim"]');
     assert.equal(await p.run(() => document.querySelectorAll('#near .chip').length), 8);
     assert.match(await p.text('#near .lead'), /Closest to Cl, outlined on the ribbon/);
@@ -520,7 +621,10 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     near((await p.state()).w[0], 1 / 3, 1e-9);
     assert.equal(await p.text('#chem'), before);
     // Property colours, and an element with no value
+    const key = () => p.run(() => document.querySelector('#key').hidden);
+    assert.equal(await key(), false);
     await p.click('#view [data-v="prop"]');
+    assert.equal(await key(), true); // the block colours aren't in use
     await p.click('#near [data-p="sp"]');
     assert.match(await p.text('#near'), /F: 18\.4 eV\./);
     await p.click('#map [data-z="26"]');

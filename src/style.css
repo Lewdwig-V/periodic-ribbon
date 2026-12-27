@@ -80,14 +80,67 @@ footer {
 }
 #stage {
   position: relative;
-  height: min(64svh, 620px);
+  /* Short enough for the buttons below to show that there is more */
+  height: min(60svh, 620px);
 }
 #c {
   width: 100%;
   height: 100%;
   display: block;
-  touch-action: none;
+  /* Up and down scrolls the page. A drag that starts sideways is ours, whichever way it goes on */
+  touch-action: pan-y;
   cursor: grab;
+}
+/* On a narrow screen the element's card is far below the ribbon */
+#who {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-size: 20px;
+  font-weight: 750;
+  pointer-events: none;
+}
+.row > #help {
+  flex: 1 1 260px;
+  align-self: center;
+}
+#help span:last-child {
+  display: none;
+}
+@media (pointer: coarse) {
+  #help span:first-child {
+    display: none;
+  }
+  #help span:last-child {
+    display: inline;
+  }
+}
+#key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#key li::before {
+  content: '';
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  margin-right: 7px;
+  vertical-align: -1px;
+  background: var(--s);
+}
+#key li:nth-child(2)::before {
+  background: var(--p);
+}
+#key li:nth-child(3)::before {
+  background: var(--d);
+}
+#key li:nth-child(4)::before {
+  background: var(--f);
 }
 .side {
   display: grid;
@@ -107,25 +160,33 @@ footer {
   gap: 10px;
   align-content: start;
 }
-#pick {
+#pick,
+#finder {
   display: flex;
   gap: 8px;
   align-items: center;
 }
-#pick label {
+#finder {
+  margin-bottom: 14px;
+}
+#pick label,
+#finder label {
   display: block;
   flex: none;
   font-weight: 600;
 }
-#lay {
+#lay,
+#find {
   flex: 1 1 auto;
   font-weight: 600;
 }
-#pick button {
+#pick button,
+#finder button {
   flex: none;
 }
 #prev,
-#next {
+#next,
+#finder button {
   width: 44px;
   padding: 0;
   font-size: 20px;
@@ -512,7 +573,7 @@ thead th:last-child {
 }
 @container (min-width:1000px) {
   #main > :not(#stage) {
-    width: 760px;
+    width: 860px;
     justify-self: center;
   }
 }
@@ -579,7 +640,21 @@ a {
 footer.links a {
   margin: 0;
 }
+@media (max-width: 480px) {
+  #finder {
+    flex-wrap: wrap;
+  }
+  #finder label {
+    flex: 1 0 100%;
+  }
+  #find {
+    flex-basis: 0;
+  }
+}
 @media (min-width: 900px) {
+  #who {
+    display: none;
+  }
   main {
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
     column-gap: 40px;
@@ -592,9 +667,9 @@ footer.links a {
     top: 12px;
     align-self: start;
   }
-  /* Fill the window, less 21rem for the header and controls, but don't get much taller than wide: the ribbon wouldn't grow */
+  /* Fill the window, less 23rem for the header and controls, but don't get much taller than wide: the ribbon wouldn't grow */
   #stage {
-    height: clamp(min(58vh, 700px), 100svh - 21rem, 125cqw);
+    height: clamp(min(58vh, 700px), 100svh - 23rem, 125cqw);
   }
 }
 @media (min-width: 1240px) {

@@ -21,7 +21,7 @@ import {
   gaps,
   stacked,
 } from '../model/similarity.js';
-import {colv, emph, fam, PROPS, RANK, sgn} from '../model/colour.js';
+import {colv, emph, PROPS, RANK, sgn} from '../model/colour.js';
 import {S, VIEW, LAY, MODE, LOOPS} from '../model/state.js';
 import {score, kin, closest, ranked, tied} from '../model/visibility.js';
 import {mesh} from './gl.js';
@@ -64,32 +64,45 @@ $('map').innerHTML = T.map(
     `<i data-z="${t.Z}" title="${E[t.Z - 1][1]}" style="grid-area:${t.b.per}/${OFF[t.b.l] + t.q + 1};background:var(--${L[t.b.l]})"></i>`,
 ).join('');
 const cells = [...$('map').children];
+// Element lists go by name, so that typing one finds it
+const options = ts =>
+  ts
+    .map(t => E[t.Z - 1].concat(t.Z))
+    .sort((a, b) => a[1].localeCompare(b[1]))
+    .map(([y, n, z]) => `<option value="${z}">${n} (${y})</option>`)
+    .join('');
+$('find').innerHTML = '<option value="0">Choose by name</option>' + options(T);
+$('cmp').innerHTML = options(T.filter(t => PD[t.Z - 1]));
+// Redraws only what has changed, so the focus stays where it is
+const put = (e, html) => {
+    if (e.was !== html) e.innerHTML = e.was = html;
+  },
+  and = a => new Intl.ListFormat('en-GB').format(a);
 export function info() {
   near();
   $('msg').textContent = '';
   $('best').textContent = S.sel ? 'Best angle for ' + E[S.sel - 1][0] : 'Best angle';
   lbl();
+  $('find').value = S.sel;
   const t = T[S.sel - 1];
   if (!t) {
-    $('info').innerHTML = '<h2>No tile selected</h2><p class="soft">Tap one on the ribbon or the flat table.</p>';
+    $('info').innerHTML =
+      '<h2>No element selected</h2><p class="soft">Tap a tile on the ribbon, or find one by name.</p>';
     return;
   }
   const [y, n] = E[S.sel - 1],
     l = t.b.l,
     g = l == 0 ? t.q + 1 : l == 2 ? t.q + 3 : l == 1 ? t.q + 13 : 0,
-    f = T.filter(fam)
-      .map(x => E[x.Z - 1][0])
-      .join(', ');
+    f = T.filter(x => x != t && x.col == t.col).map(x => E[x.Z - 1][1].toLowerCase());
   let note = X[t.Z]
-    ? `Observed: ${sup((conf(t).match(/^\[.*?\] /) || [''])[0] + X[t.Z])}. The ribbon position is the idealised one.`
+    ? `Measured: ${sup((conf(t).match(/^\[.*?\] /) || [''])[0] + X[t.Z])}. The dot on its tile marks the 20 elements that break the regular pattern.`
     : t.Z == 2 && t.col == T[3].col
       ? 'Chemically group 18. The s loop puts it over beryllium.'
       : t.Z > 103
         ? 'Configuration is predicted, not measured.'
         : '';
-  $('info').innerHTML =
-    `<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><h2>${t.Z} ${y}, ${n.toLowerCase()}</h2><p>${sup(conf(t))}</p></div><div class="row" style="flex:none;flex-wrap:nowrap"><button data-s="-1" aria-label="Previous element">‹</button><button data-s="1" aria-label="Next element">›</button></div></div>
- <p class="soft">Period ${t.b.per}, ${L[l]} block${g ? (t.Z == 2 ? '' : ', group ' + g) : ''}. Column: ${f}.</p>${note ? `<p>${note}</p>` : ''}`;
+  $('info').innerHTML = `<h2>${t.Z} ${y}, ${n.toLowerCase()}</h2>${f.length ? `<p>In line with ${and(f)}.</p>` : ''}
+ <p class="soft">Period ${t.b.per}, ${L[l]} block${g ? (t.Z == 2 ? '' : ', group ' + g) : ''}. Electrons: ${sup(conf(t))}. ${note}</p>`;
 }
 export let rel = [];
 const isOpen = k => $('s-' + k).open,
@@ -122,7 +135,10 @@ export function near() {
   if (isOpen('compare'))
     y
       ? why(x, y)
-      : ($('why').textContent = x ? `There is too little data on ${A}.` : 'Tap an element on the ribbon to start.');
+      : ($('vals').textContent = x
+          ? `There is too little data on ${A}.`
+          : 'Tap an element, or find one by name, to start.');
+  $('why').firstElementChild.hidden = !y;
   if (isOpen('mix')) tri();
   if (isOpen('line')) audit();
   $('cap').textContent =
@@ -155,11 +171,11 @@ function colours() {
       : VIEW[S.view][1];
   if (S.view == 'prop') return legend();
   if (S.view == 'col' || !S.sel) {
-    $('near').textContent = S.view == 'col' ? '' : 'Tap an element to compare from.';
+    put($('near'), S.view == 'col' ? '' : 'Tap an element to compare from.');
     return;
   }
   const c = partner();
-  $('near').innerHTML = rel.length
+  const html = rel.length
     ? `<p class="lead">Closest to ${E[S.sel - 1][0]}${tie()}</p><div class="row">` +
       rel
         .map(
@@ -169,6 +185,7 @@ function colours() {
         .join('') +
       '</div>'
     : `Not enough data to compare ${E[S.sel - 1][0]}.`;
+  put($('near'), html);
 }
 const SRC = {
   xtal: ['Crystals', 'swap most readily in real crystals, as ions of the same charge'],
@@ -294,14 +311,16 @@ function legend() {
     A = z ? E[z - 1][0] : '',
     u = z && S.prop == 'grow' ? above(T[z - 1]) : 0,
     U = u ? E[u.Z - 1][0] : '';
-  $('near').innerHTML =
+  put(
+    $('near'),
     `<div class="row">` +
-    Object.entries(PROPS)
-      .map(([k, p]) => `<button data-p="${k}" aria-pressed="${k == S.prop}">${p[0]}</button>`)
-      .join('') +
-    `</div>
+      Object.entries(PROPS)
+        .map(([k, p]) => `<button data-p="${k}" aria-pressed="${k == S.prop}">${p[0]}</button>`)
+        .join('') +
+      `</div>
  <div id="leg"><div style="background:linear-gradient(90deg,${[0, 0.25, 0.5, 0.75, 1].map(rampAt)})">${x == null ? '' : `<i style="left:${r[z - 1] * 100}%"></i>`}</div><p>${q.map(k => `<span>${f(o[Math.round(k * (o.length - 1))])}</span>`).join('')}</p></div>
- <p class="soft">${z ? (x == null ? `No value for ${A}${S.prop != 'grow' || !PD[z - 1] ? '' : u ? `, because it shares no common charge with ${U} that has a radius` : ', because nothing is above it in its block'}. ` : `${A}: ${f(x)}${u ? ' against ' + U : ''}. `) : ''}${d}</p><p class="soft links">Source: ${FROM[S.prop == 'grow' ? 'rad' : S.prop][2]}</p>`;
+ <p class="soft">${z ? (x == null ? `No value for ${A}${S.prop != 'grow' || !PD[z - 1] ? '' : u ? `, because it shares no common charge with ${U} that has a radius` : ', because nothing is above it in its block'}. ` : `${A}: ${f(x)}${u ? ' against ' + U : ''}. `) : ''}${d}</p><p class="soft links">Source: ${FROM[S.prop == 'grow' ? 'rad' : S.prop][2]}</p>`,
+  );
   tabs($('near'));
 }
 // Side-by-side values behind one similarity score
@@ -309,13 +328,11 @@ function why(x, y) {
   const a = PD[x - 1],
     b = PD[y - 1],
     A = E[x - 1],
-    Bn = E[y - 1],
-    opt = T.map(t =>
-      t.Z != x && PD[t.Z - 1]
-        ? `<option value="${t.Z}"${t.Z == y ? ' selected' : ''}>${E[t.Z - 1][0]} ${E[t.Z - 1][1]}</option>`
-        : '',
-    ).join('');
-  const head = `<div class="row whead"><label for="cmp">${A[0]} against</label><select id="cmp">${opt}</select><button id="goto">Select ${Bn[0]}</button></div>`;
+    Bn = E[y - 1];
+  $('cmp').labels[0].textContent = A[0] + ' against';
+  for (const o of $('cmp').options) o.disabled = o.value == x;
+  $('cmp').value = y;
+  $('goto').textContent = 'Select ' + Bn[0];
   const s1 = alike(x, y),
     s2 = pettifor(x, y),
     note = split(x, y)
@@ -331,7 +348,7 @@ function why(x, y) {
   const last = row('Pettifor rank', a[5], b[5], steps(x, y) / 51);
   const g = parts(x, y);
   if (!g) {
-    $('why').innerHTML = head + scores() + tab(last);
+    $('vals').innerHTML = scores() + tab(last);
     return;
   }
   const none = '<span class="soft">none</span>',
@@ -352,8 +369,7 @@ function why(x, y) {
     part = G3.map((q, i) => q * S.w[i]),
     t = part[0] + part[1] + part[2],
     top = part.indexOf(Math.max(...part));
-  $('why').innerHTML =
-    head +
+  $('vals').innerHTML =
     scores(t > 1e-6 ? `${AX[top][0]} makes up ${Math.round((part[top] / t) * 100)}% of the gap.` : '') +
     tab(
       row('Valence', val(a), val(b), d[0], 1) +
@@ -373,6 +389,7 @@ function why(x, y) {
 export function ui() {
   $('chem').innerHTML =
     `Stacked neighbours are closer than <b>${pct(stacked())}%</b> of pairs on average (chance is 50%).`;
+  $('key').hidden = S.view == 'prop';
   $('H').value = S.H;
   $('h').value = S.h;
   $('mode').hidden = $('modenote').hidden = S.lay == 'cro' || S.lay == 'three';

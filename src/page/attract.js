@@ -13,6 +13,7 @@ export const calm = matchMedia('(prefers-reduced-motion:reduce)'),
   lbl = () => {
     $('demo').textContent = show?.on ? 'Stop' : S.sel ? 'Ride from ' + E[S.sel - 1][0] : 'Attract mode';
     $('seen').style.visibility = show ? 'hidden' : '';
+    $('who').textContent = S.sel && !show ? E[S.sel - 1][1] : '';
   };
 export let show = null;
 function roll(n) {
