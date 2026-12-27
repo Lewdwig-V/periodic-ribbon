@@ -162,3 +162,7 @@ There is no new chemistry here, and little new geometry. Winding the elements in
 - **Schaltenbrand, 1920**, follows [his figure](https://www.meta-synthesis.com/webbook/35_pt/pt_database.php?PT_id=78): four nested eccentric coils holding 2, 6, 10 and 14 elements, cut by family instead of by orbital. Helium sits over neon. The exact tangencies are ours; his drawing is looser.
 - **Crookes, 1898**, follows [his paper](https://www.scientificamerican.com/article/on-the-position-of-helium-argon-and/) and the [1888 model](https://collection.sciencemuseumgroup.org.uk/objects/co13105/crookes-spiral-periodic-system-model): a figure-eight with seven elements per lobe, and noble gases at the crossing. He left one division at the crossing and spaced heights by atomic weight. Here the crossing is three tiles wide, so the transition triads fit, and height falls equally per step. The placement of hydrogen, the lanthanides, the actinides and the blanks is our extension.
 - **Paired lobes** may well have an ancestor too. We haven't found one, but we haven't searched exhaustively either, so tell us if you know of it.
+
+## Licence
+
+[MIT](LICENSE). The data taken from mendeleev and pymatgen is also MIT; their notices are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

@@ -1,4 +1,6 @@
 <!DOCTYPE html>
+<!-- Copyright (c) 2026 Lewdwig. MIT License: https://github.com/Lewdwig-V/periodic-ribbon/blob/main/LICENSE
+     Includes data from mendeleev and pymatgen, also MIT. Notices: https://github.com/Lewdwig-V/periodic-ribbon/blob/main/THIRD_PARTY_NOTICES.md -->
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lobed ribbon periodic table</title>
 <meta name="claude:search" content="Interactive 3D periodic table drawn as one unbroken helical ribbon, with s, p, d and f blocks as loops sharing a vertical spine. Drag to rotate, change period pitch and ribbon height, compare seven loop layouts, five of them after Crookes, Schaltenbrand, Janet and Mazurs, shade tiles by chemical similarity or a single property, see why two elements score as they do, and see how many are readable from each angle. A spiral or helix periodic table explorer.">
@@ -12,7 +14,7 @@ h1{font-size:clamp(26px,4vw,38px);line-height:1.05;margin:0;font-weight:750}h2{f
 button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:6px;min-height:44px;padding:6px 14px;cursor:pointer}
 button[aria-pressed=true],.yes{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 :focus-visible{outline:3px solid var(--p);outline-offset:2px}
-main{max-width:1240px;margin:auto;padding:18px 16px 40px;display:grid;gap:16px}
+main{max-width:1240px;margin:auto;padding:18px 16px 16px;display:grid;gap:16px}footer{max-width:1240px;margin:auto;padding:0 16px 32px}
 #stage{position:relative;height:min(64svh,620px)}#c{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 .side{display:grid;gap:18px;align-content:start}[hidden]{display:none!important}.row{display:flex;flex-wrap:wrap;gap:8px}
 #main{display:grid;gap:10px;align-content:start}#pick{display:flex;gap:8px;align-items:center}#pick label{display:block;flex:none;font-weight:600}#lay{flex:1 1 auto;font-weight:600}#pick button{flex:none}#prev,#next{width:44px;padding:0;font-size:20px}
@@ -33,7 +35,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:ta
 .ax{text-align:left;order:2}.ax[data-i="0"]{grid-column:1/-1;justify-self:center;text-align:center;order:0}.ax b{display:block;font-weight:600}.ax small{display:block;line-height:1.3}#even{order:3;grid-column:1/-1;justify-self:center}.ax output{color:var(--ink);font-weight:600}#trinote{order:4;grid-column:1/-1}
 #main{container-type:inline-size}@container(max-width:600px){#pick{flex-wrap:wrap}#pick label{flex:1}#reset{order:1}#lay{order:2;flex:1 1 calc(100% - 104px);padding-inline:10px 4px}#prev,#next{order:3}}
 dialog{width:min(420px,calc(100vw - 32px));padding:20px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px}dialog::backdrop{background:rgb(0 0 0/.5)}dialog .row{margin-top:18px;justify-content:flex-end}
-a{color:inherit;text-underline-offset:3px}#srcs{margin:0;padding:0;list-style:none}#srcs li{padding:9px 0;border-top:1px solid var(--line)}#srcs b{display:block;font-weight:600}#srcs a,.links a{display:inline-block;padding:4px 0;margin-right:10px}
+a{color:inherit;text-underline-offset:3px}#srcs{margin:0;padding:0;list-style:none}#srcs li{padding:9px 0;border-top:1px solid var(--line)}#srcs b{display:block;font-weight:600}#srcs a,.links a{display:inline-block;padding:4px 0;margin-right:10px}footer.links a{margin:0}
 @media(min-width:900px){main{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);column-gap:40px}header{grid-column:1/-1}#main{position:sticky;top:12px;align-self:start}#stage{height:min(58vh,700px)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body><main>
@@ -60,7 +62,9 @@ a{color:inherit;text-underline-offset:3px}#srcs{margin:0;padding:0;list-style:no
 <details id="s-flat"><summary>Flat table<small></small></summary><div><p class="soft" id="cap"></p><div id="map" aria-hidden="true"></div></div></details>
 <details id="s-src"><summary>Sources and data<small>Check the working</small></summary><div><p id="srctop"></p><ul id="srcs"></ul></div></details>
 </div>
-</div></main>
+</div>
+</main>
+<footer class="soft links">© 2026 Lewdwig. Free to use, change and share under the <a href="https://github.com/Lewdwig-V/periodic-ribbon/blob/main/LICENSE">MIT licence</a>. <a href="https://github.com/Lewdwig-V/periodic-ribbon">Source code on GitHub</a></footer>
 <dialog id="ask" aria-labelledby="askh" aria-describedby="askp"><h2 id="askh">Reset everything?</h2><p id="askp"></p><form method="dialog" class="row"><button value="no" autofocus>Cancel</button><button value="yes" class="yes">Reset everything</button></form></dialog>
 <script>
 {
@@ -341,7 +345,7 @@ const FROM={en:['Electronegativity','Pauling scale, with the revised values for 
 $('srctop').innerHTML=`Every element value the page starts from is in ${ln(GH+'blob/main/data/elements.csv','one table')}. The ${ln(GH,'code')} is public too.`;
 $('srcs').innerHTML=Object.values(FROM).map(([n,d,l])=>`<li><b>${n}</b><span class="soft">${d}</span><br>${l}</li>`).join('');
 // On its own page a link opens a new tab, so following one doesn't lose the current view. Inside a frame the host decides
-const tabs=q=>{if(self===top)for(const a of q.querySelectorAll('a')){a.target='_blank';a.rel='noopener'}};tabs($('s-src'));
+const tabs=q=>{if(self===top)for(const a of q.querySelectorAll('a')){a.target='_blank';a.rel='noopener'}};tabs($('s-src'));tabs(document.querySelector('footer'));
 // Legend for the property view: values sit at their rank, so the scale is even in elements, not in units
 function legend(){const{v,o,r}=RANK[S.prop],[n,,f,d]=PROPS[S.prop],q=[0,.25,.5,.75,1],z=S.sel,x=z?v[z-1]:null,A=z?E[z-1][0]:'',u=z&&S.prop=='grow'?above(T[z-1]):0,U=u?E[u.Z-1][0]:'';
  $('near').innerHTML=`<div class="row">`+Object.entries(PROPS).map(([k,p])=>`<button data-p="${k}" aria-pressed="${k==S.prop}">${p[0]}</button>`).join('')+`</div>
