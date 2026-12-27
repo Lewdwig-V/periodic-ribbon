@@ -44,7 +44,7 @@ a{color:inherit;text-underline-offset:3px}#srcs{margin:0;padding:0;list-style:no
 @media(min-width:1800px){main,footer{padding-inline:calc(12% - 200px)}main{grid-template-columns:minmax(0,1fr) 960px}.side{grid-template:auto 1fr/1fr 1fr;column-gap:40px}#secs{display:contents}#secs>div{border-bottom:1px solid var(--line);align-self:start}#secs>:last-child{grid-area:1/2/span 2}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body><main>
-<header><h1>Lobed ribbon periodic table</h1><p class="soft">Drag to rotate, pinch or scroll to zoom, tap a tile to select it.</p></header>
+<header><h1>Lobed ribbon periodic table</h1><p class="soft">Drag to rotate, or with the right button, Shift or two fingers to move. Pinch or scroll to zoom. Tap a tile to select it.</p></header>
 <section id="main">
 <div id="pick"><label for="lay">Layout</label><select id="lay"></select><button id="prev" aria-label="Previous layout">‹</button><button id="next" aria-label="Next layout">›</button><button id="reset">Reset everything</button></div>
 <div id="stage"><canvas id="c" tabindex="0" aria-label="3D ribbon periodic table. Arrow keys rotate."></canvas></div>
@@ -628,9 +628,11 @@ const SECS=[...document.querySelectorAll('#secs details')];for(const d of SECS)d
 // From straight above a ray slips between the walls, so take the uppermost tile whose edge is under the tap
 const below=p=>{for(const g of G)for(let i=0;i<g.n;i++)if(g.tiles[i])for(let j=0;j<9;j++){const a=at(g,(i+(j+.5)/9)/g.n);if(Math.hypot(a[0]-p[0],a[1]-p[1])<.2)return T[g.tiles[i]-1]}return null};
 const P=new Map;let moved=0;
-cv.onpointerdown=e=>{cancelAnimationFrame(an);cv.setPointerCapture(e.pointerId);if(!P.size)moved=show?99:0;stop();P.set(e.pointerId,[e.offsetX,e.offsetY])};
+// The menu opens where the right button is let go, which may be outside the canvas
+const noMenu=e=>e.preventDefault();cv.oncontextmenu=noMenu;
+cv.onpointerdown=e=>{if(e.button==2)addEventListener('contextmenu',noMenu,{once:true});cancelAnimationFrame(an);cv.setPointerCapture(e.pointerId);if(!P.size)moved=show||e.button?99:0;stop();P.set(e.pointerId,[e.offsetX,e.offsetY])};
 cv.onpointermove=e=>{const o=P.get(e.pointerId);if(!o)return;const n=[e.offsetX,e.offsetY],dx=n[0]-o[0],dy=n[1]-o[1];moved+=Math.abs(dx)+Math.abs(dy);
- if(P.size==1){S.az-=dx*.009;S.el=Math.max(-1.5,Math.min(TAU/4,S.el+dy*.007))}else{const z=[...P].find(x=>x[0]!=e.pointerId)[1],f=Math.hypot(n[0]-z[0],n[1]-z[1])/Math.max(1,Math.hypot(o[0]-z[0],o[1]-z[1]));S.zoom=Math.max(.6,Math.min(8,S.zoom*f));S.px+=dx/2;S.py+=dy/2}
+ if(P.size==1&&(e.shiftKey||e.buttons&2)){S.px+=dx;S.py+=dy}else if(P.size==1){S.az-=dx*.009;S.el=Math.max(-1.5,Math.min(TAU/4,S.el+dy*.007))}else{const z=[...P].find(x=>x[0]!=e.pointerId)[1],f=Math.hypot(n[0]-z[0],n[1]-z[1])/Math.max(1,Math.hypot(o[0]-z[0],o[1]-z[1]));S.zoom=Math.max(.6,Math.min(8,S.zoom*f));S.px+=dx/2;S.py+=dy/2}
  P.set(e.pointerId,n);paint()};
 cv.onpointerup=e=>{if(P.size==1&&moved<8){fit();const c=cam(S.az,S.el),x=(e.offsetX-W/2-S.px)/K,y=-(e.offsetY-Hh/2-S.py)/K,p=[0,1,2].map(i=>[cx0,cy0,-Zt/2][i]+c.r[i]*x+c.u[i]*y),t=S.el>1.5?below(p):cast(p,c.d,true);pickZ(t?t.Z:0)}P.delete(e.pointerId)};
 cv.onpointercancel=e=>P.delete(e.pointerId);
