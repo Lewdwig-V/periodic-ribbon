@@ -7,7 +7,7 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 globalThis.self = globalThis;
 globalThis.document = undefined;
 (0, eval)(html.split('<script>')[1].split('</script>')[0]);
-const {S, T, B, X, geom, best, score, closest, conf, sim, PD, at, frame, track} = globalThis.PT;
+const {S, T, B, X, geom, best, score, closest, conf, sim, PD, at, frame, track, parts, gaps, stacked, anyPair, RANK, shared} = globalThis.PT;
 const reset = o => { Object.assign(S, {H: 2.8, h: .6, lay: 'pair', mode: 'block', view: 'col', sel: 0, w: [1 / 3, 1 / 3, 1 / 3]}, o); geom(); };
 
 test('118 tiles in 19 blocks, Z in ribbon order', () => {
@@ -75,8 +75,36 @@ test('similarity: every weighting is symmetric and bounded', () => {
   }
 });
 
+test('radii are compared at a shared charge', () => {
+  reset({view: 'sim'});
+  assert.deepEqual(shared(PD[51], PD[83]), [4]); // Te and Po share 4+, not Te2- against Po4+
+  assert.ok(gaps(52, 84)[2] < .05);
+  assert.ok(sim(52, 84) > .8);
+});
+
+test('the breakdown adds up to the axes used for scoring', () => {
+  for (const [a, b] of [[9, 17], [52, 84], [2, 4], [60, 59]]) {
+    const p = parts(a, b), g = gaps(a, b);
+    assert.deepEqual(g, [(p[0] + p[1]) / 2, (p[2] + p[3]) / 2, p[4]]);
+  }
+});
+
+test('stacked neighbours beat random pairs, orbital layouts beat Crookes', () => {
+  const n = {};
+  for (const lay of ['pair', 'sch', 'cro']) { reset({lay}); n[lay] = stacked(); assert.ok(n[lay] > anyPair()); }
+  assert.ok(n.pair > n.cro && n.sch > n.cro);
+});
+
+test('property ranks run 0 to 1 and keep order', () => {
+  for (const {v, r} of Object.values(RANK)) {
+    const x = r.filter(q => q !== null); assert.ok(Math.min(...x) >= 0 && Math.max(...x) <= 1);
+    v.forEach((a, i) => v.forEach((b, j) => { if (a !== null && b !== null && a < b) assert.ok(r[i] < r[j]); }));
+  }
+  for (let z = 58; z <= 71; z++) assert.ok(RANK.rad.r[z - 1] < RANK.rad.r[z - 2]); // lanthanide contraction
+});
+
 test('valence', () => {
-  const v = Object.fromEntries([1, 2, 6, 7, 11, 17, 18, 21, 26, 29, 30, 60, 92].map(z => [z, PD[z - 1][6]]));
+  const v = Object.fromEntries([1, 2, 6, 7, 11, 17, 18, 21, 26, 29, 30, 60, 92].map(z => [z, PD[z - 1][7]]));
   assert.deepEqual(v, {1: 1, 2: 0, 6: 4, 7: -3, 11: 1, 17: -1, 18: 0, 21: 3, 26: 8, 29: 1, 30: 2, 60: 3, 92: 6});
 });
 
