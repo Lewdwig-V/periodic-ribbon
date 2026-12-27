@@ -13,13 +13,17 @@ Open `index.html` in a browser. It is one file with no build step or runtime dep
 - **Paired lobes.** s and d curl one way, p and f the other, so at most two loops nest. The cost is that the two sides read in opposite directions.
 - **Pitch.** By default each block drops H/4. Ribbon height must stay under H/4, or turns collide where a four-block period crosses the spine.
 
-Two other layouts are included for comparison. Tiles readable at the best angle, out of 118, with H = 2.8 and height = 0.6 tile widths:
+Four other layouts are included for comparison. Tiles readable out of 118, with H = 2.8 and height = 0.6 tile widths:
 
-| Layout | Readable |
-|---|---|
-| Paired lobes | 83 |
-| All loops on one side | 61 |
-| Concentric | 65 |
+| Layout | Best angle | Average over a turn, camera 26° up |
+|---|---|---|
+| Paired lobes | 83 | 59 |
+| All loops on one side | 61 | 48 |
+| Concentric | 65 | 38 |
+| Schaltenbrand 1920 | 59 | 46 |
+| Crookes 1898 | 104 | 55 |
+
+![The Crookes layout at its best angle](docs/crookes.png)
 
 "Readable" means the tile's central area is unblocked and it faces within about 70° of the camera, from inside or outside the loop.
 
@@ -44,7 +48,7 @@ With a tile selected, "Best angle" guarantees that tile is readable where any an
 ## Development
 
 ```sh
-node --test                          # geometry, visibility and similarity
+node --test                          # geometry, layouts, visibility and similarity
 python tools/build_table.py --check  # embedded data matches data/
 ```
 
@@ -54,4 +58,7 @@ To refresh the data, run `tools/fetch_data.py`, then `tools/build_table.py`.
 
 Element data comes from the [mendeleev](https://github.com/lmmentel/mendeleev) Python package (MIT), version 1.4.0, with overrides for Lu, Ra and No noted in `tools/build_table.py`.
 
-Helical tables are old. Close relatives include William Crookes' [double-spiral model](https://collection.sciencemuseumgroup.org.uk/objects/co13105/crookes-spiral-periodic-system-model) (1888) and Georg Schaltenbrand's [helical table](https://www.meta-synthesis.com/webbook/35_pt/pt_database.php?PT_id=78) (1920), which varied the coil size to fit periods of different lengths.
+Helical tables are old. Both historical layouts here are idealised reconstructions extended to 118 elements, not facsimiles.
+
+- **Schaltenbrand 1920** follows [his figure](https://www.meta-synthesis.com/webbook/35_pt/pt_database.php?PT_id=78): four nested eccentric coils holding 2, 6, 10 and 14 elements, cut by family instead of by orbital. Helium sits over neon. The exact tangencies are ours; his drawing is looser.
+- **Crookes 1898** follows [his paper](https://www.scientificamerican.com/article/on-the-position-of-helium-argon-and/) and the [1888 model](https://collection.sciencemuseumgroup.org.uk/objects/co13105/crookes-spiral-periodic-system-model): a figure-eight with seven elements per lobe, and noble gases at the crossing. He left one division at the crossing and spaced heights by atomic weight. Here the crossing is three tiles wide, so the transition triads fit, and height falls equally per step. The placement of hydrogen, the lanthanides, the actinides and the blanks is our extension.

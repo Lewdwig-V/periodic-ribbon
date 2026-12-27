@@ -7,7 +7,7 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 globalThis.self = globalThis;
 globalThis.document = undefined;
 (0, eval)(html.split('<script>')[1].split('</script>')[0]);
-const {S, T, B, X, geom, best, score, closest, conf, sim, PD} = globalThis.PT;
+const {S, T, B, X, geom, best, score, closest, conf, sim, PD, at, frame, track} = globalThis.PT;
 const reset = o => { Object.assign(S, {H: 2.8, h: .6, lay: 'pair', mode: 'block', view: 'col', sel: 0, w: [1 / 3, 1 / 3, 1 / 3]}, o); geom(); };
 
 test('118 tiles in 19 blocks, Z in ribbon order', () => {
@@ -21,15 +21,34 @@ test('idealised and exceptional configurations', () => {
   assert.equal(Object.keys(X).length, 20);
 });
 
-test('ribbon is continuous in z and drops monotonically', () => {
-  for (const mode of ['block', 'period']) {
-    reset({mode});
-    for (let i = 1; i < B.length; i++) assert.ok(Math.abs(B[i].z - (B[i - 1].z - B[i - 1].drop)) < 1e-9);
-    assert.ok(B.every(b => b.drop > 0));
+const LAYOUTS = ['pair', 'nest', 'conc', 'sch', 'cro'];
+
+test('every layout is one ribbon: Z in order, no breaks or kinks, always dropping', () => {
+  for (const lay of LAYOUTS) for (const mode of ['block', 'period']) {
+    reset({lay, mode});
+    const g = track();
+    assert.deepEqual(g.flatMap(x => x.tiles).filter(Boolean), T.map(t => t.Z), lay);
+    assert.ok(g.every(x => x.drop > 0));
+    for (let i = 1; i < g.length; i++) {
+      const a = at(g[i - 1], 1), b = at(g[i], 0), u = frame(g[i - 1], 1)[1], v = frame(g[i], 0)[1];
+      assert.ok(Math.abs(a[2] - b[2]) < 1e-9, lay);
+      if (lay !== 'conc') assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < .001, lay);
+      assert.ok(u[0] * v[0] + u[1] * v[1] > .999999, lay);
+    }
   }
 });
 
-test('paired lobes beat the other layouts at their best angle', () => {
+test('historical layouts keep their own families', () => {
+  const col = z => T.filter(t => t.col === T[z - 1].col).map(t => t.Z);
+  reset({lay: 'sch'});
+  assert.deepEqual(col(2), [2, 10, 18, 36, 54, 86, 118]); // helium over neon
+  assert.deepEqual(col(13), [5, 13, 21, 39, 57, 89]);     // Al over Sc
+  reset({lay: 'cro'});
+  assert.deepEqual(col(22), [6, 22, 40, 58, 72, 90, 104]); // C, Ti, Zr, Ce...
+  assert.ok([2, 10, 18, 36, 54, 86, 118].every(z => T[z - 1].col === 'axis'));
+});
+
+test('paired lobes beat the other orbital-block layouts at their best angle', () => {
   const n = {};
   for (const lay of ['pair', 'nest', 'conc']) { reset({lay}); const [, a, e] = best(); n[lay] = score(a, e); }
   assert.ok(n.pair > n.nest && n.pair > n.conc, JSON.stringify(n));

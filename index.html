@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lobed ribbon periodic table</title>
-<meta name="claude:search" content="Interactive 3D periodic table drawn as one unbroken helical ribbon, with s, p, d and f blocks as loops sharing a vertical spine. Drag to rotate, change period pitch and ribbon height, compare three loop layouts, shade tiles by chemical similarity, and see how many are readable from each angle. A spiral or helix periodic table explorer.">
+<meta name="claude:search" content="Interactive 3D periodic table drawn as one unbroken helical ribbon, with s, p, d and f blocks as loops sharing a vertical spine. Drag to rotate, change period pitch and ribbon height, compare five loop layouts including Schaltenbrand 1920 and Crookes 1898, shade tiles by chemical similarity, and see how many are readable from each angle. A spiral or helix periodic table explorer.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;750&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#15131c);--ink:light-dark(#17141f,#f3f0f8);--soft:light-dark(#5b5668,#b3adc2);--line:light-dark(#d9d5e0,#3a3647);--s:#d93a26;--p:#1d5fd1;--d:#f5b81c;--f:#a82a78}
@@ -14,7 +14,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var
 :focus-visible{outline:3px solid var(--p);outline-offset:2px}
 main{max-width:1240px;margin:auto;padding:18px 16px 40px;display:grid;gap:16px}
 #stage{position:relative;height:min(64svh,620px)}#c{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
-.side{display:grid;gap:18px;align-content:start}.row{display:flex;flex-wrap:wrap;gap:8px}
+.side{display:grid;gap:18px;align-content:start}[hidden]{display:none!important}.row{display:flex;flex-wrap:wrap;gap:8px}
 #count{font-size:38px;font-weight:750;line-height:1;font-variant-numeric:tabular-nums}
 label{display:grid;grid-template-columns:1fr auto;font-weight:600}label input{grid-column:1/-1;width:100%;height:44px;margin:0;accent-color:var(--p)}
 output{font-variant-numeric:tabular-nums}small,.soft{color:var(--soft);font-size:14px}
@@ -68,34 +68,59 @@ function gaps(x,y){const a=PD[x-1],b=PD[y-1],sq=v=>v*v;if(!a||!b)return null;con
 // 0 to 1, or null when there is too little data. Noble gases form no simple ions, so their size counts as far from everyone else's.
 // Any other missing radius counts as a typical gap of 1. Ra radius is 8-coordinate
 function sim(x,y){const a=PD[x-1],b=PD[y-1];if(!a||!b)return null;if(x==y)return 1;if(S.view=='pet')return Math.exp(-(((a[5]-b[5])/7)**2));const g=gaps(x,y);return g&&Math.exp(-1.2*Math.sqrt(g.reduce((s,v,i)=>s+v*S.w[i],0)))}
-const fam=t=>{const s=T[S.sel-1];return !S.sel||t.b.l==s.b.l&&t.q==s.q};
+const fam=t=>{const s=T[S.sel-1];return !S.sel||t.col==s.col};
 const emph=t=>{if(!S.sel)return 1;if(S.view=='col')return fam(t)?1:.38;const v=sim(S.sel,t.Z);return v==null?-1:v};
 const conf=t=>{const noble=[0,2,10,18,36,54,86][t.b.per-1],v=B.filter(b=>b.per==t.b.per&&b.j<=t.b.j).map(b=>[b.shell+L[b.l],b==t.b?t.q+1:b.n]);
  return (noble?'['+E[noble-1][0]+'] ':'')+v.sort((a,b)=>a[0][0]-b[0][0]||L.indexOf(a[0][1])-L.indexOf(b[0][1])).map(a=>a[0]+a[1]).join(' ')};
 const sup=s=>s.replace(/([spdf])(\d+)/g,'$1<sup>$2</sup>');
 const D={H:2.8,h:.6,lay:'pair',mode:'block',az:4.45,el:.3,zoom:1,px:0,py:0,sel:0,view:'col',w:[1/3,1/3,1/3]};
 const S={...D};
-const LAY={pair:['Paired lobes','s and d on one side of the spine, p and f on the other. Every block hands over on the same tangent.'],nest:['All one side','Same shared tangent, but all four loops nest. The s loop sits behind up to three walls.'],conc:['Concentric','Loops share a centre and never touch, so the dotted links, which carry no elements, have to bridge them.']};
+const LAY={pair:['Paired lobes','s and d on one side of the spine, p and f on the other. Every block hands over on the same tangent.'],nest:['All one side','Same shared tangent, but all four loops nest. The s loop sits behind up to three walls.'],conc:['Concentric','Loops share a centre and never touch, so the dotted links, which carry no elements, have to bridge them.'],
+ sch:['Schaltenbrand 1920','Four nested coils of 2, 6, 10 and 14, but cut by family rather than by orbital. H and He share the smallest coil with the halogens and noble gases, so helium sits over neon. Idealised from his figure and extended to 118.'],
+ cro:['Crookes 1898','A figure-eight with seven elements to a lobe. Noble gases and the iron, ruthenium and osmium triads sit at the crossing. He spaced heights by atomic weight; this uses equal steps. The lanthanides, actinides and blanks are our extension.']};
 const VIEW={col:['Column',''],sim:['Similarity','Shaded by closeness to the selected element, weighted by the triangle below. Hatched means too little data to compare.'],pet:['Pettifor','Shaded by distance along Pettifor\'s 1984 chemical scale, which ranks elements 1 to 103 by how they behave in binary compounds. Hatched means unranked.']};
 const MODE={block:['Equal drop per block','Each block drops H/4, so slopes stay shallow. Short periods take less than H.'],period:['Equal drop per period','Every period drops exactly H. Period 1 has to fall that far in two tiles, hence the steep start.']};
-let Zt,cx0,bw;
-function geom(){let z=0;for(const b of B){b.R=(2*b.l+1)/Math.PI;b.side=S.lay=='pair'&&b.l%2?-1:1;b.cx=S.lay=='conc'?0:b.side*b.R;b.drop=S.mode=='block'?S.H/4:S.H/b.k;b.z=z;z-=b.drop}
- Zt=-z;const lo=Math.min(...B.map(b=>b.cx-b.R)),hi=Math.max(...B.map(b=>b.cx+b.R));cx0=(lo+hi)/2;bw=(hi-lo)/2}
-const at=(b,th)=>[b.cx-b.side*b.R*Math.cos(th),b.R*Math.sin(th),b.z-b.drop*th/TAU];
+let Zt,cx0,cy0,bw,G=[];
+// The ribbon is a list of segments: arcs [cx,cy,R,start,sweep] or lines [x0,y0,x1,y1], each holding equal slots of elements (0 = blank)
+const loop=(n,cx,a0,sw=-TAU)=>[cx,0,n/TAU,a0,sw];
+function track(){const g=[],put=(shape,tiles,drop,id,first=0)=>g.push({shape,line:shape.length==4,tiles,n:tiles.length,drop,id,first});
+ const run=(z,n)=>Array.from({length:n},(_,i)=>z+i);
+ if(S.lay=='sch'){ // a: H He, groups 17-18. b: groups 1-3 and 14-16. c: ten from group 4 to 13. d: fourteen from Ce or Th. b, c, d touch at the origin, a and b on the far side
+  const b=6/TAU,a=loop(2,2*b-2/TAU,0),out=loop(6,b,0,-Math.PI),back=loop(6,b,Math.PI,-Math.PI),c=loop(10,10/TAU,Math.PI),d=loop(14,14/TAU,Math.PI);let z=1;
+  [[],[],[],[c],[c],[d,c],[d,c]].forEach((mid,p)=>{const q=S.mode=='block'?S.H/4:S.H/(1+(p>0)+mid.length),add=(sh,n,k,id)=>{put(sh,run(z,n),q*k,id);z+=n};
+   if(p)add(out,3,.5,'b1');for(const m of mid)add(m,m==c?10:14,1,m==c?'c':'d');if(p)add(back,3,.5,'b2');add(a,2,1,'a')});return g}
+ if(S.lay=='cro'){ // lobes of 7, joined by straight crossings of 3; al solves 1.5 tan(al) (pi + 2 al) = 7
+  const al=.7812,r=1.5*Math.tan(al),c=1.5/Math.cos(al),sw=Math.PI+2*al,u=1.5*Math.cos(al),v=1.5*Math.sin(al),q=S.H/40;
+  const right=[c,0,r,Math.PI/2+al,-sw],left=[-c,0,r,Math.PI/2-al,sw],LR=[-u,-v,u,v],RL=[u,-v,-u,v];
+  const lobe=(rt,t)=>put(rt?right:left,t,7*q,rt?'R':'L'),cross=(rt,t)=>put(rt?LR:RL,t,3*q,'x');
+  put([-c,0,r,Math.PI/2-al+sw*6/7,sw/7],[1],q,'L',6);cross(1,[0,2,0]);
+  lobe(1,run(3,7));cross(0,[0,10,0]);lobe(0,run(11,7));cross(1,[0,18,0]);
+  for(const z of[19,37]){lobe(1,run(z,7));cross(0,run(z+7,3));lobe(0,run(z+10,7));cross(1,[0,z+17,0])}
+  for(const z of[55,87]){lobe(1,run(z,7));cross(0,run(z+7,3));lobe(0,run(z+10,7));cross(1,[0,0,0]);lobe(1,[0,0,0,...run(z+17,4)]);cross(0,run(z+21,3));lobe(0,run(z+24,7));if(z==55)cross(1,[0,86,0]);else cross(1,[0,118])}
+  const e=g[g.length-1];e.shape=[-u,-v,-u+2*u*2/3,-v+2*v*2/3];e.drop=2*q;return g}
+ for(const b of B){const L_=S.lay=='pair'&&b.l%2,rr=b.n/TAU;put(loop(b.n,S.lay=='conc'?0:L_?-rr:rr,L_?0:Math.PI,L_?TAU:-TAU),run(b.z0+1,b.n),S.mode=='block'?S.H/4:S.H/b.k,'spdf'[b.l])}
+ return g}
+const at=(g,u)=>{const p=g.shape,z=g.z-g.drop*u;if(g.line)return[p[0]+(p[2]-p[0])*u,p[1]+(p[3]-p[1])*u,z];const f=p[3]+p[4]*u;return[p[0]+p[2]*Math.cos(f),p[1]+p[2]*Math.sin(f),z]};
+// Outward normal and direction of travel
+const frame=(g,u)=>{const p=g.shape;if(g.line){const x=p[2]-p[0],y=p[3]-p[1],l=Math.hypot(x,y);return[[y/l,-x/l],[x/l,y/l]]}const f=p[3]+p[4]*u,c=Math.cos(f),s=Math.sin(f),k=Math.sign(p[4]);return[[c,s],[-s*k,c*k]]};
+function geom(){G=track();let z=0;const x=[],y=[];
+ for(const g of G){g.z=z;z-=g.drop;for(let i=0;i<=24;i++){const p=at(g,i/24);x.push(p[0]);y.push(p[1])}
+  g.tiles.forEach((e,i)=>{if(e){const t=T[e-1];t.g=g;t.i=i;t.col=g.id=='x'&&(g.n==3||e==118)&&i==1?'axis':g.id+(g.line?g.shape[0]>0:'')+(i+g.first)}})}
+ Zt=-z;const m=(v,f)=>f(...v),a=m(x,Math.min),b=m(x,Math.max),c=m(y,Math.min),d=m(y,Math.max);cx0=(a+b)/2;cy0=(c+d)/2;bw=Math.max(b-a,d-c)/2}
 const cam=(az,el)=>{const c=Math.cos(az),s=Math.sin(az),C=Math.cos(el),K=Math.sin(el);return{d:[C*c,C*s,K],r:[-s,c,0],u:[-K*c,-K*s,C]}};
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 // Ray against every ribbon wall. Blocking test, or the nearest hit when picking
-function cast(p,d,pick){let bt=pick?-1e9:.02,hit=null;const a=d[0]*d[0]+d[1]*d[1];
- for(const b of B){const x=p[0]-b.cx,bb=x*d[0]+p[1]*d[1],q=bb*bb-a*(x*x+p[1]*p[1]-b.R*b.R);if(q<0)continue;const r=Math.sqrt(q);
-  for(const t of[(-bb-r)/a,(-bb+r)/a]){if(t<=bt)continue;const z=p[2]+t*d[2];if(z>b.z+S.h/2||z<b.z-b.drop-S.h/2)continue;
-   let th=Math.atan2(p[1]+t*d[1],-b.side*(x+t*d[0]));if(th<0)th+=TAU;
-   if(Math.abs(z-(b.z-b.drop*th/TAU))<S.h/2){if(!pick)return true;bt=t;hit=T[b.z0+Math.min(b.n-1,Math.floor(th/TAU*b.n))]}}}
+function cast(p,d,pick){let bt=pick?-1e9:.02,hit=null;const a=d[0]*d[0]+d[1]*d[1],h=S.h/2;
+ const test=(g,t,u)=>{if(t<=bt||u<0||u>1||Math.abs(p[2]+t*d[2]-g.z+g.drop*u)>=h)return false;const e=g.tiles[Math.min(g.n-1,Math.floor(u*g.n))];if(!e)return false;if(pick){bt=t;hit=T[e-1]}return true};
+ for(const g of G){const s=g.shape;if(g.line){const ex=s[2]-s[0],ey=s[3]-s[1],D=d[0]*ey-d[1]*ex;if(Math.abs(D)<1e-9)continue;const wx=s[0]-p[0],wy=s[1]-p[1];if(test(g,(wx*ey-wy*ex)/D,(wx*d[1]-wy*d[0])/D)&&!pick)return true;continue}
+  const x=p[0]-s[0],y=p[1]-s[1],b=x*d[0]+y*d[1],q=b*b-a*(x*x+y*y-s[2]*s[2]);if(q<0)continue;const r=Math.sqrt(q);
+  for(const t of[(-b-r)/a,(-b+r)/a]){if(t<=bt)continue;const z=p[2]+t*d[2];if(z>g.z+h||z<g.z-g.drop-h)continue;
+   let f=(Math.atan2(y+t*d[1],x+t*d[0])-s[3])*Math.sign(s[4]);f=(f%TAU+TAU)%TAU;if(test(g,t,f/Math.abs(s[4]))&&!pick)return true}}
  return hit}
 const SP=[[0,0],[-.22,-.25],[.22,-.25],[-.22,.25],[.22,.25]];
 // How squarely a tile faces the camera (0.35 to 1), or 0 if edge-on or blocked
-function readable(t,d){const b=t.b,m=(t.q+.5)/b.n*TAU,nx=-b.side*Math.cos(m),ny=Math.sin(m);
- const face=Math.abs(nx*d[0]+ny*d[1]);if(face<.35)return 0;
- for(const[u,v]of SP){const p=at(b,m+u*TAU/b.n);p[2]+=v*S.h;if(cast(p,d))return 0}return face}
+function readable(t,d){const g=t.g,m=(t.i+.5)/g.n,[nx,ny]=frame(g,m)[0];const face=Math.abs(nx*d[0]+ny*d[1]);if(face<.35)return 0;
+ for(const[u,v]of SP){const p=at(g,m+u/g.n);p[2]+=v*S.h;if(cast(p,d))return 0}return face}
 const score=(az,el)=>{const d=cam(az,el).d;let n=0;for(const t of T){t.vis=readable(t,d);n+=t.vis?1:0}return n};
 const closest=()=>!S.sel?[]:S.view=='col'?T.filter(t=>t.Z!=S.sel&&fam(t)).map(t=>t.Z):T.filter(t=>t.Z!=S.sel).map(t=>[t.Z,sim(S.sel,t.Z)]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0]);
 // Best view. With a selection: that tile must be readable, square-on if possible, then show as many of its closest (or its column) as possible, then the rest by similarity
@@ -105,7 +130,7 @@ function best(){const sel=S.sel?T[S.sel-1]:null,G=Math.PI/180,top=new Set(closes
   for(let e=sel?-75:0;e<=75;e+=7.5)for(let a=0;a<360;a+=12)go(a*G,e*G);
   if(m[0]>=0){const[,a,e]=m;for(let x=-8;x<=8;x+=4)for(let y=-5;y<=5;y+=2.5)go(a+x*G,Math.max(-85*G,Math.min(85*G,e+y*G)));return m}}
  return null}
-self.PT={PD,gaps,closest,sim,S,geom,best,score,T,B,conf,X};
+self.PT={at,frame,track:()=>G,PD,gaps,closest,sim,S,geom,best,score,T,B,conf,X};
 geom();
 if(self.document&&$('c').getContext){
 const cv=$('c'),gl=cv.getContext('webgl',{antialias:true});
@@ -123,7 +148,7 @@ if(gl){const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compi
  c=l<.5?C[0]:l<1.5?C[1]:l<2.5?C[2]:C[3];
  vec3 ink=(l>1.5&&l<2.5)?vec3(.09,.08,.12):vec3(1.);
  c*=mix(.66,.84+.16*abs(g.x),out_);if(out_<.5&&l>1.5&&l<2.5)ink=vec3(0.);
- float x=(a.x-.5)*sign(g.y),y=(a.y-.5)*h,q=min(h,l<.5?.62:.95);vec2 e=vec2(x,y)/q+.5;
+ float x=(a.x-.5)*sign(g.y),y=(a.y-.5)*h,q=min(h,a.w-l>.1?.62:.95);vec2 e=vec2(x,y)/q+.5;
  vec2 cell=vec2(mod(id,11.),floor(id/11.));
  float m=texture2D(t,(cell+vec2(clamp(e.x,0.,1.),1.-clamp(e.y,0.,1.)))/11.).a;
  c=mix(c,ink,m);
@@ -140,18 +165,18 @@ function atlas(){if(!gl)return;const c=document.createElement('canvas'),W=2048,q
 function mesh(){if(!gl)return;const v=[];
  const quad=(a,b,n1,n2,t1,t2,u1,u2,id,l,sl)=>{const h=S.h/2,p=(q,s,n,t,u)=>v.push(q[0],q[1],q[2]+s*h,...n,...t,u,s>0?1:0,id,l,sl);
   p(a,-1,n1,t1,u1);p(b,-1,n2,t2,u2);p(b,1,n2,t2,u2);p(a,-1,n1,t1,u1);p(b,1,n2,t2,u2);p(a,1,n1,t1,u1)};
- for(const t of T){const e=t.Z==S.sel?2:emph(t),b=t.b,m=b.l?6:16,f=th=>[-b.side*Math.cos(th),Math.sin(th)],g=th=>[b.side*Math.sin(th),Math.cos(th)];
-  for(let i=0;i<m;i++){const a=(t.q+i/m)/b.n*TAU,c=(t.q+(i+1)/m)/b.n*TAU;quad(at(b,a),at(b,c),f(a),f(c),g(a),g(c),i/m,(i+1)/m,t.Z-1,b.l,e)}}
- if(S.lay=='conc')for(let i=1;i<B.length;i++){const a=at(B[i-1],TAU),b=at(B[i],0);quad(a,b,[0,1],[0,1],[1,0],[1,0],0,Math.abs(a[0]-b[0]),-1,0,1)}
+ G.forEach((g,k)=>g.tiles.forEach((Z,i)=>{const t=Z&&T[Z-1],w=Z?Z==S.sel?2:emph(t):1,ang=g.line?0:Math.abs(g.shape[4])/g.n,m=Math.max(1,Math.ceil(ang/.18)),c=Z?t.b.l+(ang>1.6?.25:0):0;
+  for(let j=0;j<m;j++){const a=(i+j/m)/g.n,b=(i+(j+1)/m)/g.n,[n1,t1]=frame(g,a),[n2,t2]=frame(g,b);quad(at(g,a),at(g,b),n1,n2,t1,t2,j/m,(j+1)/m,Z-1,c,w)}}));
+ G.forEach((g,k)=>{if(!k)return;const a=at(G[k-1],1),b=at(g,0),l=Math.hypot(a[0]-b[0],a[1]-b[1]);if(l>1e-3)quad(a,b,[0,1],[0,1],[1,0],[1,0],0,l,-1,0,1)});
  nv=v.length/FL;gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.DYNAMIC_DRAW)}
 let W=1,Hh=1,K=1;
-function fit(){W=cv.clientWidth;Hh=cv.clientHeight;const hh=(Zt/2+S.h)*Math.cos(S.el)+2.3*Math.abs(Math.sin(S.el))+.1;K=Math.min(Hh/2/hh,W/2/(bw+.5))*S.zoom}
+function fit(){W=cv.clientWidth;Hh=cv.clientHeight;const hh=(Zt/2+S.h)*Math.cos(S.el)+Math.min(bw,2.3)*Math.abs(Math.sin(S.el))+.1;K=Math.min(Hh/2/hh,W/2/(bw+.5))*S.zoom}
 const hexbg=()=>{const c=getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g).map(Number);return c.slice(0,3).map(x=>x/255)};
 let q=0;const paint=()=>{q||=requestAnimationFrame(()=>{q=0;draw()})};
 function draw(){fit();const c=cam(S.az,S.el);
  if(gl){const r=Math.min(devicePixelRatio||1,2.5),w=Math.round(W*r),h=Math.round(Hh*r);if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h}
  gl.viewport(0,0,w,h);const bg=hexbg();gl.clearColor(...bg,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- gl.uniform3fv(U.r,c.r);gl.uniform3fv(U.u,c.u);gl.uniform3fv(U.d,c.d);gl.uniform3f(U.o,cx0,0,-Zt/2);gl.uniform2f(U.k,2*K/W,2*K/Hh);gl.uniform2f(U.pan,2*S.px/W,-2*S.py/Hh);
+ gl.uniform3fv(U.r,c.r);gl.uniform3fv(U.u,c.u);gl.uniform3fv(U.d,c.d);gl.uniform3f(U.o,cx0,cy0,-Zt/2);gl.uniform2f(U.k,2*K/W,2*K/Hh);gl.uniform2f(U.pan,2*S.px/W,-2*S.py/Hh);
  gl.uniform1f(U.h,S.h);gl.uniform3fv(U.bg,bg);gl.uniform3fv(gl.getUniformLocation(prog,'C'),[...col.s,...col.p,...col.d,...col.f]);
  gl.drawArrays(gl.TRIANGLES,0,nv)}
  $('count').textContent=score(S.az,S.el);
@@ -170,7 +195,7 @@ function near(){rel=closest();const on=S.view!='col';$('weights').hidden=S.view!
  if(!S.sel){$('near').textContent='Tap an element to compare from.';return}
  const r=rel.map(z=>[z,sim(S.sel,z)]);
  $('near').innerHTML=r.length?`<p style="font-weight:600;margin-bottom:6px">Closest to ${E[S.sel-1][0]}</p><div class="row">`+r.map(([z,v])=>`<button data-z="${z}" style="padding:6px 10px">${E[z-1][0]} <small>${Math.round(v*100)}</small></button>`).join('')+'</div>':`Not enough data to compare ${E[S.sel-1][0]}.`}
-function ui(){tri();$('H').value=S.H;$('h').value=S.h;$('Ho').textContent=S.H.toFixed(1)+' tiles';$('ho').textContent=S.h.toFixed(2)+' tiles';
+function ui(){tri();$('H').value=S.H;$('h').value=S.h;$('mode').hidden=$('modenote').hidden=S.lay=='cro';$('Ho').textContent=S.H.toFixed(1)+' tiles';$('ho').textContent=S.h.toFixed(2)+' tiles';
  const bad=S.h>S.H/4+1e-6;$('clash').textContent=bad?`Turns overlap: height exceeds H/4 (${(S.H/4).toFixed(2)})`:`Clear: height is ${Math.round(S.h/S.H*400)}% of the H/4 limit`;$('clash').style.color=bad?'light-dark(#b3200f,#ff8a78)':'';
  for(const[id,M,k]of[['lay',LAY,'lay'],['mode',MODE,'mode'],['view',VIEW,'view']]){$(id).innerHTML=Object.keys(M).map(x=>`<button data-k="${k}" data-v="${x}" aria-pressed="${S[k]==x}">${M[x][0]}</button>`).join('');$(id+'note').textContent=M[S[k]][1]}}
 const all=()=>{geom();ui();info();mesh();paint()};
@@ -210,7 +235,7 @@ cv.onpointerdown=e=>{cancelAnimationFrame(an);cv.setPointerCapture(e.pointerId);
 cv.onpointermove=e=>{const o=P.get(e.pointerId);if(!o)return;const n=[e.offsetX,e.offsetY],dx=n[0]-o[0],dy=n[1]-o[1];moved+=Math.abs(dx)+Math.abs(dy);
  if(P.size==1){S.az-=dx*.009;S.el=Math.max(-1.5,Math.min(1.5,S.el+dy*.007))}else{const z=[...P].find(x=>x[0]!=e.pointerId)[1],f=Math.hypot(n[0]-z[0],n[1]-z[1])/Math.max(1,Math.hypot(o[0]-z[0],o[1]-z[1]));S.zoom=Math.max(.6,Math.min(8,S.zoom*f));S.px+=dx/2;S.py+=dy/2}
  P.set(e.pointerId,n);paint()};
-cv.onpointerup=e=>{if(P.size==1&&moved<8){fit();const c=cam(S.az,S.el),x=(e.offsetX-W/2-S.px)/K,y=-(e.offsetY-Hh/2-S.py)/K,p=[0,1,2].map(i=>[cx0,0,-Zt/2][i]+c.r[i]*x+c.u[i]*y),t=cast(p,c.d,true);pickZ(t?t.Z:0)}P.delete(e.pointerId)};
+cv.onpointerup=e=>{if(P.size==1&&moved<8){fit();const c=cam(S.az,S.el),x=(e.offsetX-W/2-S.px)/K,y=-(e.offsetY-Hh/2-S.py)/K,p=[0,1,2].map(i=>[cx0,cy0,-Zt/2][i]+c.r[i]*x+c.u[i]*y),t=cast(p,c.d,true);pickZ(t?t.Z:0)}P.delete(e.pointerId)};
 cv.onpointercancel=e=>P.delete(e.pointerId);
 cv.addEventListener('wheel',e=>{e.preventDefault();S.zoom=Math.max(.6,Math.min(8,S.zoom*Math.exp(-e.deltaY*.0015)));paint()},{passive:false});
 cv.onkeydown=e=>{const k={ArrowLeft:[.1,0],ArrowRight:[-.1,0],ArrowUp:[0,.08],ArrowDown:[0,-.08]}[e.key];if(k){e.preventDefault();S.az+=k[0];S.el=Math.max(-1.5,Math.min(1.5,S.el+k[1]));paint()}};
