@@ -7,8 +7,8 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 globalThis.self = globalThis;
 globalThis.document = undefined;
 (0, eval)(html.split('<script>')[1].split('</script>')[0]);
-const {S, T, B, X, geom, best, score, closest, conf, sim} = globalThis.PT;
-const reset = o => { Object.assign(S, {H: 2.8, h: .6, lay: 'pair', mode: 'block', view: 'col', sel: 0, wEN: 1, wR: 1, wOx: 1, wIE: 1}, o); geom(); };
+const {S, T, B, X, geom, best, score, closest, conf, sim, PD} = globalThis.PT;
+const reset = o => { Object.assign(S, {H: 2.8, h: .6, lay: 'pair', mode: 'block', view: 'col', sel: 0, wEN: 1, wR: 1, wOx: 1, wIE: 1, wV: 1}, o); geom(); };
 
 test('118 tiles in 19 blocks, Z in ribbon order', () => {
   assert.equal(T.length, 118); assert.equal(B.length, 19);
@@ -40,8 +40,15 @@ test('similarity: known pairs', () => {
   assert.ok(sim(40, 72) > .95, 'Zr/Hf');
   assert.ok(sim(60, 59) > .95, 'Nd/Pr');
   assert.ok(sim(2, 4) < .05, 'He/Be');
+  assert.ok(sim(9, 17) > sim(9, 18), 'F is closer to Cl than to Ar');
+  assert.ok(sim(8, 16) > sim(8, 10), 'O is closer to S than to Ne');
   assert.equal(sim(3, 104), null);
   assert.equal(sim(12, 30), sim(30, 12));
+});
+
+test('valence', () => {
+  const v = Object.fromEntries([1, 2, 6, 7, 11, 17, 18, 21, 26, 29, 30, 60, 92].map(z => [z, PD[z - 1][6]]));
+  assert.deepEqual(v, {1: 1, 2: 0, 6: 4, 7: -3, 11: 1, 17: -1, 18: 0, 21: 3, 26: 8, 29: 1, 30: 2, 60: 3, 92: 6});
 });
 
 test('best angle always shows the selected tile, and its whole column', () => {

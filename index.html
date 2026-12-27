@@ -48,22 +48,28 @@ const B=[],T=[];
 [[0],[0,1],[0,1],[0,2,1],[0,2,1],[0,3,2,1],[0,3,2,1]].forEach((bs,i)=>bs.forEach((l,j)=>{const n=4*l+2,b={l,n,per:i+1,j,k:bs.length,shell:l<2?i+1:l==2?i:i-1,z0:T.length};B.push(b);
  for(let q=0;q<n;q++)T.push({Z:T.length+1,b,q})}));
 const PD=[[2.2,null,null,13.6,[-1,1],103],[null,null,null,24.59,[0],1],[0.98,0.76,1,5.39,[1],12],[1.57,0.45,2,9.32,[2],77],[2.04,0.27,3,8.3,[3],86],[2.55,0.16,4,11.26,[-4,4],95],[3.04,1.46,-3,14.53,[-3,3,5],100],[3.44,1.4,-2,13.62,[-2],101],[3.98,1.33,-1,17.42,[-1],102],[null,null,null,21.56,[0],2],[0.93,1.02,1,5.14,[1],11],[1.31,0.72,2,7.65,[2],73],[1.61,0.535,3,5.99,[3],80],[1.9,0.4,4,8.15,[-4,4],85],[2.19,0.38,5,10.49,[-3,3,5],90],[2.58,1.84,-2,10.36,[-2,2,4,6],94],[3.16,1.81,-1,12.97,[-1,1,3,5,7],99],[null,null,null,15.76,[0],3],[0.82,1.38,1,4.34,[1],10],[1.0,1.0,2,6.11,[2],16],[1.36,0.745,3,6.56,[3],20],[1.54,0.605,4,6.83,[4],51],[1.63,0.54,5,6.75,[5],54],[1.66,0.615,3,6.77,[3,6],57],[1.55,0.83,2,7.43,[2,4,7],60],[1.83,0.645,3,7.9,[2,3],61],[1.88,0.745,2,7.88,[2,3],64],[1.91,0.69,2,7.64,[2],67],[1.9,0.73,2,7.73,[2],72],[1.65,0.74,2,9.39,[2],76],[1.81,0.62,3,6.0,[3],81],[2.01,0.53,4,7.9,[-4,2,4],84],[2.18,0.58,3,9.79,[-3,3,5],89],[2.55,1.98,-2,9.75,[-2,2,4,6],93],[2.96,1.96,-1,11.81,[-1,1,3,5],98],[null,null,null,14.0,[0,2],4],[0.82,1.52,1,4.18,[1],9],[0.95,1.18,2,5.69,[2],15],[1.22,0.9,3,6.22,[3],19],[1.33,0.72,4,6.63,[4],49],[1.6,0.64,5,6.76,[5],52],[2.16,0.59,6,7.09,[4,6],55],[2.1,0.645,4,7.12,[4,7],58],[2.2,0.62,4,7.36,[3,4],63],[2.28,0.665,3,7.46,[3],66],[2.2,0.86,2,8.34,[2,4],69],[1.93,1.15,1,7.58,[1],71],[1.69,0.95,2,8.99,[2],75],[1.78,0.8,3,5.79,[3],79],[1.96,0.69,4,7.34,[-4,2,4],83],[2.05,0.76,3,8.61,[-3,3,5],88],[2.1,2.21,-2,9.01,[-2,2,4,6],92],[2.66,2.2,-1,10.45,[-1,1,3,5,7],97],[2.6,null,null,12.13,[0,2,4,6],5],[0.79,1.67,1,3.89,[1],8],[0.89,1.35,2,5.21,[2],14],[1.1,1.032,3,5.58,[3],33],[1.12,1.01,3,5.54,[3,4],32],[1.13,0.99,3,5.47,[3],31],[1.14,0.983,3,5.53,[3],30],[null,0.97,3,5.58,[3],29],[1.17,0.958,3,5.64,[3],28],[null,0.947,3,5.67,[2,3],18],[1.2,0.938,3,6.15,[3],27],[null,0.923,3,5.86,[3],26],[1.22,0.912,3,5.94,[3],25],[1.23,0.901,3,6.02,[3],24],[1.24,0.89,3,6.11,[3],23],[1.25,0.88,3,6.18,[3],22],[null,0.868,3,6.25,[3],17],[1.27,0.861,3,5.43,[3],21],[1.3,0.71,4,6.83,[4],50],[1.5,0.64,5,7.55,[5],53],[1.7,0.6,6,7.86,[4,6],56],[1.9,0.63,4,7.83,[4],59],[2.2,0.63,4,8.44,[4],62],[2.2,0.625,4,8.97,[3,4],65],[2.2,0.8,2,8.96,[2,4],68],[2.4,0.85,3,9.23,[3],70],[1.9,1.02,2,10.44,[1,2],74],[1.8,1.5,1,6.11,[1,3],78],[1.8,1.19,2,7.42,[2,4],82],[1.9,1.03,3,7.29,[3],87],[2.0,0.94,4,8.42,[-2,2,4],91],[2.2,null,null,9.32,[-1,1],96],[null,null,null,10.75,[0],6],[0.7,1.8,1,4.07,[1],7],[0.9,1.48,2,5.28,[2],13],[1.1,1.12,3,5.38,[3],48],[1.3,0.94,4,6.31,[4],47],[1.5,0.78,5,5.89,[5],46],[1.7,0.73,6,6.19,[6],45],[1.3,0.75,5,6.27,[5],44],[1.3,0.86,4,6.03,[4],43],[null,0.975,3,5.97,[3],42],[null,0.97,3,5.99,[3],41],[null,0.96,3,6.2,[3],40],[null,0.95,3,6.28,[3],39],[null,null,null,6.37,[3],38],[null,null,null,6.5,[3],37],[null,null,null,6.58,[3],36],[null,1.1,2,6.63,[2,3],35],[null,null,null,4.96,[3],34],0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
-// PD: Pauling EN, 6-coordinate ionic radius (Å), charge used for it, first ionisation energy (eV), common states, Pettifor number
+// PD: Pauling EN, 6-coordinate ionic radius (Å), charge used for it, first ionisation energy (eV), common states, Pettifor number; valence is appended below
+// Signed electron count from the nearest closed shell: Na 1, Zn 2, Sc 3, Cl -1, Ar 0. Filled d and f shells count as closed.
+// Partly filled f shells are treated as core, so the f block is 3, except Th, Pa and U, which use all their valence electrons.
+const val=t=>{const l=t.b.l,q=t.q;return t.Z==2?0:l==0?q+1:l==1?(q<2?q+3:q-5):l==2?(q<8?q+3:q-7):t.Z>89&&t.Z<93?t.Z-86:3};
+PD.forEach((r,i)=>r&&(r[6]=val(T[i])));
+// An inert closed shell is unlike anything open, however few electrons apart
+const vd=(a,b)=>a===b?0:!a||!b?2:Math.min(2,Math.abs(a-b)/2);
 const oxd=(a,b)=>{const f=(p,q)=>p.reduce((s,x)=>s+Math.min(...q.map(y=>Math.abs(x-y))),0)/p.length;return(f(a,b)+f(b,a))/2};
-const PR=[['wEN','Electronegativity',(a,b)=>a[0]==null||b[0]==null?null:(a[0]-b[0])/.6],['wR','Ionic radius',(a,b)=>{const p=a[4][0]===0,q=b[4][0]===0;return p&&q?0:p||q?2:a[1]==null||b[1]==null?null:(a[1]-b[1])/.35}],['wOx','Oxidation states',(a,b)=>oxd(a[4],b[4])/1.8],['wIE','Ionisation energy',(a,b)=>(a[3]-b[3])/2.8]];
+const PR=[['wV','Valence',(a,b)=>vd(a[6],b[6])],['wEN','Electronegativity',(a,b)=>a[0]==null||b[0]==null?null:(a[0]-b[0])/.6],['wR','Ionic radius',(a,b)=>{const p=a[4][0]===0,q=b[4][0]===0;return p&&q?0:p||q?2:a[1]==null||b[1]==null?null:(a[1]-b[1])/.35}],['wOx','Oxidation states',(a,b)=>oxd(a[4],b[4])/1.8],['wIE','Ionisation energy',(a,b)=>(a[3]-b[3])/2.8]];
 // 0 to 1, or null when more than one property is missing. Noble gases form no simple ions, so their radius counts as far from everyone else's. Ra radius is 8-coordinate
 function sim(x,y){const a=PD[x-1],b=PD[y-1];if(!a||!b)return null;if(x==y)return 1;if(S.view=='pet')return Math.exp(-(((a[5]-b[5])/7)**2));
  let w=0,t=0,n=0,on=0;for(const[k,,f]of PR){if(!S[k])continue;on++;const d=f(a,b);if(d==null)continue;n++;w+=S[k];t+=S[k]*d*d}
- return !on||n<Math.max(1,on-1)?null:Math.exp(-t/w/.5)}
+ return !on||n<Math.max(1,on-1)?null:Math.exp(-1.2*Math.sqrt(t/w))}
 const fam=t=>{const s=T[S.sel-1];return !S.sel||t.b.l==s.b.l&&t.q==s.q};
 const emph=t=>{if(!S.sel)return 1;if(S.view=='col')return fam(t)?1:.38;const v=sim(S.sel,t.Z);return v==null?-1:v};
 const conf=t=>{const noble=[0,2,10,18,36,54,86][t.b.per-1],v=B.filter(b=>b.per==t.b.per&&b.j<=t.b.j).map(b=>[b.shell+L[b.l],b==t.b?t.q+1:b.n]);
  return (noble?'['+E[noble-1][0]+'] ':'')+v.sort((a,b)=>a[0][0]-b[0][0]||L.indexOf(a[0][1])-L.indexOf(b[0][1])).map(a=>a[0]+a[1]).join(' ')};
 const sup=s=>s.replace(/([spdf])(\d+)/g,'$1<sup>$2</sup>');
-const D={H:2.8,h:.6,lay:'pair',mode:'block',az:4.45,el:.3,zoom:1,px:0,py:0,sel:0,view:'col',wEN:1,wR:1,wOx:1,wIE:1};
+const D={H:2.8,h:.6,lay:'pair',mode:'block',az:4.45,el:.3,zoom:1,px:0,py:0,sel:0,view:'col',wEN:1,wR:1,wOx:1,wIE:1,wV:1};
 const S={...D};
 const LAY={pair:['Paired lobes','s and d on one side of the spine, p and f on the other. Every block hands over on the same tangent.'],nest:['All one side','Same shared tangent, but all four loops nest. The s loop sits behind up to three walls.'],conc:['Concentric','Loops share a centre and never touch, so the dotted links, which carry no elements, have to bridge them.']};
-const VIEW={col:['Column',''],sim:['Similarity','Shaded by closeness to the selected element on the four properties below. Hatched means too little data to compare.'],pet:['Pettifor','Shaded by distance along Pettifor\'s 1984 chemical scale, which ranks elements 1 to 103 by how they behave in binary compounds. Hatched means unranked.']};
+const VIEW={col:['Column',''],sim:['Similarity','Shaded by closeness to the selected element on the five properties below. Hatched means too little data to compare.'],pet:['Pettifor','Shaded by distance along Pettifor\'s 1984 chemical scale, which ranks elements 1 to 103 by how they behave in binary compounds. Hatched means unranked.']};
 const MODE={block:['Equal drop per block','Each block drops H/4, so slopes stay shallow. Short periods take less than H.'],period:['Equal drop per period','Every period drops exactly H. Period 1 has to fall that far in two tiles, hence the steep start.']};
 let Zt,cx0,bw;
 function geom(){let z=0;for(const b of B){b.R=(2*b.l+1)/Math.PI;b.side=S.lay=='pair'&&b.l%2?-1:1;b.cx=S.lay=='conc'?0:b.side*b.R;b.drop=S.mode=='block'?S.H/4:S.H/b.k;b.z=z;z-=b.drop}
@@ -92,7 +98,7 @@ function best(){const sel=S.sel?T[S.sel-1]:null,G=Math.PI/180,top=new Set(closes
   for(let e=sel?-75:0;e<=75;e+=7.5)for(let a=0;a<360;a+=12)go(a*G,e*G);
   if(m[0]>=0){const[,a,e]=m;for(let x=-8;x<=8;x+=4)for(let y=-5;y<=5;y+=2.5)go(a+x*G,Math.max(-85*G,Math.min(85*G,e+y*G)));return m}}
  return null}
-self.PT={closest,sim,S,geom,best,score,T,B,conf,X};
+self.PT={PD,closest,sim,S,geom,best,score,T,B,conf,X};
 geom();
 if(self.document&&$('c').getContext){
 const cv=$('c'),gl=cv.getContext('webgl',{antialias:true});
@@ -163,7 +169,7 @@ function ui(){for(const[k]of PR){$(k).value=S[k];$(k+'o').textContent=S[k]?'×'+
  for(const[id,M,k]of[['lay',LAY,'lay'],['mode',MODE,'mode'],['view',VIEW,'view']]){$(id).innerHTML=Object.keys(M).map(x=>`<button data-k="${k}" data-v="${x}" aria-pressed="${S[k]==x}">${M[x][0]}</button>`).join('');$(id+'note').textContent=M[S[k]][1]}}
 const all=()=>{geom();ui();info();mesh();paint()};
 $('H').oninput=e=>{S.H=+e.target.value;all()};$('h').oninput=e=>{S.h=+e.target.value;all()};
-$('weights').innerHTML=PR.map(([k,n])=>`<label for="${k}">${n} <output id="${k}o"></output><input id="${k}" type="range" min="0" max="3" step=".25"></label>`).join('')+'<small>Radius is Shannon, six-coordinate, at the usual charge (radium’s is eight-coordinate). Noble gases count as state 0 with no ion. Elements past 103 are left unknown.</small>';
+$('weights').innerHTML=PR.map(([k,n])=>`<label for="${k}">${n} <output id="${k}o"></output><input id="${k}" type="range" min="0" max="3" step=".25"></label>`).join('')+'<small>Radius is Shannon, six-coordinate, at the usual charge (radium’s is eight-coordinate). Noble gases count as state 0 with no ion. Valence is electrons from the nearest closed shell. Elements past 103 are left unknown.</small>';
 for(const[k]of PR)$(k).oninput=e=>{S[k]=+e.target.value;all()};
 for(const i of['lay','mode','view'])$(i).onclick=e=>{const b=e.target.closest('button');if(b){S[b.dataset.k]=b.dataset.v;if(i=='view'&&i&&S.view!='col'&&!S.sel)S.sel=3;all();$(i).querySelector(`[data-v=${b.dataset.v}]`).focus()}};
 $('info').onclick=e=>{const b=e.target.closest('button');if(b){const s=b.dataset.s;pickZ((S.sel-1+ +s+118)%118+1);$('info').querySelector(`[data-s="${s}"]`).focus()}};
