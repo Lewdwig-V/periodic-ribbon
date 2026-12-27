@@ -25,7 +25,7 @@ The tests are independent, so the full suite can also be split by name pattern i
 
 The page tests drive Chrome or Edge over its debugging port, with software WebGL and no network. They are skipped, and say so, if neither browser is found: set `CHROME` to its path.
 
-There is no linter, package.json or CI. `.prettierrc` holds the code style.
+There is no linter, package.json or CI. `.prettierrc` holds the code style. The script and styles in `index.html` follow it too, but don't run Prettier on that file: it would rewrite the markup as well.
 
 ## How index.html is organised
 
@@ -67,7 +67,7 @@ A view is `{az,el,ro,o,ip,hf}`, and `tour(t,...)` and `clip()` are pure function
 
 ## Data pipeline
 
-`tools/fetch_data.py`, `fetch_links.py` and `compute_sp_gap.py` write `data/*.json`. `tools/build_table.py` applies the hand-made overrides (`CHARGE`, `REVISED_EN`, Ra, No), then rewrites the `const PD=` and `const XL=` lines in `index.html` and all of `data/elements.csv`. Never edit those by hand, and keep each on a single line, because the script finds them by regex.
+`tools/fetch_data.py`, `fetch_links.py` and `compute_sp_gap.py` write `data/*.json`. `tools/build_table.py` applies the hand-made overrides (`CHARGE`, `REVISED_EN`, Ra, No), then rewrites the `const PD=` and `const XL=` lines in `index.html` and all of `data/elements.csv`. Never edit those by hand, and keep each on a single line below its `prettier-ignore`, because the script finds them by regex.
 
 `PD[Z-1]` is a positional row. Indices 0 to 8 come from `build_table.py`; the page adds 9 (valence) and 10 (growth from above) at load. A new source column therefore means moving those two.
 
