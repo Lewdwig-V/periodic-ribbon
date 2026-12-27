@@ -312,6 +312,33 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.close();
   });
 
+  test('the wheel zooms towards the cursor: the tile under it stays put, in and out', async () => {
+    const p = await open(1366, 800);
+    const wheel = async ([x, y], deltaY) => {
+      const {zoom} = await p.state();
+      await p.mouse('mouseWheel', x, y, {deltaX: 0, deltaY});
+      await p.until('zoom', was => PT.S.zoom !== was, zoom);
+    };
+    for (const Z of [60, 17, 111]) {
+      await p.set({sel: 0, zoom: 1, px: 0, py: 0});
+      const from = await spot(p, Z);
+      for (const deltaY of [-300, -500, 250]) {
+        await wheel(from, deltaY);
+        (await spot(p, Z)).forEach((v, i) => near(v, from[i], 1));
+      }
+      await p.drag(from, from);
+      assert.equal((await p.state()).sel, Z);
+      // At the limit, more scrolling must not slide the view along
+      await p.set({zoom: 8});
+      const {px, py} = await p.state();
+      await p.mouse('mouseWheel', from[0], from[1], {deltaX: 0, deltaY: -300});
+      await p.run(() => new Promise(requestAnimationFrame));
+      const b = await p.state();
+      assert.deepEqual([b.zoom, b.px, b.py], [8, px, py]);
+    }
+    await p.close();
+  });
+
   test('the right-click menu stays shut for drags on the canvas, and only for those', async () => {
     const p = await open(1920, 950);
     await p.run(() => {

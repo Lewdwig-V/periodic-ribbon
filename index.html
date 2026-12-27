@@ -3695,7 +3695,13 @@ footer.links a {
       e => {
         e.preventDefault();
         stop();
-        S.zoom = Math.max(0.6, Math.min(8, S.zoom * Math.exp(-e.deltaY * 0.0015)));
+        const was = S.zoom,
+          x = e.offsetX - cv.clientWidth / 2,
+          y = e.offsetY - cv.clientHeight / 2;
+        S.zoom = Math.max(0.6, Math.min(8, was * Math.exp(-e.deltaY * 0.0015)));
+        // Move the view so that whatever is under the cursor stays there
+        S.px = x - ((x - S.px) * S.zoom) / was;
+        S.py = y - ((y - S.py) * S.zoom) / was;
         paint();
       },
       {passive: false},
