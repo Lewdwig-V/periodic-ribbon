@@ -130,7 +130,7 @@ export function tri() {
   const w = S.w,
     [x, y] = xy(w),
     p = w.map(v => Math.round(v * 100));
-  p[0] += 100 - p[0] - p[1] - p[2];
+  p[p.indexOf(Math.max(...p))] += 100 - p[0] - p[1] - p[2];
   p.forEach((v, i) => ($('w' + i).textContent = v + '%'));
   $('knob').setAttribute('transform', `translate(${x} ${y})`);
   drawZones();
@@ -179,7 +179,7 @@ export function tri() {
       ArrowLeft: [0, 0.05, -0.05],
       ArrowRight: [0, -0.05, 0.05],
     }[e.key];
-    if (!k) return;
+    if (!k || e.altKey || e.ctrlKey || e.metaKey) return;
     e.preventDefault();
     const w = S.w.map((v, i) => Math.max(0, v + k[i])),
       n = w[0] + w[1] + w[2];

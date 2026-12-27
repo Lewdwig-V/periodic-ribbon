@@ -9,11 +9,15 @@
   --d: #f5b81c;
   --f: #a82a78;
 }
-:root[data-theme='light'] {
-  color-scheme: light;
-}
-:root[data-theme='dark'] {
-  color-scheme: dark;
+/* Safari before 17.5, for one, has no light-dark(), so it gets the light colours */
+@supports not (color: light-dark(#000, #fff)) {
+  :root {
+    color-scheme: light;
+    --bg: #fff;
+    --ink: #17141f;
+    --soft: #5b5668;
+    --line: #d9d5e0;
+  }
 }
 * {
   box-sizing: border-box;

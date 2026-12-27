@@ -17,13 +17,19 @@ self.PT = {S, T, at, cam, score, sim, track: () => G};
 for (const q of SECS) q.open = S.open.includes(q.id.slice(2));
 atlas();
 all();
-document.fonts
-  ?.load('750 40px Archivo')
-  .then(() => {
-    atlas();
-    paint();
-  })
-  .catch(() => {});
+// Added here and not in the markup, where the page would wait for it, even if the font server never answers
+const font = document.createElement('link');
+font.rel = 'stylesheet';
+font.href = 'https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;750&display=swap';
+font.onload = () =>
+  document.fonts
+    .load('750 40px Archivo')
+    .then(() => {
+      atlas();
+      paint();
+    })
+    .catch(() => {});
+document.head.append(font);
 // Like any arcade machine it starts itself, but only if the page has been left alone since it loaded and motion is welcome
 const wait = setTimeout(() => {
   if (!document.hidden && !calm.matches) play();
@@ -35,11 +41,6 @@ const ro = new ResizeObserver(() => {
   tri();
 });
 ro.observe(cv);
-const mo = new MutationObserver(() => {
-  near();
-  paint();
-});
-mo.observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
 matchMedia('(prefers-color-scheme:dark)').onchange = () => {
   near();
   paint();
