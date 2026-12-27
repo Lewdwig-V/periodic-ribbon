@@ -349,3 +349,13 @@ test('the closest elements are outlined, unless they are poor matches', () => {
   S.sel = 0; S.view = 'sim'; assert.equal(kin().size, 0);
   S.view = 'col';
 });
+
+test('readable count matches a screenshot read by eye', () => {
+  reset({loop: 'cloth'}); // Paired lobes, clothoid, at 240 and 15 degrees: 76 symbols legible, plus Hg and Cn three quarters in view
+  score(4.187, .26);
+  const seen = T.filter(t => t.vis).map(t => t.Z), eye = [1, 2, 4, 5, 6, 8, 9, 12, 13, 14, 16, 17, 20, 21, 24, 25, 27, 28, 29, 30, 31, 32, 34, 35, 38, 39, 42, 43, 45, 46, 47, 48, 49, 50, 52, 53,
+    56, 57, 58, 59, 60, 61, 63, 64, 65, 66, 67, 68, 71, 74, 75, 77, 78, 79, 84, 85, 88, 89, 90, 91, 92, 93, 95, 96, 97, 98, 99, 100, 103, 106, 107, 109, 110, 111, 116, 117];
+  assert.equal(eye.length, 76);
+  assert.deepEqual(eye.filter(z => !seen.includes(z)), []);
+  assert.deepEqual(seen.filter(z => !eye.includes(z)), [80, 112]);
+});

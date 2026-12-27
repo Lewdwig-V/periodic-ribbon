@@ -27,7 +27,7 @@ Use the [live version](https://lewdwig-v.github.io/periodic-ribbon/), or downloa
 - **Loop size is block capacity.** Tiles have equal width *w*, so a block of 2(2l+1) tiles closes into a loop of radius (2l+1)w/π: ratios 1:3:5:7.
 - **One shared tangent.** Loops meet the spine with the same heading, so any block can follow any other without a kink in plan. The join is tangent-continuous (G1), not smooth: curvature jumps where loop sizes change, and the ribbon's slope can change between blocks. The clothoid option removes both.
 - **Paired lobes.** s and d curl one way, p and f the other, so at most two loops nest. The cost is that the two sides read in opposite directions.
-- **Clothoids, optional.** Under "Ribbon shape", Paired lobes and Janet's tubes can swap circles for loops made of clothoids, the easement curves used on railways and roller coasters. Curvature climbs steadily from zero and returns to zero on every loop, and the slope eases as well, so neither jumps at a join. A single tight spot can't work, because a smooth closed curve needs at least four curvature extremes (the four-vertex theorem), so the loops come out apple-shaped, with their tightest bends 44% tighter than the circle's. Tiles keep their width and column, so the chemistry scores don't change. The cost is readability: the best angle in Paired lobes shows 69 tiles instead of 83.
+- **Clothoids, optional.** Under "Ribbon shape", Paired lobes and Janet's tubes can swap circles for loops made of clothoids, the easement curves used on railways and roller coasters. Curvature climbs steadily from zero and returns to zero on every loop, and the slope eases as well, so neither jumps at a join. A single tight spot can't work, because a smooth closed curve needs at least four curvature extremes (the four-vertex theorem), so the loops come out apple-shaped, with their tightest bends 44% tighter than the circle's. Tiles keep their width and column, so the chemistry scores don't change. The cost is readability: the best angle in Paired lobes shows 81 readable tiles instead of 89.
 - **Concentric.** Centring the loops makes distance from the axis stand for the block: s innermost, then p, d and f. Each block holds four more elements than the last, so the rings are evenly spaced, 2*w*/π apart. The cost is that they never touch, so the ribbon has to jump between them, and the outer rings hide the inner ones.
 - **Pitch.** By default each block drops H/4. Ribbon height must stay under H/4, or turns collide where a four-block period crosses the spine.
 
@@ -35,13 +35,13 @@ Six other layouts are included, five of them after historical designs. Tiles rea
 
 | Layout | Best angle | Average over a turn, camera 26° up | Stacked similarity | Same, without Bonding |
 |---|---|---|---|---|
-| Paired lobes | 83 | 59 | 85 | 79 |
-| Concentric | 65 | 38 | 85 | 79 |
-| Crookes, 1898 | 104 | 55 | 67 | 63 |
-| Schaltenbrand, 1920 | 59 | 46 | 86 | 80 |
-| Janet's tubes, 1928 | 61 | 48 | 85 | 79 |
-| Janet's lemniscate, 1928 | 72 | 56 | 85 | 79 |
-| Mazurs' lemniscate, 1974 | 68 | 57 | 87 | 80 |
+| Paired lobes | 89 | 71 | 85 | 79 |
+| Concentric | 80 | 67 | 85 | 79 |
+| Crookes, 1898 | 104 | 76 | 67 | 63 |
+| Schaltenbrand, 1920 | 80 | 62 | 86 | 80 |
+| Janet's tubes, 1928 | 68 | 63 | 85 | 79 |
+| Janet's lemniscate, 1928 | 79 | 71 | 85 | 79 |
+| Mazurs' lemniscate, 1974 | 83 | 70 | 87 | 80 |
 
 ![Mazurs' three-lobe layout on the left and Janet's four-lobe layout on the right](docs/lobes.png)
 
@@ -54,7 +54,7 @@ Six other layouts are included, five of them after historical designs. Tiles rea
 
 *The Crookes layout at its best angle. The ribbon traces a figure-eight, seven elements to a lobe. Noble gases sit alone where it crosses itself, and the long diagonals carry triads such as Fe, Co, Ni. The dotted arcs at lower left are blanks that keep Hf and Rf in the right column.*
 
-"Stacked similarity" is the average Similarity score, described below, of elements directly above one another, at even balance. Chance would be 50. It is partly circular, because the Bonding axis includes valence, which is worked out from an element's place in the table. The last column leaves that axis out. "Readable" means the tile's central area is unblocked and it faces within about 70° of the camera, from inside or outside the loop.
+"Stacked similarity" is the average Similarity score, described below, of elements directly above one another, at even balance. Chance would be 50. It is partly circular, because the Bonding axis includes valence, which is worked out from an element's place in the table. The last column leaves that axis out. "Readable" means at least three quarters of the tile's symbol is unblocked and it faces within about 73° of the camera, from inside or outside the loop. Those limits were set by reading three pictures by eye, and agree with that to within two tiles in each. "Best angle" isn't quite the angle with the most readable tiles: tiles in plain view count double, because chasing the last few slivers makes for a crowded view.
 
 ## Highlighting
 

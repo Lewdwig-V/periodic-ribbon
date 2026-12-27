@@ -221,7 +221,7 @@ function geom(){G=track();let z=0;const x=[],y=[],zs=[];
  // Slope at a join is the harmonic mean of its neighbours', which keeps every block falling all the way down
  const lean=g=>g.drop/g.n;G.forEach((g,i)=>{if(g.cv){const j=o=>{const a=lean(g),b=o?lean(o):a;return 2*a*b/(a+b)*g.n};g.d0=j(G[i-1]);g.d1=j(G[i+1])}});
  for(const g of G){g.z=z;z-=g.drop;for(let i=0;i<=24;i++){const p=at(g,i/24);x.push(p[0]);y.push(p[1]);zs.push(p[2])}
-  g.tiles.forEach((e,i)=>{if(e){const t=T[e-1];t.g=g;t.i=i;t.col=g.id=='x'&&(g.n==3||e==118)&&i==1?'axis':g.id+(g.line?g.shape[0]>0:'')+(i+g.first)}})}
+  g.tiles.forEach((e,i)=>{if(e){const t=T[e-1];t.g=g;t.i=i;t.pts=null;t.col=g.id=='x'&&(g.n==3||e==118)&&i==1?'axis':g.id+(g.line?g.shape[0]>0:'')+(i+g.first)}})}
  Zt=-z;const m=(v,f)=>f(...v),a=m(x,Math.min),b=m(x,Math.max),c=m(y,Math.min),d=m(y,Math.max);cx0=(a+b)/2;cy0=(c+d)/2;hull=x.map((v,i)=>[Math.hypot(v-cx0,y[i]-cy0),Math.abs(zs[i]+Zt/2)]);bw=Math.max(...hull.map(q=>q[0]))}
 const cam=(az,el)=>{const c=Math.cos(az),s=Math.sin(az),C=Math.cos(el),K=Math.sin(el);return{d:[C*c,C*s,K],r:[-s,c,0],u:[-K*c,-K*s,C]}};
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
@@ -240,10 +240,16 @@ function cast(p,d,pick){let bt=pick?-1e9:.02,hit=null;const a=d[0]*d[0]+d[1]*d[1
   for(const t of[(-b-r)/a,(-b+r)/a]){if(t<=bt)continue;const z=p[2]+t*d[2];if(z>g.z+h||z<g.z-g.drop-h)continue;
    let f=(Math.atan2(y+t*d[1],x+t*d[0])-s[3])*Math.sign(s[4]);f=(f%TAU+TAU)%TAU;if(test(g,t,f/Math.abs(s[4]))&&!pick)return true}}
  return hit}
-const SP=[[0,0],[-.22,-.25],[.22,-.25],[-.22,.25],[.22,.25]];
-// How squarely a tile faces the camera (0.35 to 1), or 0 if edge-on or blocked
-function readable(t,d){const g=t.g,m=(t.i+.5)/g.n,[nx,ny]=frame(g,m)[0];const face=Math.abs(nx*d[0]+ny*d[1]);if(face<.35)return 0;
- for(const[u,v]of SP){const p=at(g,m+u/g.n);p[2]+=v*S.h;if(cast(p,d))return 0}return face}
+// Points covering a tile's lettering (c) and just its symbol (p), which sits in the lower half. Sizes match the lettering: capped by the ribbon's height, and by the tile on tight loops
+const letters=t=>{const g=t.g,s=g.shape,ang=g.line?0:Math.abs(s[4])/g.n,wd=(g.line?Math.hypot(s[2]-s[0],s[3]-s[1]):Math.abs(s[4])*s[2])/g.n,q=Math.min(S.h,ang>1.6&&s[2]<.5?.62:.95),m=(t.i+.5)/g.n;
+ const pt=([u,v])=>{const p=at(g,m+u*q/wd/g.n);p[2]+=v*q;return p};
+ return{n:frame(g,m)[0],c:[[0,0],[-.3,-.34],[.3,-.34],[-.3,.25],[.3,.25]].map(pt),p:[-.3,.3,-.1,.1].flatMap(u=>[-.34,-.02,-.18].map(v=>pt([u,v])))}};
+// How squarely a tile faces the camera (EDGE to 1), or 0 if it is turned more than about 73 degrees away or over a quarter of its symbol is covered.
+// Both limits were set by reading screenshots and comparing. rough: check half the points, for searching
+const EDGE=.285;
+function readable(t,d,rough){const{n,p}=t.pts||=letters(t),face=Math.abs(n[0]*d[0]+n[1]*d[1]);if(face<EDGE)return 0;let hid=0;for(let i=0,k=rough?2:1;i<12;i+=k)if(cast(p[i],d)&&(hid+=k)>3)return 0;return face}
+// The same for a tile in plain view, number and all. Best angle counts these twice, or it would pick crowded views for the sake of a few slivers
+function clear(t,d){const{n,c}=t.pts||=letters(t),face=Math.abs(n[0]*d[0]+n[1]*d[1]);return face<.35||c.some(q=>cast(q,d))?0:face}
 const score=(az,el)=>{const d=cam(az,el).d;let n=0;for(const t of T){t.vis=readable(t,d);n+=t.vis?1:0}return n};
 const ranked=()=>T.filter(t=>t.Z!=S.sel).map(t=>[t.Z,sim(S.sel,t.Z)]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]);
 // How many elements share the eighth place, when they don't all fit in the list. Which of them get in is then arbitrary: it goes by atomic number
@@ -254,10 +260,10 @@ const kin=()=>{if(!S.sel||colv())return new Set;const a=ranked(),n=tied(a),e=a[7
 const closest=()=>!S.sel?[]:colv()?T.filter(t=>t.Z!=S.sel&&fam(t)).map(t=>t.Z):ranked().slice(0,8).map(x=>x[0]);
 // Best view. With a selection: that tile must be readable, square-on if possible, then show as many of its closest (or its column) as possible, then the rest by similarity
 function best(){const sel=S.sel?T[S.sel-1]:null,G=Math.PI/180,top=new Set(closest()),w=T.map(t=>!sel?1:.1*(colv()?.1:shade(sim(S.sel,t.Z)??0)**2));
- const val=(a,e,min)=>{const d=cam(a,e).d;let f=0;if(sel){f=readable(sel,d);if(f<min)return -1}let n=3*f;T.forEach((t,i)=>{const v=readable(t,d);if(v)n+=w[i]*(sel?v:1)+(top.has(t.Z)?2:0)});return n};
- for(const min of sel?[.7,.35]:[0]){let m=[-1];const go=(a,e)=>{const n=val(a,e,min);if(n>m[0])m=[n,a,e]};
-  for(let e=sel?-75:0;e<=75;e+=7.5)for(let a=0;a<360;a+=12)go(a*G,e*G);
-  if(m[0]>=0){const[,a,e]=m;for(let x=-8;x<=8;x+=4)for(let y=-5;y<=5;y+=2.5)go(a+x*G,Math.max(-85*G,Math.min(85*G,e+y*G)));return m}}
+ const val=(a,e,min,rough)=>{const d=cam(a,e).d;let f=0;if(sel){f=readable(sel,d);if(f<min||min>.5&&!clear(sel,d))return -1}let n=3*f;T.forEach((t,i)=>{const c=clear(t,d),v=c||readable(t,d,rough),k=c?2:1;if(v)n+=k*(w[i]*(sel?v:1)+(top.has(t.Z)?1:0))});return n};
+ for(const min of sel?[.7,EDGE]:[0]){let m=[-1];const go=(a,e,rough)=>{const n=val(a,e,min,rough);if(n>m[0])m=[n,a,e]};
+  for(let e=sel?-75:0;e<=75;e+=7.5)for(let a=0;a<360;a+=12)go(a*G,e*G,1);
+  if(m[0]>=0){const[,a,e]=m;m=[val(a,e,min),a,e];for(let x=-8;x<=8;x+=4)for(let y=-5;y<=5;y+=2.5)go(a+x*G,Math.max(-85*G,Math.min(85*G,e+y*G)));return m}}
  return null}
 // Attract mode. A view is a direction (az, el, ro), the point looked at (o), 1/distance to the eye (ip, 0 = no perspective)
 // and half the height in frame at that point (hf). Everything below is a function of time alone
