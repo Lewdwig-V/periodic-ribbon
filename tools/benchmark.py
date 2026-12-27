@@ -84,6 +84,21 @@ for _ in range(40):
 print(f"\nHeld-out elements: fitted weights {np.mean(fitted):.2f}, even balance {np.mean(even):.2f}; "
       f"fitting helps in {100 * np.mean(np.array(fitted) > even):.0f}% of splits")
 
+# Is Pettifor's scale saying the same thing, and would mixing it in help?
+everyone, line = rows[:, 2:5], rows[:, 6]
+print(f"\nAgreement with Pettifor over all {len(rows)} pairs: {spearmanr(everyone.mean(1), line)[0]:.2f}; by axis",
+      ", ".join(f"{n} {spearmanr(everyone[:, i], line)[0]:.2f}" for i, n in enumerate(["bonding", "electron hold", "size"])))
+rank = lambda d, ref: np.searchsorted(np.sort(ref), d) / len(ref)
+ours, his = rank(gaps.mean(1), everyone.mean(1)), rank(rows[used][:, 6], line)
+blend = lambda w: (1 - w) * ours + w * his
+mixed, alone = [], []
+for _ in range(60):
+    held = rng.choice(elements, len(elements) // 5, replace=False)
+    test = np.isin(a, held) | np.isin(b, held)
+    w = max(np.arange(0, 1.01, .05), key=lambda w: rho(blend(w), ~test))
+    mixed.append(rho(blend(w), test)); alone.append(rho(ours, test))
+print(f"Held-out elements: best blend with Pettifor {np.mean(mixed):.2f}, Similarity alone {np.mean(alone):.2f}")
+
 every = np.sort(rows[:, 2:5].mean(1))
 strengths = np.array(list(any_charge.values()))
 print("\nPercentile        page  crystals (ions of any charge)")

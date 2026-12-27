@@ -42,12 +42,12 @@ Four other layouts are included for comparison. Tiles readable out of 118, with 
 
 - **Column:** same block, same position in it.
 - **Similarity:** distance over three axes, balanced by dragging a dot in a triangle. *Bonding* is valence (signed electron count from the nearest closed shell) and common oxidation states. *Electron hold* is Pauling electronegativity and first ionisation energy. *Size* is ionic radius, compared by ratio. The triangle works like a colour gamut chart: each corner is one axis, the white point is an even balance, and the dot shows the closest element for that mix. Lines mark where the closest element changes.
-- **Pettifor:** distance along Pettifor's chemical scale, elements 1 to 103.
+- **Pettifor:** distance along [Pettifor's chemical scale](https://doi.org/10.1016/0038-1098(84)90765-8) (1984), elements 1 to 103. He ordered the elements empirically so that AB compounds with the same crystal structure group together.
 - **Property:** electronegativity, ionic radius, ionisation energy or highest common oxidation state, coloured by rank so that small trends such as the lanthanide contraction stay visible.
 
 Similarity and Pettifor scores are percentiles: 88 means closer than 88% of all comparable pairs. Shading exaggerates the top of that scale so close matches stand out.
 
-In those two views, picking a second element shows both sets of values and which gaps account for the score.
+In those two views, picking a second element shows both scores, the values behind them and which gaps account for the result. Where the scores differ by 30 or more, a note says which way.
 
 With a tile selected, "Best angle" guarantees that tile is readable where any angle allows it, then shows as many of its closest elements as it can.
 
@@ -72,6 +72,8 @@ With a tile selected, "Best angle" guarantees that tile is readable where any an
 | Pettifor | 0.43 |
 
 Fitting the three weights to this data did not help on held-out elements (0.57 against 0.58), so even balance stays the default. Radii were switched from differences to ratios because of this test, so the 0.58 is not a fully independent check.
+
+Similarity and Pettifor's scale agree moderately: 0.50 over all 4,851 pairs, mostly through the electron hold axis (0.58). They are shown side by side rather than blended, for two reasons. The best blend gave no real gain on held-out elements (0.58 against 0.57), and Pettifor's scale was itself tuned on crystal structures, so crystal data can't judge the blend fairly.
 
 Substitution is one kind of similarity, and a strict one about size: Be/Mg is in its bottom tenth. The benchmark checks the score; it does not define it.
 

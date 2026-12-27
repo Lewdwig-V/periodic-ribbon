@@ -19,7 +19,7 @@ main{max-width:1240px;margin:auto;padding:18px 16px 40px;display:grid;gap:16px}
 label{display:grid;grid-template-columns:1fr auto;font-weight:600}label input{grid-column:1/-1;width:100%;height:44px;margin:0;accent-color:var(--p)}
 output{font-variant-numeric:tabular-nums}small,.soft{color:var(--soft);font-size:14px}
 #map{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:1px;margin:8px 0 4px}#map i{aspect-ratio:1/1.5;cursor:pointer;border-radius:1px}
-#info{min-height:104px}.lead{font-weight:600;margin-bottom:6px}.chip{padding:6px 10px}.chip[aria-pressed=true] small{color:inherit}
+#info{min-height:104px}.lead{font-weight:600;margin-bottom:6px}.both{display:flex;gap:22px}.both span{font-weight:400}.both b{font-size:22px;font-weight:750;margin-left:4px;font-variant-numeric:tabular-nums}.chip{padding:6px 10px}.chip[aria-pressed=true] small{color:inherit}
 #why{margin-top:14px}.whead{align-items:center;margin-bottom:8px;flex-wrap:nowrap}.whead>*{flex:none}.whead select{flex:0 1 180px}.whead label{display:block}select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:6px 10px}
 table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:7px 8px 7px 0;border-top:1px solid var(--line);vertical-align:top;font-weight:400}thead th{border:0;font-weight:600}tbody th{width:34%}td:last-child,thead th:last-child{width:22%;padding-right:0}
 .bar{display:block;height:8px;margin-top:6px;background:var(--line);border-radius:0 4px 4px 0;overflow:hidden}.bar i{display:block;height:100%;background:var(--ink);border-radius:0 4px 4px 0}
@@ -101,6 +101,8 @@ function regions(x,least=.005){let c=T.filter(t=>t.Z!=x).map(t=>[t.Z,gaps(x,t.Z)
    const A=polyArea(p);if(A>least)out.push({z,area:A,p})}
   c=c.filter(q=>out.some(r=>r.z==q[0]))}
  return out}
+// Which score rates a pair much higher, if either: 'pet', 'sim' or ''
+const split=(x,y)=>{const a=alike(x,y),b=pettifor(x,y);return a==null||b==null||Math.abs(a-b)<.3?'':a<b?'pet':'sim'};
 // Display only: spreads out the top of the scale, where the interesting pairs are
 const shade=v=>v**3,pct=v=>Math.min(99,Math.round(v*100));
 // Mean score of elements stacked directly above one another in this layout
@@ -175,7 +177,7 @@ function best(){const sel=S.sel?T[S.sel-1]:null,G=Math.PI/180,top=new Set(closes
   for(let e=sel?-75:0;e<=75;e+=7.5)for(let a=0;a<360;a+=12)go(a*G,e*G);
   if(m[0]>=0){const[,a,e]=m;for(let x=-8;x<=8;x+=4)for(let y=-5;y<=5;y+=2.5)go(a+x*G,Math.max(-85*G,Math.min(85*G,e+y*G)));return m}}
  return null}
-self.PT={regions,RANK,PROPS,shared,parts,stacked,pettifor,at,frame,track:()=>G,PD,gaps,closest,sim,S,geom,best,score,T,B,conf,X};
+self.PT={split,regions,RANK,PROPS,shared,parts,stacked,pettifor,at,frame,track:()=>G,PD,gaps,closest,sim,S,geom,best,score,T,B,conf,X};
 geom();
 if(self.document&&$('c').getContext){
 const cv=$('c'),gl=cv.getContext('webgl',{antialias:true});
@@ -257,16 +259,18 @@ function legend(){const{v,o,r}=RANK[S.prop],[n,,f,d]=PROPS[S.prop],q=[0,.25,.5,.
  <div id="leg"><div style="background:linear-gradient(90deg,${[0,.25,.5,.75,1].map(rampAt)})">${x==null?'':`<i style="left:${r[z-1]*100}%"></i>`}</div><p>${q.map(k=>`<span>${f(o[Math.round(k*(o.length-1))])}</span>`).join('')}</p></div>
  <p class="soft">${z?x==null?`No value for ${E[z-1][0]}. `:`${E[z-1][0]}: ${f(x)}. `:''}${d}</p>`}
 // Side-by-side values behind one similarity score
-function why(x,y){const a=PD[x-1],b=PD[y-1],A=E[x-1],Bn=E[y-1],v=sim(x,y),opt=T.map(t=>t.Z!=x&&PD[t.Z-1]?`<option value="${t.Z}"${t.Z==y?' selected':''}>${E[t.Z-1][0]} ${E[t.Z-1][1]}</option>`:'').join('');
+function why(x,y){const a=PD[x-1],b=PD[y-1],A=E[x-1],Bn=E[y-1],opt=T.map(t=>t.Z!=x&&PD[t.Z-1]?`<option value="${t.Z}"${t.Z==y?' selected':''}>${E[t.Z-1][0]} ${E[t.Z-1][1]}</option>`:'').join('');
  const head=`<div class="row whead"><label for="cmp">${A[0]} against</label><select id="cmp">${opt}</select><button id="goto">Select ${Bn[0]}</button></div>`;
+ const s1=alike(x,y),s2=pettifor(x,y),note={pet:'Pettifor rates this pair much higher, so these five properties may be missing something they share.',sim:'Similarity rates this pair much higher. Pettifor puts every element on one line, so some similar pairs end up far apart.','':''}[split(x,y)];
+ const scores=(m='')=>`<p class="lead both"><span>Similarity <b>${s1==null?'no data':pct(s1)}</b></span><span>Pettifor <b>${pct(s2)}</b></span></p>`+(m||note?`<p class="soft" style="margin-bottom:6px">${[m,note].filter(Boolean).join(' ')}</p>`:'');
  const tab=(rows)=>`<table><thead><tr><th></th><th>${A[0]}</th><th>${Bn[0]}</th><th>Gap</th></tr></thead><tbody>${rows}</tbody></table>`;
  const row=(n,p,q,d,c)=>`<tr><th>${n}</th><td>${p}</td><td>${q}</td><td><b class="bar"><i style="width:${Math.min(100,d*50)}%${c?`;background:rgb(${AX[c-1][2]})`:''}"></i></b></td></tr>`;
- if(S.view=='pet'){$('why').innerHTML=head+`<p class="lead">Closer than ${pct(v)}% of pairs</p>`+tab(row('Pettifor rank',a[5],b[5],Math.abs(a[5]-b[5])/51));return}
- const g=parts(x,y);if(!g){$('why').innerHTML=head+'<p class="soft">Not enough data to compare these two.</p>';return}
+ if(S.view=='pet'){$('why').innerHTML=head+scores()+tab(row('Pettifor rank',a[5],b[5],Math.abs(a[5]-b[5])/51));return}
+ const g=parts(x,y);if(!g){$('why').innerHTML=head+scores();return}
  const none='<span class="soft">none</span>',num=(q,f)=>q==null?none:f(q),d=g.map(Math.sqrt),k=shared(a,b),st=r=>r[4].map(sgn).join(', '),val=r=>sgn(r[7]);
  const rad=r=>r[4][0]===0?none:k.length?k.map(c=>r[6][c].toFixed(2)).join(', '):r[1]==null?none:`${r[1].toFixed(2)} at ${sgn(r[2])}`;
  const G3=gaps(x,y),part=G3.map((q,i)=>q*S.w[i]),t=part[0]+part[1]+part[2],top=part.indexOf(Math.max(...part));
- $('why').innerHTML=head+`<p class="lead">Closer than ${pct(v)}% of pairs${t>1e-6?`. ${AX[top][0]} is ${Math.round(part[top]/t*100)}% of the gap`:''}</p>`+tab(
+ $('why').innerHTML=head+scores(t>1e-6?`${AX[top][0]} makes up ${Math.round(part[top]/t*100)}% of the gap.`:'')+tab(
   row('Valence',val(a),val(b),d[0],1)+row('Oxidation states',st(a),st(b),d[1],1)+row('Electronegativity',num(a[0],q=>q.toFixed(2)),num(b[0],q=>q.toFixed(2)),d[2],2)+row('Ionisation energy, eV',a[3].toFixed(1),b[3].toFixed(1),d[3],2)+
   row('Ionic radius, Å'+(k.length?' at '+k.map(sgn).join(', '):''),rad(a),rad(b),d[4],3))}
 function ui(){tri();$('chem').innerHTML=`Stacked neighbours are closer than <b>${pct(stacked())}%</b> of pairs on average. Chance would be 50%.`;$('H').value=S.H;$('h').value=S.h;$('mode').hidden=$('modenote').hidden=S.lay=='cro';$('Ho').textContent=S.H.toFixed(1)+' tiles';$('ho').textContent=S.h.toFixed(2)+' tiles';

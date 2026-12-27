@@ -7,7 +7,7 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 globalThis.self = globalThis;
 globalThis.document = undefined;
 (0, eval)(html.split('<script>')[1].split('</script>')[0]);
-const {S, T, B, X, geom, best, score, closest, conf, sim, PD, at, frame, track, parts, gaps, stacked, pettifor, regions, RANK, shared} = globalThis.PT;
+const {S, T, B, X, geom, best, score, closest, conf, sim, PD, at, frame, track, parts, gaps, stacked, pettifor, split, regions, RANK, shared} = globalThis.PT;
 const reset = o => { Object.assign(S, {H: 2.8, h: .6, lay: 'pair', mode: 'block', view: 'col', sel: 0, w: [1 / 3, 1 / 3, 1 / 3]}, o); geom(); };
 
 test('118 tiles in 19 blocks, Z in ribbon order', () => {
@@ -123,6 +123,17 @@ test('triangle regions tile the space and name the closest element', () => {
     }
   }
   assert.deepEqual(regions(17).map(q => q.z).sort((a, b) => a - b), [16, 35]); // Cl: Br, with S in the size corner
+});
+
+test('large disagreements with Pettifor are flagged, in the right direction', () => {
+  reset({view: 'sim'});
+  assert.equal(split(9, 17), 'pet');  // F/Cl
+  assert.equal(split(7, 15), 'pet');  // N/P
+  assert.equal(split(3, 12), 'sim');  // Li/Mg
+  assert.equal(split(40, 72), '');    // Zr/Hf agree
+  assert.equal(split(3, 100), '');    // no Similarity score for Fm
+  reset({view: 'pet'});
+  assert.equal(split(9, 17), 'pet');  // same answer in either view
 });
 
 test('radii are compared by ratio', () => {
