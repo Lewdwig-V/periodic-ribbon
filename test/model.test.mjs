@@ -201,6 +201,16 @@ test('s-p gap: p block only, rising along each period', () => {
   for (const b of B) if (b.l === 1 && b.per < 7) for (let i = 1; i < 6; i++) assert.ok(PD[b.z0 + i][8] > PD[b.z0 + i - 1][8]);
 });
 
+test('growth from above shows the lanthanide contraction', () => {
+  const v = RANK.grow.v, row = per => T.filter(t => t.b.l === 2 && t.b.per === per).map(t => v[t.Z - 1]).filter(x => x !== null);
+  const mean = a => a.reduce((x, y) => x + y) / a.length;
+  assert.ok(row(5).length === 9 && row(6).length === 9);
+  assert.ok(mean(row(5)) > .15 && Math.abs(mean(row(6))) < .01);
+  assert.ok(Math.abs(v[71] - (.71 / .72 - 1)) < 1e-9); // Hf over Zr, both 4+
+  assert.equal(v[78], null); // Au(III) and Ag(I) share no common charge
+  assert.ok(T.filter(t => t.Z <= 103 && !self.PT.above(t)).every(t => v[t.Z - 1] === null));
+});
+
 test('valence', () => {
   const v = Object.fromEntries([1, 2, 6, 7, 11, 17, 18, 21, 26, 29, 30, 60, 92].map(z => [z, PD[z - 1][9]]));
   assert.deepEqual(v, {1: 1, 2: 0, 6: 4, 7: -3, 11: 1, 17: -1, 18: 0, 21: 3, 26: 8, 29: 1, 30: 2, 60: 3, 92: 6});

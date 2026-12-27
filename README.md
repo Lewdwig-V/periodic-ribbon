@@ -57,7 +57,7 @@ Six other layouts are included, five of them after historical designs. Tiles rea
 - **Column:** same block, same position in it.
 - **Similarity:** distance over three axes, balanced by dragging a dot in a triangle. *Bonding* is valence (signed electron count from the nearest closed shell) and common oxidation states. *Electron hold* is Pauling electronegativity and first ionisation energy. *Size* is ionic radius, compared by ratio. The triangle works like a colour gamut chart: each corner is one axis, the white point is an even balance, and the dot shows the closest element for that mix. Lines mark where the closest element changes.
 - **Pettifor:** distance along [Pettifor's chemical scale](https://doi.org/10.1016/0038-1098(84)90765-8) (1984), elements 1 to 103. He ordered the elements empirically so that AB compounds with the same crystal structure group together.
-- **Property:** electronegativity, ionic radius, ionisation energy, polarisability, s–p gap or highest common oxidation state, coloured by rank so that small trends such as the lanthanide contraction stay visible.
+- **Property:** electronegativity, ionic radius, growth from above, ionisation energy, polarisability, s–p gap or highest common oxidation state, coloured by rank so that small trends stay visible.
 
 Similarity and Pettifor scores are percentiles: 88 means closer than 88% of all comparable pairs. Shading exaggerates the top of that scale so close matches stand out.
 
@@ -66,6 +66,19 @@ Similarity and Pettifor scores are percentiles: 88 means closer than 88% of all 
 Similarity and Pettifor answer different questions, and neither is the reference for the other. Similarity asks whether two atoms are alike in themselves. Pettifor asks whether they form compounds with the same structures. F and Cl score 58 on the first and 95 on the second: the atoms differ a good deal, but they do similar jobs in crystals.
 
 With a tile selected, "Best angle" guarantees that tile is readable where any angle allows it, then shows as many of its closest elements as it can.
+
+## The lanthanide contraction
+
+*Growth from above*, one of the Property colours, compares each ion's radius with the element one period up in the same block, at the charges they share. The 5d row turns pale straight after the f loop, with nothing tuned to make it happen:
+
+| Step | Average growth | Without group 3 |
+|---|---|---|
+| 3d to 4d | 20% | 20% |
+| 4d to 5d | 0.2% | 0.8% |
+
+Each average covers nine pairs. Group 3 is shown separately because the result there depends on whether Lu or La sits under Y. Gold is blank: its common charge here is +3 and silver's is +1, so there is no like-for-like comparison.
+
+The contraction is only part of what makes period 6 odd. Gold's colour, mercury's low melting point and lead's inert pair are mostly put down to relativity, which also accounts for roughly 10 to 30% of the contraction itself ([Laerdahl et al., 1998](https://doi.org/10.1063/1.477686)). The *s–p gap* colour shows that side. In NIST's tables, the gap for [lead](https://math.nist.gov/DFTdata/atomdata/tables/82Pb.html) is 5.9 eV without relativity and 8.6 eV with it. For [tin](https://math.nist.gov/DFTdata/atomdata/tables/50Sn.html) it is 6.1 and 6.9.
 
 ## What Pettifor's line separates
 
@@ -124,12 +137,12 @@ To refresh the data, run `tools/fetch_data.py`, `tools/fetch_links.py` (needs py
 
 ## Sources and prior art
 
-Every value the page uses is in [`data/elements.csv`](data/elements.csv). To check one against its source:
+Every element value the page starts from is in [`data/elements.csv`](data/elements.csv). To check one against its source:
 
 | Data | Source | Free to read |
 |---|---|---|
 | Electronegativity | Pauling scale, revised values | [Table of both versions](https://en.wikipedia.org/wiki/Electronegativities_of_the_elements_(data_page)) |
-| Ionic radius | [Shannon (1976)](https://doi.org/10.1107/S0567739476001551), effective radii | [Table](https://en.wikipedia.org/wiki/Ionic_radius#Tables) (use the "effective" one) |
+| Ionic radius, growth from above | [Shannon (1976)](https://doi.org/10.1107/S0567739476001551), effective radii | [Table](https://en.wikipedia.org/wiki/Ionic_radius#Tables) (use the "effective" one) |
 | Ionisation energy | NIST Atomic Spectra Database | [Search form](https://physics.nist.gov/PhysRefData/ASD/ionEnergy.html) (enter, say, `Cs I`) |
 | Polarisability | Schwerdtfeger and Nagle, 2023 update | [2018 edition](https://digitalcommons.bowdoin.edu/chemistry-faculty-publications/20), so a few values differ |
 | s–p gap | Calculated by [`tools/compute_sp_gap.py`](tools/compute_sp_gap.py) | [NIST reference values](https://math.nist.gov/DFTdata/atomdata/tables/82Pb.html) for comparison |

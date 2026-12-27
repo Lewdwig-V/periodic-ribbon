@@ -89,6 +89,9 @@ const AX=[['Bonding','valence, oxidation states',[22,160,133]],['Electron hold',
 // Sizes are compared by ratio: 0.1 Å matters far more to Be2+ than to I-
 const ln=(p,q)=>Math.abs(Math.log(p)-Math.log(q))/.35;
 const shared=(a,b)=>Object.keys(a[6]).filter(k=>k in b[6]).map(Number).sort((x,y)=>x-y);
+// Growth from the element above: same block, same position, one period up. Mean radius ratio over the charges both share, less 1
+const above=t=>T.find(u=>u.b.l==t.b.l&&u.b.per==t.b.per-1&&u.q==t.q);
+T.forEach(t=>{const r=PD[t.Z-1],u=above(t),a=u&&PD[u.Z-1];if(!r)return;const k=a?shared(a,r):[];r[10]=k.length?k.reduce((n,q)=>n+r[6][q]/a[6][q],0)/k.length-1:null});
 function parts(x,y){const a=PD[x-1],b=PD[y-1],sq=v=>v*v;if(!a||!b)return null;const p=a[4][0]===0,q=b[4][0]===0,k=shared(a,b);
  for(const e of[a,b])if(e[4][0]!==0&&e[0]==null&&e[1]==null)return null;
  const ie=sq((a[3]-b[3])/2.8);
@@ -134,6 +137,7 @@ const shade=v=>v**3,pct=v=>Math.min(99,Math.round(v*100));
 function stacked(){const c={};let s=0,n=0;for(const t of T){const p=c[t.col];if(p){const v=alike(p,t.Z);if(v!=null){s+=v;n++}}c[t.col]=t.Z}return s/n}
 const RAD=r=>r[2]==null?null:r[1];
 const PROPS={en:['Electronegativity',r=>r[0],v=>v.toFixed(2),'Pauling scale.'],rad:['Ionic radius',RAD,v=>v.toFixed(2)+' Å','At each element\'s usual charge. Anions are far larger than cations.'],
+ grow:['Growth from above',r=>r[10],v=>{const n=Math.round(v*100);return(n>0?'+':n<0?'−':'')+Math.abs(n)+'%'},'How much bigger each ion is than the one above it in its block, at the charges they share. The 5d row (Lu to Hg) barely grows, which is mostly the lanthanide contraction.'],
  ie:['Ionisation energy',r=>r[3],v=>v.toFixed(1)+' eV','Energy to remove the first electron.'],pol:['Polarisability',r=>r[7],v=>v.toFixed(v<10?1:0)+' a₀³','How easily the electron cloud distorts, in atomic units (cubic Bohr radii).'],sp:['s–p gap',r=>r[8],v=>v.toFixed(1)+' eV','Between the valence s and p levels, calculated. Only the p block fills both.'],
  ox:['Highest state',r=>Math.max(...r[4]),v=>sgn(v),'Highest common oxidation state.']};
 const sgn=v=>v>0?'+'+v:v<0?'−'+-v:'0';
@@ -217,7 +221,7 @@ function best(){const sel=S.sel?T[S.sel-1]:null,G=Math.PI/180,top=new Set(closes
   for(let e=sel?-75:0;e<=75;e+=7.5)for(let a=0;a<360;a+=12)go(a*G,e*G);
   if(m[0]>=0){const[,a,e]=m;for(let x=-8;x<=8;x+=4)for(let y=-5;y<=5;y+=2.5)go(a+x*G,Math.max(-85*G,Math.min(85*G,e+y*G)));return m}}
  return null}
-self.PT={route,dip,links,LONG,XL,split,regions,RANK,PROPS,shared,parts,stacked,pettifor,at,frame,track:()=>G,PD,gaps,closest,sim,S,geom,best,score,T,B,conf,X};
+self.PT={above,route,dip,links,LONG,XL,split,regions,RANK,PROPS,shared,parts,stacked,pettifor,at,frame,track:()=>G,PD,gaps,closest,sim,S,geom,best,score,T,B,conf,X};
 geom();
 if(self.document&&$('c').getContext){
 const cv=$('c'),gl=cv.getContext('webgl',{antialias:true});
@@ -325,7 +329,7 @@ $('audit').onclick=e=>{const b=e.target.closest('button');if(b?.dataset.src){S.s
 // Where every number comes from. Free copies are listed beside papers that charge
 const GH='https://github.com/Lewdwig-V/periodic-ribbon/',WP='https://en.wikipedia.org/wiki/',ln=(u,t)=>`<a href="${u}">${t}</a>`;
 const FROM={en:['Electronegativity','Pauling scale, with the revised values for eleven elements.',ln(WP+'Electronegativities_of_the_elements_(data_page)','Table of both versions')],
- rad:['Ionic radius','Shannon’s effective radii, 1976.',ln('https://doi.org/10.1107/S0567739476001551','Paper')+' '+ln(WP+'Ionic_radius#Tables','Free table')],
+ rad:['Ionic radius','Shannon’s effective radii, 1976. Growth from above is worked out from these.',ln('https://doi.org/10.1107/S0567739476001551','Paper')+' '+ln(WP+'Ionic_radius#Tables','Free table')],
  ie:['Ionisation energy','NIST’s evaluated values.',ln('https://physics.nist.gov/PhysRefData/ASD/ionEnergy.html','NIST database')],
  pol:['Polarisability','Schwerdtfeger and Nagle, 2023 update.',ln('https://digitalcommons.bowdoin.edu/chemistry-faculty-publications/20','2018 edition, free copy')],
  sp:['s–p gap','Calculated for this page, then checked against NIST for tin and lead.',ln(GH+'blob/main/tools/compute_sp_gap.py','Our script')+' '+ln('https://math.nist.gov/DFTdata/atomdata/tables/50Sn.html','NIST tin')+' '+ln('https://math.nist.gov/DFTdata/atomdata/tables/82Pb.html','NIST lead')],
@@ -334,15 +338,15 @@ const FROM={en:['Electronegativity','Pauling scale, with the revised values for 
  xtal:['Crystal substitutions','Hautier and colleagues, 2011.',ln('https://doi.org/10.1021/ic102031h','Paper')+' '+ln('https://github.com/materialsproject/pymatgen-core/blob/v2026.12.15/src/pymatgen/core/structure_prediction/data/lambda.json','Raw data')],
  sim:['Similarity','Our own score, built from the values above.',ln(GH+'#limits','Known limits')+' '+ln(GH+'#checking-the-scores','How it was tested')],
  lay:['Historical layouts','Crookes, Schaltenbrand, Janet and Mazurs.',ln(GH+'#sources-and-prior-art','Originals and what we changed')]};
-$('srctop').innerHTML=`Every value the page uses is in ${ln(GH+'blob/main/data/elements.csv','one table')}. The ${ln(GH,'code')} is public too.`;
+$('srctop').innerHTML=`Every element value the page starts from is in ${ln(GH+'blob/main/data/elements.csv','one table')}. The ${ln(GH,'code')} is public too.`;
 $('srcs').innerHTML=Object.values(FROM).map(([n,d,l])=>`<li><b>${n}</b><span class="soft">${d}</span><br>${l}</li>`).join('');
 // On its own page a link opens a new tab, so following one doesn't lose the current view. Inside a frame the host decides
 const tabs=q=>{if(self===top)for(const a of q.querySelectorAll('a')){a.target='_blank';a.rel='noopener'}};tabs($('s-src'));
 // Legend for the property view: values sit at their rank, so the scale is even in elements, not in units
-function legend(){const{v,o,r}=RANK[S.prop],[n,,f,d]=PROPS[S.prop],q=[0,.25,.5,.75,1],z=S.sel,x=z?v[z-1]:null;
+function legend(){const{v,o,r}=RANK[S.prop],[n,,f,d]=PROPS[S.prop],q=[0,.25,.5,.75,1],z=S.sel,x=z?v[z-1]:null,A=z?E[z-1][0]:'',u=z&&S.prop=='grow'?above(T[z-1]):0,U=u?E[u.Z-1][0]:'';
  $('near').innerHTML=`<div class="row">`+Object.entries(PROPS).map(([k,p])=>`<button data-p="${k}" aria-pressed="${k==S.prop}">${p[0]}</button>`).join('')+`</div>
  <div id="leg"><div style="background:linear-gradient(90deg,${[0,.25,.5,.75,1].map(rampAt)})">${x==null?'':`<i style="left:${r[z-1]*100}%"></i>`}</div><p>${q.map(k=>`<span>${f(o[Math.round(k*(o.length-1))])}</span>`).join('')}</p></div>
- <p class="soft">${z?x==null?`No value for ${E[z-1][0]}. `:`${E[z-1][0]}: ${f(x)}. `:''}${d}</p><p class="soft links">Source: ${FROM[S.prop][2]}</p>`;tabs($('near'))}
+ <p class="soft">${z?x==null?`No value for ${A}${S.prop!='grow'||!PD[z-1]?'':u?`, because it shares no common charge with ${U} that has a radius`:', because nothing is above it in its block'}. `:`${A}: ${f(x)}${u?' against '+U:''}. `:''}${d}</p><p class="soft links">Source: ${FROM[S.prop=='grow'?'rad':S.prop][2]}</p>`;tabs($('near'))}
 // Side-by-side values behind one similarity score
 function why(x,y){const a=PD[x-1],b=PD[y-1],A=E[x-1],Bn=E[y-1],opt=T.map(t=>t.Z!=x&&PD[t.Z-1]?`<option value="${t.Z}"${t.Z==y?' selected':''}>${E[t.Z-1][0]} ${E[t.Z-1][1]}</option>`:'').join('');
  const head=`<div class="row whead"><label for="cmp">${A[0]} against</label><select id="cmp">${opt}</select><button id="goto">Select ${Bn[0]}</button></div>`;
