@@ -41,7 +41,7 @@ a{color:inherit;text-underline-offset:3px}#srcs{margin:0;padding:0;list-style:no
 /* Fill the window, less 21rem for the header and controls, but don't get much taller than wide: the ribbon wouldn't grow */
 #stage{height:clamp(min(58vh,700px),100svh - 21rem,125cqw)}}
 @media(min-width:1240px){main,footer{max-width:none}main{grid-template-columns:minmax(0,1fr) 497px}}
-@media(min-width:1800px){main{grid-template-columns:minmax(0,1fr) 960px}.side{grid-template:auto 1fr/1fr 1fr;column-gap:40px}#secs{display:contents}#secs>div{border-bottom:1px solid var(--line);align-self:start}#secs>:last-child{grid-area:1/2/span 2}}
+@media(min-width:1800px){main,footer{padding-inline:calc(12% - 200px)}main{grid-template-columns:minmax(0,1fr) 960px}.side{grid-template:auto 1fr/1fr 1fr;column-gap:40px}#secs{display:contents}#secs>div{border-bottom:1px solid var(--line);align-self:start}#secs>:last-child{grid-area:1/2/span 2}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body><main>
 <header><h1>Lobed ribbon periodic table</h1><p class="soft">Drag to rotate, pinch or scroll to zoom, tap a tile to select it.</p></header>
