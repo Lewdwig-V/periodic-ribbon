@@ -53,12 +53,12 @@ def row(o):
     return [en, r, q if r else None, round(o["ie"], 2), ox, o["pet"], radii, o["pol"], GAP.get(o["s"])]
 
 
-GAP = json.loads((ROOT / "data" / "sp_gap.json").read_text())
-raw = json.loads((ROOT / "data" / "mendeleev.json").read_text())
+GAP = json.loads((ROOT / "data" / "sp_gap.json").read_text(encoding="utf-8"))
+raw = json.loads((ROOT / "data" / "mendeleev.json").read_text(encoding="utf-8"))
 rows = [row(o) for o in raw]
 line = "const PD=" + json.dumps(rows, separators=(",", ":")) + ";"
-links = "const XL=" + json.dumps(json.loads((ROOT / "data" / "links.json").read_text()), separators=(",", ":")) + ";"
-old = new = PAGE.read_text()
+links = "const XL=" + json.dumps(json.loads((ROOT / "data" / "links.json").read_text(encoding="utf-8")), separators=(",", ":")) + ";"
+old = new = PAGE.read_text(encoding="utf-8")
 for name, text in (("PD", line), ("XL", links)):
     new, n = re.subn(rf"^const {name}=.*;$", lambda _: text, new, flags=re.M)
     assert n == 1, f"{name} not found in index.html"
@@ -74,7 +74,7 @@ for o, r in zip(raw, rows):
 table = buf.getvalue()
 
 if "--check" in sys.argv:
-    stale = [p.name for p, want in ((PAGE, new), (CSV, table)) if not p.exists() or p.read_text() != want]
+    stale = [p.name for p, want in ((PAGE, new), (CSV, table)) if not p.exists() or p.read_text(encoding="utf-8") != want]
     sys.exit(f"stale: {', '.join(stale)}. Run tools/build_table.py" if stale else 0)
-PAGE.write_text(new)
-CSV.write_text(table)
+PAGE.write_text(new, encoding="utf-8")
+CSV.write_text(table, encoding="utf-8")
