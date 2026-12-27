@@ -573,7 +573,7 @@ thead th:last-child {
 }
 @container (min-width:1000px) {
   #main > :not(#stage) {
-    width: 760px;
+    width: 860px;
     justify-self: center;
   }
 }
@@ -667,9 +667,9 @@ footer.links a {
     top: 12px;
     align-self: start;
   }
-  /* Fill the window, less 21rem for the header and controls, but don't get much taller than wide: the ribbon wouldn't grow */
+  /* Fill the window, less 23rem for the header and controls, but don't get much taller than wide: the ribbon wouldn't grow */
   #stage {
-    height: clamp(min(58vh, 700px), 100svh - 21rem, 125cqw);
+    height: clamp(min(58vh, 700px), 100svh - 23rem, 125cqw);
   }
 }
 @media (min-width: 1240px) {
