@@ -245,9 +245,13 @@ const SP=[[0,0],[-.22,-.25],[.22,-.25],[-.22,.25],[.22,.25]];
 function readable(t,d){const g=t.g,m=(t.i+.5)/g.n,[nx,ny]=frame(g,m)[0];const face=Math.abs(nx*d[0]+ny*d[1]);if(face<.35)return 0;
  for(const[u,v]of SP){const p=at(g,m+u/g.n);p[2]+=v*S.h;if(cast(p,d))return 0}return face}
 const score=(az,el)=>{const d=cam(az,el).d;let n=0;for(const t of T){t.vis=readable(t,d);n+=t.vis?1:0}return n};
-// Brightness can't say which tiles are the closest, so they are outlined too: the same eight as in the list, less any poor matches
-const kin=()=>new Set(colv()?[]:closest().filter(z=>sim(S.sel,z)>=.3));
-const closest=()=>!S.sel?[]:colv()?T.filter(t=>t.Z!=S.sel&&fam(t)).map(t=>t.Z):T.filter(t=>t.Z!=S.sel).map(t=>[t.Z,sim(S.sel,t.Z)]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0]);
+const ranked=()=>T.filter(t=>t.Z!=S.sel).map(t=>[t.Z,sim(S.sel,t.Z)]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]);
+// How many elements share the eighth place, when they don't all fit in the list. Which of them get in is then arbitrary: it goes by atomic number
+const tied=(a=ranked())=>a[8]&&a[7][1]-a[8][1]<1e-9?a.filter(x=>Math.abs(x[1]-a[7][1])<1e-9).length:0;
+// Brightness can't say which tiles are the closest, so they are outlined too: the same eight as in the list, less any poor matches.
+// If the eighth place is tied, all that share it are outlined, or none of them if that is most of the table
+const kin=()=>{if(!S.sel||colv())return new Set;const a=ranked(),n=tied(a),e=a[7]?.[1]+(n>a.length/2?1e-9:-1e-9);return new Set(a.filter((x,i)=>x[1]>=.3&&(n?x[1]>e:i<8)).map(x=>x[0]))};
+const closest=()=>!S.sel?[]:colv()?T.filter(t=>t.Z!=S.sel&&fam(t)).map(t=>t.Z):ranked().slice(0,8).map(x=>x[0]);
 // Best view. With a selection: that tile must be readable, square-on if possible, then show as many of its closest (or its column) as possible, then the rest by similarity
 function best(){const sel=S.sel?T[S.sel-1]:null,G=Math.PI/180,top=new Set(closest()),w=T.map(t=>!sel?1:.1*(colv()?.1:shade(sim(S.sel,t.Z)??0)**2));
  const val=(a,e,min)=>{const d=cam(a,e).d;let f=0;if(sel){f=readable(sel,d);if(f<min)return -1}let n=3*f;T.forEach((t,i)=>{const v=readable(t,d);if(v)n+=w[i]*(sel?v:1)+(top.has(t.Z)?2:0)});return n};
@@ -332,7 +336,7 @@ const SHOTS=[[12,(k,az,ar)=>far(az,.32+.16*Math.sin(TAU*k),0,ar)],[11,(k,az,ar)=
  [18,(k,az)=>{const a=az+TAU*k,t=a+TAU/4-1.05,r=air().rim(t);return fly([cx0+r*Math.cos(t),cy0+r*Math.sin(t),-Zt-1.6-S.h+(Zt+2.8+S.h)*k],a,1.2*(k-.5),-.3*Math.sin(Math.PI*k))}],
  [13,(k,az,ar)=>far(az,.32+.6*Math.sin(Math.PI*k),TAU*ease(k),ar)],[RIDE+2*3,(k,az,ar,Z)=>{const r=air().ride(Z||61),t=k*(RIDE+6)-3,home=(a=az)=>far(a,.32,0,ar);return!r?far(az,-.5,0,ar):t<=r.span||r.span>RIDE-CUT?r(t):blend(r(t),home(),(t-r.span)/CUT,[[r(r.span),home(az-.16*(t-r.span))]])}]],CUT=3,LOOP=SHOTS.reduce((a,s)=>a+s[0]-CUT,0);
 function tour(t,az0,ar,Z){let u=t%LOOP,i=0;while(u>=SHOTS[i][0]-CUT)u-=SHOTS[i++][0]-CUT;const az=az0+.16*t,shot=(j,v,z=az)=>SHOTS[j][1](v/SHOTS[j][0],z,ar,Z),now=shot(i,u);if(u>=CUT)return now;const j=(i||SHOTS.length)-1,d=SHOTS[j][0]-CUT,then=v=>[shot(j,d+v,az-.16*(u-v)),shot(i,v,az-.16*(u-v))];return blend(shot(j,d+u),now,u/CUT,[0,.2,.4,.6,.8].map(q=>then(q*u)))}
-self.PT={kin,tone,emph,RIDE,CUT,cast,fall,bend,tour,LOOP,air,cam,above,route,dip,links,LONG,XL,split,regions,RANK,PROPS,shared,parts,stacked,pettifor,at,frame,track:()=>G,PD,gaps,closest,sim,S,geom,best,score,T,B,conf,X};
+self.PT={kin,tied,tone,emph,RIDE,CUT,cast,fall,bend,tour,LOOP,air,cam,above,route,dip,links,LONG,XL,split,regions,RANK,PROPS,shared,parts,stacked,pettifor,at,frame,track:()=>G,PD,gaps,closest,sim,S,geom,best,score,T,B,conf,X};
 geom();
 if(self.document&&$('c').getContext){
 const cv=$('c'),gl=cv.getContext('webgl',{antialias:true});
@@ -419,10 +423,12 @@ function near(){rel=closest();const x=S.sel,A=x?E[x-1][0]:'',y=partner();
  if(isOpen('colour'))colours();if(isOpen('compare'))y?why(x,y):$('why').textContent=x?`There is too little data on ${A}.`:'Tap an element on the ribbon to start.';
  if(isOpen('mix'))tri();if(isOpen('line'))audit();
  $('cap').textContent='The whole table laid flat: s, f, d, p. Tap a cell to select it. '+(S.view=='prop'?'Coloured as on the ribbon.':!colv()&&x?'Stronger colour means more similar, and the closest are outlined.':'Faint cells are blocked or edge-on.')}
+const tie=()=>{const a=ranked(),n=tied(a),e=a[7]?.[1],p=Math.round(e*100)+'%',tap='. Tap one to compare.';
+ return e<.3?tap+' Only matches of 30% or more are outlined.':!n?', outlined on the ribbon'+tap:tap+(n>a.length/2?` ${n} elements tie at ${p}, so those aren't outlined.`:` ${n} elements tie at ${p}, so they are all outlined.`)};
 function colours(){$('viewnote').textContent=S.view=='col'?'Changes only the ribbon\'s colours. Tapping a tile highlights the elements stacked in line with it.':VIEW[S.view][1];
  if(S.view=='prop')return legend();
  if(S.view=='col'||!S.sel){$('near').textContent=S.view=='col'?'':'Tap an element to compare from.';return}
- const c=partner();$('near').innerHTML=rel.length?`<p class="lead">Closest to ${E[S.sel-1][0]}${kin().size==rel.length?', outlined on the ribbon':''}. Tap one to compare.${kin().size<rel.length?' Only matches of 30% or more are outlined.':''}</p><div class="row">`+rel.map(z=>`<button data-z="${z}" class="chip" aria-pressed="${z==c}">${E[z-1][0]} <small>${pct(sim(S.sel,z))}</small></button>`).join('')+'</div>':`Not enough data to compare ${E[S.sel-1][0]}.`}
+ const c=partner();$('near').innerHTML=rel.length?`<p class="lead">Closest to ${E[S.sel-1][0]}${tie()}</p><div class="row">`+rel.map(z=>`<button data-z="${z}" class="chip" aria-pressed="${z==c}">${E[z-1][0]} <small>${pct(sim(S.sel,z))}</small></button>`).join('')+'</div>':`Not enough data to compare ${E[S.sel-1][0]}.`}
 const SRC={xtal:['Crystals','strongest substitutions between ions of the same charge in known crystals'],sim:['Our score','closest pairs by Similarity at the current balance']};
 $('audit').innerHTML=`<p class="soft">Changes nothing else. This is Pettifor's line, bent into a ring and left open between its two ends. Each link joins a close pair by running along the line, so longer and deeper always means further apart. Dark links span more than ${LONG} steps.</p><div class="row" id="src" role="group" aria-label="Close pairs from">${Object.entries(SRC).map(([k,v])=>`<button data-src="${k}">${v[0]}</button>`).join('')}</div><svg id="ring" viewBox="0 0 400 400" role="img" aria-label="Elements in Pettifor order around a ring, with links joining close pairs"></svg><p class="soft" id="ringnote"></p><p class="lead" id="longh"></p><div class="row" id="longs"></div>`;
 let linkKey='',LK=[];

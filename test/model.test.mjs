@@ -328,12 +328,22 @@ test('brightness keeps the order of the scores, and shows the relatives of lonel
 });
 
 test('the closest elements are outlined, unless they are poor matches', () => {
-  const {kin, closest, sim} = globalThis.PT;
+  const {kin, tied, closest, sim} = globalThis.PT;
   reset({view: 'sim'});
   const short = T.filter(t => { S.sel = t.Z; assert.ok([...kin()].every(z => z !== t.Z && sim(t.Z, z) >= .3)); return kin().size < closest().length; }).map(t => t.Z);
   assert.deepEqual(short, [2, 10]);
   S.sel = 9; assert.deepEqual([...kin()].sort((a, b) => a - b), [1, 7, 8, 16, 17, 18, 35, 36]);
   S.sel = 2; assert.deepEqual([...kin()], [10]);
+  S.w = [1, 0, 0]; S.sel = 13; // by bonding alone, every 3+ metal is as close to aluminium as the next
+  assert.equal(tied(), 23); assert.equal(kin().size, 23); assert.ok(kin().has(57) && kin().has(71));
+  S.w = [0, 0, 1]; S.sel = 1; // no radius, so by size alone nearly everything ties
+  assert.equal(tied(), 92); assert.equal(kin().size, 0);
+  for (const w of [[1, 0, 0], [0, 1, 0], [0, 0, 1], [.5, .5, 0], [1 / 3, 1 / 3, 1 / 3]]) for (const {Z} of T) { // never splits a tie
+    S.w = w; S.sel = Z;
+    const k = kin(), out = T.filter(t => t.Z !== Z && !k.has(t.Z)).map(t => sim(Z, t.Z)).filter(v => v !== null);
+    assert.ok([...k].every(z => sim(Z, z) > Math.max(...out)), `${Z} at ${w}`);
+  }
+  S.w = [1 / 3, 1 / 3, 1 / 3];
   S.view = 'pet'; S.sel = 9; assert.equal(kin().size, 8);
   S.view = 'col'; assert.equal(kin().size, 0);
   S.sel = 0; S.view = 'sim'; assert.equal(kin().size, 0);
