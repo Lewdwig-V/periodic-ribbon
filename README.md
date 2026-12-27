@@ -26,7 +26,7 @@ Two other layouts are included for comparison. Tiles readable at the best angle,
 ## Highlighting
 
 - **Column:** same block, same position in it.
-- **Similarity:** weighted distance over valence (signed electron count from the nearest closed shell), Pauling electronegativity, ionic radius, common oxidation states and first ionisation energy.
+- **Similarity:** distance over three axes, balanced by dragging a dot in a triangle. *Bonding* is valence (signed electron count from the nearest closed shell) and common oxidation states. *Electron hold* is Pauling electronegativity and first ionisation energy. *Size* is ionic radius. The triangle is coloured by which element is closest at each balance.
 - **Pettifor:** distance along Pettifor's chemical scale, elements 1 to 103.
 
 With a tile selected, "Best angle" guarantees that tile is readable where any angle allows it, then shows as many of its closest elements as it can.
@@ -35,9 +35,10 @@ With a tile selected, "Best angle" guarantees that tile is readable where any an
 
 - The ribbon follows idealised Madelung filling. The 20 elements whose accepted ground states differ are marked with a dot.
 - Helium sits over beryllium, and lutetium under yttrium. The geometry forces both.
-- Similarity scores are a ranking, not a measurement. The scale factors, the falloff and the single charge used for each ionic radius are judgement calls. They sit in `PR`, `val` and `sim` in `index.html`, and `CHARGE` in `tools/build_table.py`.
-- Electronegativity, ionic radius and ionisation energy are correlated, so second-row elements are penalised more than once for being small. F/Cl scores 23, against 83 on the Pettifor scale.
-- Diagonal relationships such as Li/Mg and Be/Al score weakly, because ionic potential isn't one of the properties.
+- Similarity scores are a ranking, not a measurement. The scale factors, the falloff and the single charge used for each ionic radius are judgement calls. They sit in `gaps`, `val` and `sim` in `index.html`, and `CHARGE` in `tools/build_table.py`.
+- Electronegativity and ionisation energy are near-duplicates (r = 0.91 over the 82 elements with full data), so they share a weight. Full Mahalanobis whitening was rejected: it would scale their small residual difference up to the same importance as everything else.
+- Second-row elements still score low against their own columns. F/Cl is 22 at even balance, against 83 on the Pettifor scale.
+- Diagonal relationships such as Li/Mg and Be/Al score modestly, because ionic potential isn't one of the properties.
 - Elements past 103 are left unknown.
 
 ## Development

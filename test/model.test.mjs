@@ -8,7 +8,7 @@ globalThis.self = globalThis;
 globalThis.document = undefined;
 (0, eval)(html.split('<script>')[1].split('</script>')[0]);
 const {S, T, B, X, geom, best, score, closest, conf, sim, PD} = globalThis.PT;
-const reset = o => { Object.assign(S, {H: 2.8, h: .6, lay: 'pair', mode: 'block', view: 'col', sel: 0, wEN: 1, wR: 1, wOx: 1, wIE: 1, wV: 1}, o); geom(); };
+const reset = o => { Object.assign(S, {H: 2.8, h: .6, lay: 'pair', mode: 'block', view: 'col', sel: 0, w: [1 / 3, 1 / 3, 1 / 3]}, o); geom(); };
 
 test('118 tiles in 19 blocks, Z in ribbon order', () => {
   assert.equal(T.length, 118); assert.equal(B.length, 19);
@@ -44,6 +44,16 @@ test('similarity: known pairs', () => {
   assert.ok(sim(8, 16) > sim(8, 10), 'O is closer to S than to Ne');
   assert.equal(sim(3, 104), null);
   assert.equal(sim(12, 30), sim(30, 12));
+});
+
+test('similarity: every weighting is symmetric and bounded', () => {
+  for (const w of [[1, 0, 0], [0, 1, 0], [0, 0, 1], [.2, .5, .3]]) {
+    reset({view: 'sim', w});
+    for (let a = 1; a <= 118; a += 3) for (let b = 1; b <= 118; b += 5) {
+      const v = sim(a, b); assert.equal(v, sim(b, a));
+      if (v !== null) assert.ok(v >= 0 && v <= 1);
+    }
+  }
 });
 
 test('valence', () => {
