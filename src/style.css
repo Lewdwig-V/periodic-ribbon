@@ -296,6 +296,9 @@ thead th:last-child {
 #audit #longh {
   margin: 0;
 }
+#longs {
+  margin-top: 12px;
+}
 #ring {
   display: block;
   width: min(100%, 460px);

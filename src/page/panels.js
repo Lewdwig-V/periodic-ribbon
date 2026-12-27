@@ -171,17 +171,17 @@ function colours() {
     : `Not enough data to compare ${E[S.sel - 1][0]}.`;
 }
 const SRC = {
-  xtal: ['Crystals', 'strongest substitutions between ions of the same charge in known crystals'],
-  sim: ['Our score', 'closest pairs by Similarity at the current balance'],
+  xtal: ['Crystals', 'swap most readily in real crystals, as ions of the same charge'],
+  sim: ['Our score', 'have the closest Similarity scores at the current balance'],
 };
 $('audit').innerHTML =
-  `<p class="soft">Changes nothing else. This is Pettifor's line, bent into a ring and left open between its two ends. Each link joins a close pair by running along the line, so longer and deeper always means further apart. Dark links span more than ${LONG} steps.</p><div class="row" id="src" role="group" aria-label="Close pairs from">${Object.entries(
+  `<p class="soft">In 1984 David Pettifor put the elements in a single line, so that neighbours tend to form compounds with the same crystal structure. Here the line is bent into a ring, from helium round to hydrogen.</p><p class="soft">Can one line keep all similar elements together? Each link joins two that are alike. A short link means the line keeps them close. A long, bold one means it pulls them apart.</p><p class="soft">Alike according to:</p><div class="row" id="src" role="group" aria-label="Alike according to">${Object.entries(
     SRC,
   )
     .map(([k, v]) => `<button data-src="${k}">${v[0]}</button>`)
     .join(
       '',
-    )}</div><svg id="ring" viewBox="0 0 400 400" role="img" aria-label="Elements in Pettifor order around a ring, with links joining close pairs"></svg><p class="soft" id="ringnote"></p><p class="lead" id="longh"></p><div class="row" id="longs"></div>`;
+    )}</div><svg id="ring" viewBox="0 0 400 400" role="img" aria-label="Elements in Pettifor order around a ring, with links joining similar pairs"></svg><p class="soft" id="ringnote"></p><div id="long"><p class="lead" id="longh">Alike, but far apart on the line</p><p class="soft">The number is how many steps apart they are. Tap a pair to see it on the ring.</p><div class="row" id="longs"></div></div>`;
 let linkKey = '',
   LK = [];
 function audit() {
@@ -246,8 +246,8 @@ function audit() {
   for (const b of $('src').children) b.setAttribute('aria-pressed', b.dataset.src == S.src);
   const nf = own.filter(l => l[2] > LONG).length;
   $('ringnote').textContent =
-    `The ${LK.length} ${SRC[S.src][1]}. ${far.length} are long links.${x ? (own.length ? ` ${E[x - 1][0]} has ${own.length}, ${nf || 'none'} of them long.` : ` None involve ${E[x - 1][0]}.`) : ''}`;
-  $('longh').textContent = far.length ? 'Long links' : '';
+    `These are the ${LK.length} pairs that ${SRC[S.src][1]}. The line keeps ${LK.length - far.length} of them within ${LONG} steps of each other and separates ${far.length || 'none'}.${x ? (own.length ? ` ${E[x - 1][0]} is in ${own.length} of them, and ${nf || 'none'} ${nf == 1 ? 'is' : 'are'} far apart.` : ` ${E[x - 1][0]} is in none of them.`) : ''}`;
+  $('long').hidden = !far.length;
   $('longs').innerHTML = far
     .map(
       l =>
