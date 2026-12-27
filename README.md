@@ -26,26 +26,28 @@ Four other layouts are included for comparison. Tiles readable out of 118, with 
 
 | Layout | Best angle | Average over a turn, camera 26° up | Stacked similarity |
 |---|---|---|---|
-| Paired lobes | 83 | 59 | 63 |
-| All loops on one side | 61 | 48 | 63 |
-| Concentric | 65 | 38 | 63 |
-| Schaltenbrand 1920 | 59 | 46 | 64 |
-| Crookes 1898 | 104 | 55 | 43 |
+| Paired lobes | 83 | 59 | 85 |
+| All loops on one side | 61 | 48 | 85 |
+| Concentric | 65 | 38 | 85 |
+| Schaltenbrand 1920 | 59 | 46 | 86 |
+| Crookes 1898 | 104 | 55 | 67 |
 
 ![The Crookes layout at its best angle](docs/crookes.png)
 
 *The Crookes layout at its best angle. The ribbon traces a figure-eight, seven elements to a lobe. Noble gases sit alone where it crosses itself, and the long diagonals carry triads such as Fe, Co, Ni. The dotted arcs at lower left are blanks that keep Hf and Rf in the right column.*
 
-"Stacked similarity" is how alike elements directly above one another are, out of 100, using the Similarity score below at even balance. Random pairs average 28. "Readable" means the tile's central area is unblocked and it faces within about 70° of the camera, from inside or outside the loop.
+"Stacked similarity" is the average Similarity score, described below, of elements directly above one another, at even balance. Chance would be 50. "Readable" means the tile's central area is unblocked and it faces within about 70° of the camera, from inside or outside the loop.
 
 ## Highlighting
 
 - **Column:** same block, same position in it.
-- **Similarity:** distance over three axes, balanced by dragging a dot in a triangle. *Bonding* is valence (signed electron count from the nearest closed shell) and common oxidation states. *Electron hold* is Pauling electronegativity and first ionisation energy. *Size* is ionic radius. The triangle is coloured by which element is closest at each balance.
+- **Similarity:** distance over three axes, balanced by dragging a dot in a triangle. *Bonding* is valence (signed electron count from the nearest closed shell) and common oxidation states. *Electron hold* is Pauling electronegativity and first ionisation energy. *Size* is ionic radius, compared by ratio. The triangle is coloured by which element is closest at each balance.
 - **Pettifor:** distance along Pettifor's chemical scale, elements 1 to 103.
 - **Property:** electronegativity, ionic radius, ionisation energy or highest common oxidation state, coloured by rank so that small trends such as the lanthanide contraction stay visible.
 
-In Similarity and Pettifor views, picking a second element shows both sets of values and which gaps account for the score.
+Similarity and Pettifor scores are percentiles: 88 means closer than 88% of all comparable pairs. Shading exaggerates the top of that scale so close matches stand out.
+
+In those two views, picking a second element shows both sets of values and which gaps account for the score.
 
 With a tile selected, "Best angle" guarantees that tile is readable where any angle allows it, then shows as many of its closest elements as it can.
 
@@ -53,18 +55,32 @@ With a tile selected, "Best angle" guarantees that tile is readable where any an
 
 - The ribbon follows idealised Madelung filling. The 20 elements whose accepted ground states differ are marked with a dot.
 - Helium sits over beryllium, and lutetium under yttrium. The geometry forces both.
-- Similarity scores are a ranking, not a measurement. The scale factors, the falloff and the list of common oxidation states are judgement calls. They sit in `parts`, `val` and `alike` in `index.html`.
+- Similarity scores are a ranking, not a measurement. The scale factors, the even balance and the list of common oxidation states are judgement calls, checked in the next section. They sit in `parts`, `val` and `S.w` in `index.html`.
 - Ionic radii are compared at the charges two elements share. If they share none, each uses its usual charge (`CHARGE` in `tools/build_table.py`), so an anion can end up measured against a cation.
 - Electronegativity and ionisation energy are near-duplicates (r = 0.91 over the 82 elements with full data), so they share a weight. Full Mahalanobis whitening was rejected: it would scale their small residual difference up to the same importance as everything else.
-- Second-row elements still score low against their own columns. F/Cl is 22 at even balance, against 83 on the Pettifor scale.
-- Diagonal relationships such as Li/Mg and Be/Al score modestly, because their valences and oxidation states differ, even where their sizes match.
-- Elements past 103 are left unknown.
+- Second-row elements are underrated against their own columns. In crystals F/Cl is among the strongest substitutions of all; here it is only at the 58th percentile, because electronegativity and ionisation energy pull it down. N/P is at the 23rd, mostly because N³⁺ and N⁵⁺ have tiny notional radii.
+- Elements past 103 are left unknown, because too little has been measured.
+
+## Checking the scores
+
+`tools/benchmark.py` compares Similarity with how readily elements replace each other in real crystals, using substitution strengths mined from the ICSD by [Hautier et al. (2011)](https://doi.org/10.1021/ic102031h) and shipped with pymatgen. On 607 pairs of same-charge ions:
+
+| Score | Rank correlation |
+|---|---|
+| Similarity, even balance | 0.58 |
+| Similarity, radii compared by difference | 0.51 |
+| Pettifor | 0.43 |
+
+Fitting the three weights to this data did not help on held-out elements (0.57 against 0.58), so even balance stays the default. Radii were switched from differences to ratios because of this test, so the 0.58 is not a fully independent check.
+
+Substitution is one kind of similarity, and a strict one about size: Be/Mg is in its bottom tenth. The benchmark checks the score; it does not define it.
 
 ## Development
 
 ```sh
 node --test                          # geometry, layouts, visibility and similarity
 python tools/build_table.py --check  # embedded data matches data/
+python tools/benchmark.py            # needs pymatgen and scipy
 ```
 
 To refresh the data, run `tools/fetch_data.py`, then `tools/build_table.py`.

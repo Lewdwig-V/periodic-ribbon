@@ -7,7 +7,7 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 globalThis.self = globalThis;
 globalThis.document = undefined;
 (0, eval)(html.split('<script>')[1].split('</script>')[0]);
-const {S, T, B, X, geom, best, score, closest, conf, sim, PD, at, frame, track, parts, gaps, stacked, anyPair, RANK, shared} = globalThis.PT;
+const {S, T, B, X, geom, best, score, closest, conf, sim, PD, at, frame, track, parts, gaps, stacked, pettifor, RANK, shared} = globalThis.PT;
 const reset = o => { Object.assign(S, {H: 2.8, h: .6, lay: 'pair', mode: 'block', view: 'col', sel: 0, w: [1 / 3, 1 / 3, 1 / 3]}, o); geom(); };
 
 test('118 tiles in 19 blocks, Z in ribbon order', () => {
@@ -91,8 +91,27 @@ test('the breakdown adds up to the axes used for scoring', () => {
 
 test('stacked neighbours beat random pairs, orbital layouts beat Crookes', () => {
   const n = {};
-  for (const lay of ['pair', 'sch', 'cro']) { reset({lay}); n[lay] = stacked(); assert.ok(n[lay] > anyPair()); }
+  for (const lay of ['pair', 'sch', 'cro']) { reset({lay}); n[lay] = stacked(); assert.ok(n[lay] > .5); }
   assert.ok(n.pair > n.cro && n.sch > n.cro);
+});
+
+test('scores are percentiles: they average one half and follow the gaps', () => {
+  for (const w of [[1 / 3, 1 / 3, 1 / 3], [.7, .1, .2]]) {
+    reset({view: 'sim', w});
+    const all = [];
+    for (let a = 1; a < 103; a++) for (let b = a + 1; b <= 103; b++) {
+      const g = gaps(a, b); if (g) all.push([g[0] * w[0] + g[1] * w[1] + g[2] * w[2], sim(a, b)]);
+    }
+    assert.ok(Math.abs(all.reduce((s, x) => s + x[1], 0) / all.length - .5) < 1e-9);
+    all.sort((p, q) => p[0] - q[0]);
+    for (let i = 1; i < all.length; i++) assert.ok(all[i][1] <= all[i - 1][1]);
+  }
+  assert.ok(pettifor(9, 17) > pettifor(3, 12));
+});
+
+test('radii are compared by ratio', () => {
+  const r = (z, q) => PD[z - 1][6][q];
+  assert.ok(Math.abs(gaps(9, 17)[2] - (Math.log(r(17, -1) / r(9, -1)) / .35) ** 2) < 1e-9);
 });
 
 test('property ranks run 0 to 1 and keep order', () => {
