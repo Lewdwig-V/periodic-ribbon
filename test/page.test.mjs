@@ -354,29 +354,46 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.close();
   });
 
-  test('touch: one finger rotates, two fingers move and zoom', async () => {
-    const p = await open(390, 844),
-      a = await p.state();
+  test('touch: one finger rotates, two fingers move and zoom the spot between them', async () => {
+    const p = await open(390, 844);
+    const a = await p.state();
     await p.fingers([[150, 400]], [[190, 430]]);
     const b = await p.state();
     near(b.az, a.az - 40 * 0.009);
     near(b.el, a.el + 30 * 0.007);
     assert.equal(b.zoom, 1);
-    await p.fingers(
-      [
-        [120, 400],
-        [220, 400],
-      ],
-      [
-        [130, 440],
-        [270, 440],
-      ],
-    );
-    const c = await p.state();
-    assert.deepEqual([c.az, c.el], [b.az, b.el]);
-    near(c.zoom, 1.4, 0.02);
-    near(c.px, 30, 1);
-    near(c.py, 40, 1);
+    const pinch = ([x, y], from, [X, Y], to) =>
+      p.fingers(
+        [
+          [x - from, y],
+          [x + from, y],
+        ],
+        [
+          [X - to, Y],
+          [X + to, Y],
+        ],
+      );
+    for (const Z of [17, 60, 111]) {
+      await p.set({zoom: 1, px: 0, py: 0});
+      const [x, y] = await spot(p, Z);
+      await pinch([x, y], 40, [x + 20, y - 30], 72);
+      (await spot(p, Z)).forEach((v, i) => near(v, [x + 20, y - 30][i], 1.5));
+      const c = await p.state();
+      assert.deepEqual([c.az, c.el], [b.az, b.el]);
+      near(c.zoom, 1.8, 0.02);
+      await pinch([x + 20, y - 30], 72, [x, y], 40); // and back
+      const d = await p.state();
+      near(d.zoom, 1, 0.02);
+      near(d.px, 0, 2);
+      near(d.py, 0, 2);
+      // At the limit it still moves with the fingers, but spreading them does nothing more
+      await p.set({zoom: 8, px: 0, py: 0});
+      await pinch([x, y], 40, [x + 20, y - 30], 72);
+      const e = await p.state();
+      assert.equal(e.zoom, 8);
+      near(e.px, 20, 1);
+      near(e.py, -30, 1);
+    }
     await p.close();
   });
 
