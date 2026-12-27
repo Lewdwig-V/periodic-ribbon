@@ -308,3 +308,21 @@ test('a boarded ride never snaps round or touches the ribbon, from boarding to p
     }
   }
 });
+
+test('brightness keeps the order of the scores, and shows the relatives of lonely elements without flooding crowded ones', () => {
+  const {tone, emph, sim} = globalThis.PT, lit = (Z, z) => { S.sel = Z; return emph(T[z - 1]); };
+  reset({});
+  for (const view of ['sim', 'pet']) {
+    S.view = view;
+    for (const {Z} of T) {
+      S.sel = Z;
+      assert.ok(tone() >= 1 && tone() <= 3, `${view} ${Z} ${tone()}`);
+      const a = T.filter(t => sim(Z, t.Z) !== null).map(t => [sim(Z, t.Z), emph(t)]).sort((p, q) => p[0] - q[0]);
+      a.forEach((p, i) => assert.ok(p[1] >= 0 && p[1] <= 1 && (!i || p[1] >= a[i - 1][1])));
+    }
+  }
+  S.view = 'sim';
+  for (const z of [7, 17, 35]) assert.ok(lit(9, z) > .4, `F to ${z}: ${lit(9, z)}`); // were .19, .19 and .09
+  for (const Z of [26, 60, 82]) { S.sel = Z; assert.equal(tone(), 3); }
+  S.sel = 0; S.view = 'col';
+});

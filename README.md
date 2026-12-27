@@ -17,6 +17,7 @@ Use the [live version](https://lewdwig-v.github.io/periodic-ribbon/), or downloa
 - **Families:** with colours set to Column, tapping a tile highlights the elements stacked in line with it. Which elements those are depends on the layout.
 - **Colour:** red is the s block, blue is p, yellow is d and magenta is f. Darker tiles are the inside of the ribbon, seen on the far side of a loop.
 - **Shading:** in Similarity and Pettifor views, stronger colour means closer to the selected element, which has a solid outline. The element it is being compared with has a dashed one. In Property view, one blue scale replaces the block colours. Hatched tiles have no usable data.
+- **Brightness is not the raw score.** In Similarity view, for an element with a crowd of close relatives, such as lead, the score is cubed so the nearest stand out. For one with few, such as fluorine, the curve eases towards a straight line, or chlorine and bromine would all but vanish. So compare brightness within one selection, and percentages between selections. Pettifor's scale is evenly spaced, so there the score is always cubed. In dark mode, faded yellow tiles look brown, because that is what dark yellow is.
 - **Dot beside the atomic number:** the element's accepted ground state differs from idealised filling.
 - **Dotted outline:** ribbon that carries no element.
 

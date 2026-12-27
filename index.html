@@ -136,7 +136,7 @@ const dip=n=>.62*RR*(n/102)**.6;
 function route(p,q){const n=Math.abs(q-p),m=Math.max(14,Math.ceil(n*1.2)),o=[];for(let i=0;i<=m;i++){const t=i/m;o.push(ringP(p+(q-p)*t,RR-dip(n)*(1-Math.abs(2*t-1)**5)))}return o}
 // Which score rates a pair much higher, if either: 'pet', 'sim' or ''
 const split=(x,y)=>{const a=alike(x,y),b=pettifor(x,y);return a==null||b==null||Math.abs(a-b)<.3?'':a<b?'pet':'sim'};
-// Display only: spreads out the top of the scale, where the interesting pairs are
+// Weighs tiles when choosing the best angle: spreads out the top of the scale, where the interesting pairs are
 const shade=v=>v**3,pct=v=>Math.min(99,Math.round(v*100));
 // Mean score of elements stacked directly above one another in this layout
 function stacked(){const c={};let s=0,n=0;for(const t of T){const p=c[t.col];if(p){const v=alike(p,t.Z);if(v!=null){s+=v;n++}}c[t.col]=t.Z}return s/n}
@@ -151,7 +151,10 @@ const RANK=Object.fromEntries(Object.entries(PROPS).map(([k,p])=>{const v=T.map(
  return[k,{v,o,r:v.map(x=>x==null?null:(o.indexOf(x)+o.lastIndexOf(x))/2/(o.length-1))}]}));
 const colv=()=>S.view=='col'||S.view=='prop';
 const fam=t=>{const s=T[S.sel-1];return !S.sel||t.col==s.col};
-const emph=t=>{if(S.view=='prop')return RANK[S.prop].r[t.Z-1]??-1;if(!S.sel)return 1;if(S.view=='col')return fam(t)?1:.38;const v=sim(S.sel,t.Z);return v==null?-1:shade(v)};
+// Display only. Cubing the score thins out a crowd, but blacks out the relatives of an element that has no close ones, such as F.
+// So ease off, as far as a straight line, until the twelfth closest element shows at 30%
+let toneKey='',toneBy=3;const tone=()=>{const k=[S.sel,S.view,S.w].join();if(k!=toneKey){toneKey=k;const v=T.map(t=>t.Z==S.sel?0:sim(S.sel,t.Z)??0).sort((a,b)=>b-a)[11];toneBy=Math.min(3,Math.max(1,Math.log(.3)/Math.log(Math.min(.99,Math.max(.01,v)))))}return toneBy};
+const emph=t=>{if(S.view=='prop')return RANK[S.prop].r[t.Z-1]??-1;if(!S.sel)return 1;if(S.view=='col')return fam(t)?1:.38;const v=sim(S.sel,t.Z);return v==null?-1:v**tone()};
 const conf=t=>{const noble=[0,2,10,18,36,54,86][t.b.per-1],v=B.filter(b=>b.per==t.b.per&&b.j<=t.b.j).map(b=>[b.shell+L[b.l],b==t.b?t.q+1:b.n]);
  return (noble?'['+E[noble-1][0]+'] ':'')+v.sort((a,b)=>a[0][0]-b[0][0]||L.indexOf(a[0][1])-L.indexOf(b[0][1])).map(a=>a[0]+a[1]).join(' ')};
 const sup=s=>s.replace(/([spdf])(\d+)/g,'$1<sup>$2</sup>');
@@ -162,7 +165,7 @@ const LAY={pair:['Paired lobes','s and d on one side of the spine, p and f on th
  four:['Janet’s lemniscate, 1928','One lobe per block, after Charles Janet’s flat diagram, here given height. The small ring joining the lobes is ours, and the s tiles are twice as wide so that they stay readable.'],nest:['Janet’s tubes, 1928','Four nested loops of 2, 6, 10 and 14 touching along one line, as Charles Janet drew them, stood on end. The s loop sits behind up to three walls.'],conc:['Concentric','Loops share a centre, with s innermost, then p, d and f. The rings are evenly spaced because each block holds four more elements than the last: 2, 6, 10, 14. Top view shows it best. The loops never touch, so dotted links, which carry no elements, have to bridge them.'],
  sch:['Schaltenbrand, 1920','Four nested coils of 2, 6, 10 and 14, but cut by family rather than by orbital. H and He share the smallest coil with the halogens and noble gases, so helium sits over neon. Idealised from his figure and extended to 118.'],
  cro:['Crookes, 1898','A figure-eight with seven elements to a lobe. Noble gases and the iron, ruthenium and osmium triads sit at the crossing. He spaced heights by atomic weight; this uses equal steps. The lanthanides, actinides and blanks are our extension.']};
-const VIEW={col:['Column',''],sim:['Similarity','Shaded by closeness to the selected element, using the weights under Similarity mix. Scores are the percentage of all pairs that are less alike. Hatched means too little data to compare.'],pet:['Pettifor','Shaded by distance along Pettifor\'s 1984 chemical scale, which ranks elements 1 to 103 by how they behave in binary compounds. Scores are the percentage of all pairs further apart on it. Hatched means unranked.'],prop:['Property','Shaded by rank, so small differences still show. Hatched means no value.']};
+const VIEW={col:['Column',''],sim:['Similarity','Shaded by closeness to the selected element, using the weights under Similarity mix. Scores are the percentage of all pairs that are less alike. Brightness adapts to the element selected, so use the percentages to compare one selection with another. Hatched means too little data to compare.'],pet:['Pettifor','Shaded by distance along Pettifor\'s 1984 chemical scale, which ranks elements 1 to 103 by how they behave in binary compounds. Scores are the percentage of all pairs further apart on it. Hatched means unranked.'],prop:['Property','Shaded by rank, so small differences still show. Hatched means no value.']};
 const MODE={block:['Equal drop per block','Each block drops H/4, so slopes stay shallow. Short periods take less than H.'],period:['Equal drop per period','Every period drops exactly H. Period 1 has to fall that far in two tiles, hence the steep start.']};
 const LOOPS={arc:['Circles','Radius follows block capacity, 1:3:5:7. Curvature jumps at every join.'],cloth:['Clothoids','Curvature climbs from zero and returns to zero on every loop, and the slope eases too, so nothing jumps at the joins. Tiles keep their width and their column.']};
 const bends=()=>S.loop=='cloth'&&(S.lay=='pair'||S.lay=='nest');
@@ -327,7 +330,7 @@ const SHOTS=[[12,(k,az,ar)=>far(az,.32+.16*Math.sin(TAU*k),0,ar)],[11,(k,az,ar)=
  [18,(k,az)=>{const a=az+TAU*k,t=a+TAU/4-1.05,r=air().rim(t);return fly([cx0+r*Math.cos(t),cy0+r*Math.sin(t),-Zt-1.6-S.h+(Zt+2.8+S.h)*k],a,1.2*(k-.5),-.3*Math.sin(Math.PI*k))}],
  [13,(k,az,ar)=>far(az,.32+.6*Math.sin(Math.PI*k),TAU*ease(k),ar)],[RIDE+2*3,(k,az,ar,Z)=>{const r=air().ride(Z||61),t=k*(RIDE+6)-3,home=(a=az)=>far(a,.32,0,ar);return!r?far(az,-.5,0,ar):t<=r.span||r.span>RIDE-CUT?r(t):blend(r(t),home(),(t-r.span)/CUT,[[r(r.span),home(az-.16*(t-r.span))]])}]],CUT=3,LOOP=SHOTS.reduce((a,s)=>a+s[0]-CUT,0);
 function tour(t,az0,ar,Z){let u=t%LOOP,i=0;while(u>=SHOTS[i][0]-CUT)u-=SHOTS[i++][0]-CUT;const az=az0+.16*t,shot=(j,v,z=az)=>SHOTS[j][1](v/SHOTS[j][0],z,ar,Z),now=shot(i,u);if(u>=CUT)return now;const j=(i||SHOTS.length)-1,d=SHOTS[j][0]-CUT,then=v=>[shot(j,d+v,az-.16*(u-v)),shot(i,v,az-.16*(u-v))];return blend(shot(j,d+u),now,u/CUT,[0,.2,.4,.6,.8].map(q=>then(q*u)))}
-self.PT={RIDE,CUT,cast,fall,bend,tour,LOOP,air,cam,above,route,dip,links,LONG,XL,split,regions,RANK,PROPS,shared,parts,stacked,pettifor,at,frame,track:()=>G,PD,gaps,closest,sim,S,geom,best,score,T,B,conf,X};
+self.PT={tone,emph,RIDE,CUT,cast,fall,bend,tour,LOOP,air,cam,above,route,dip,links,LONG,XL,split,regions,RANK,PROPS,shared,parts,stacked,pettifor,at,frame,track:()=>G,PD,gaps,closest,sim,S,geom,best,score,T,B,conf,X};
 geom();
 if(self.document&&$('c').getContext){
 const cv=$('c'),gl=cv.getContext('webgl',{antialias:true});
