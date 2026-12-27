@@ -25,6 +25,7 @@ Use the [live version](https://lewdwig-v.github.io/periodic-ribbon/), or downloa
 - **Loop size is block capacity.** Tiles have equal width *w*, so a block of 2(2l+1) tiles closes into a loop of radius (2l+1)w/π: ratios 1:3:5:7.
 - **One shared tangent.** Loops meet the spine with the same heading, so any block can follow any other without a kink in plan. The join is tangent-continuous (G1), not smooth: curvature jumps where loop sizes change, and the ribbon's slope can change between blocks.
 - **Paired lobes.** s and d curl one way, p and f the other, so at most two loops nest. The cost is that the two sides read in opposite directions.
+- **Concentric.** Centring the loops makes distance from the axis stand for the block: s innermost, then p, d and f. Each block holds four more elements than the last, so the rings are evenly spaced, 2*w*/π apart. The cost is that they never touch, so the ribbon has to jump between them, and the outer rings hide the inner ones.
 - **Pitch.** By default each block drops H/4. Ribbon height must stay under H/4, or turns collide where a four-block period crosses the spine.
 
 Six other layouts are included, five of them after historical designs. Tiles readable out of 118, with H = 2.8 and height = 0.6 tile widths:

@@ -211,6 +211,14 @@ test('growth from above shows the lanthanide contraction', () => {
   assert.ok(T.filter(t => t.Z <= 103 && !self.PT.above(t)).every(t => v[t.Z - 1] === null));
 });
 
+test('concentric rings, as drawn, are evenly spaced with s innermost', () => {
+  reset({lay: 'conc'});
+  const R = [[], [], [], []];
+  for (const g of track()) g.tiles.forEach((z, i) => { if (z) { const p = at(g, (i + .5) / g.tiles.length); R[T[z - 1].b.l].push(Math.hypot(p[0], p[1])); } });
+  assert.equal(R.flat().length, 118);
+  R.forEach((a, l) => a.forEach(r => assert.ok(Math.abs(r - (2 * l + 1) / Math.PI) < 1e-9))); // so each step out is 2/pi
+});
+
 test('valence', () => {
   const v = Object.fromEntries([1, 2, 6, 7, 11, 17, 18, 21, 26, 29, 30, 60, 92].map(z => [z, PD[z - 1][9]]));
   assert.deepEqual(v, {1: 1, 2: 0, 6: 4, 7: -3, 11: 1, 17: -1, 18: 0, 21: 3, 26: 8, 29: 1, 30: 2, 60: 3, 92: 6});
