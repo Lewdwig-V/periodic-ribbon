@@ -68,6 +68,8 @@ Similarity and Pettifor answer different questions, and neither is the reference
 
 With a tile selected, "Best angle" guarantees that tile is readable where any angle allows it, then shows as many of its closest elements as it can.
 
+"Top view" looks straight down, giving a plan of the layout. Only the uppermost turn of each loop shows from there, and labels can't be read.
+
 ## The lanthanide contraction
 
 *Growth from above*, one of the Property colours, compares each ion's radius with the element one period up in the same block, at the charges they share. The 5d row turns pale straight after the f loop, with nothing tuned to make it happen:

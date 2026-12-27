@@ -231,15 +231,15 @@ if(self.document&&$('c').getContext){
 const cv=$('c'),gl=cv.getContext('webgl',{antialias:true});
 if(!gl)$('stage').textContent='This view needs WebGL, which this browser has turned off. The flat table still works.';
 const col={s:[.851,.227,.149],p:[.114,.373,.82],d:[.961,.722,.11],f:[.659,.165,.47]};
-let prog,buf,nv=0,U={},tex;
+let prog,buf,nv=0,nc=0,U={},tex;
 const FL=13; // x y z nx ny tx ty u v id col
 if(gl){const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));gl.attachShader(prog,o)};
  prog=gl.createProgram();
- sh(gl.VERTEX_SHADER,`attribute vec3 P;attribute vec4 N;attribute vec4 A;attribute float Q,Wt;varying float slot,wide;uniform vec3 r,u,d,o;uniform vec2 k,pan;varying vec4 a;varying vec2 g;
- void main(){vec3 q=P-o;gl_Position=vec4(dot(q,r)*k.x+pan.x,dot(q,u)*k.y+pan.y,-dot(q,d)/60.,1.);a=A;slot=Q;wide=Wt;g=vec2(dot(N.xy,d.xy),dot(N.zw,r.xy));}`);
+ sh(gl.VERTEX_SHADER,`attribute vec3 P;attribute vec4 N;attribute vec4 A;attribute float Q,Wt;varying float slot,wide;uniform vec3 r,u,d,o;uniform vec2 k,pan;uniform float cw;varying vec4 a;varying vec2 g;
+ void main(){vec3 q=P-o;float cap=step(1.5,A.y);q.xy+=N.xy*(A.y*2.-5.)*cap*cw;gl_Position=vec4(dot(q,r)*k.x+pan.x,dot(q,u)*k.y+pan.y,cap>.5&&Q>7.&&cw>.069?-.9:-dot(q,d)/60.,1.);a=A;slot=Q;wide=Wt;g=vec2(cap>.5?1.:dot(N.xy,d.xy),dot(N.zw,r.xy));}`);
  sh(gl.FRAGMENT_SHADER,`precision highp float;varying vec4 a;varying vec2 g;uniform float h;uniform vec3 bg,C[4];uniform sampler2D t;varying float slot,wide;uniform float pm;uniform vec3 M[3];
  void main(){float id=floor(a.z+.5),l=floor(a.w+.5);vec3 c;float out_=step(0.,g.x);
- if(id<0.){vec2 e=vec2(mod(a.x*wide,.15)-.075,abs(a.y-.5)*h-h*.5+.045);if(length(e)>.026)discard;gl_FragColor=vec4(vec3(.55),1.);return;}
+ if(id<0.){if(a.y>1.5){if(fract(a.x*wide/.15)>.5)discard;gl_FragColor=vec4(vec3(.55),1.);return;}vec2 e=vec2(mod(a.x*wide,.15)-.075,abs(a.y-.5)*h-h*.5+.045);if(length(e)>.026)discard;gl_FragColor=vec4(vec3(.55),1.);return;}
  c=l<.5?C[0]:l<1.5?C[1]:l<2.5?C[2]:C[3];
  float flag=floor((slot+2.)/10.),v=slot-10.*flag;
  vec3 ink=(l>1.5&&l<2.5)?vec3(.09,.08,.12):vec3(1.);
@@ -247,7 +247,7 @@ if(gl){const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compi
  if(pm>.5){float w=clamp(v,0.,1.);c=w<.5?mix(M[0],M[1],w*2.):mix(M[1],M[2],w*2.-1.);ink=dot(c,vec3(.3,.59,.11))>.5?vec3(.09,.08,.12):vec3(1.);c*=mix(.9,1.,out_);}
  float x=(a.x-.5)*wide*sign(g.y),y=(a.y-.5)*h,q=min(h,a.w-l>.1?.62:.95);vec2 e=vec2(x,y)/q+.5;
  vec2 cell=vec2(mod(id,11.),floor(id/11.));
- float m=texture2D(t,(cell+vec2(clamp(e.x,0.,1.),1.-clamp(e.y,0.,1.)))/11.).a;
+ float m=texture2D(t,(cell+vec2(clamp(e.x,0.,1.),1.-clamp(e.y,0.,1.)))/11.).a*step(a.y,1.5);
  c=mix(c,ink,m);
  float side=(.5-abs(a.x-.5))*wide,edge=min(side,1.);c=mix(c*.6,c,smoothstep(.0,.03,edge));
  if(v<-.5){float k=step(.5,fract((a.x*wide+a.y*h)*7.));c=mix(mix(vec3(.5),bg,.55+.25*k),ink,m*.35);}else if(pm<.5)c=mix(mix(c,bg,.86),c,v);
@@ -260,13 +260,15 @@ function atlas(){if(!gl)return;const c=document.createElement('canvas'),W=2048,q
  T.forEach((t,i)=>{const X0=(i%11+.5)*q,Y=Math.floor(i/11)*q;x.font=`750 ${q*.52}px Archivo,system-ui,sans-serif`;x.fillText(E[i][0],X0,Y+q*.86);x.font=`600 ${q*.27}px Archivo,system-ui,sans-serif`;x.fillText(t.Z+(X[t.Z]?' •':''),X0,Y+q*.34)});
  gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
  const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,4)}
-function mesh(){if(!gl)return;const v=[],cz=cmpZ();
+// The ribbon has no thickness, so from straight above it would vanish. Caps are its top edge, a thin flat strip drawn only near that angle
+function mesh(){if(!gl)return;const v=[],caps=[],cz=cmpZ();
+ const cap=(a,b,n1,n2,u1,u2,id,l,sl,wd)=>{const p=(q,s,n,u)=>caps.push(q[0],q[1],q[2]+S.h/2,...n,0,0,u,s,id,l,sl,wd);p(a,2,n1,u1);p(b,2,n2,u2);p(b,3,n2,u2);p(a,2,n1,u1);p(b,3,n2,u2);p(a,3,n1,u1)};
  const quad=(a,b,n1,n2,t1,t2,u1,u2,id,l,sl,wd=1)=>{const h=S.h/2,p=(q,s,n,t,u)=>v.push(q[0],q[1],q[2]+s*h,...n,...t,u,s>0?1:0,id,l,sl,wd);
   p(a,-1,n1,t1,u1);p(b,-1,n2,t2,u2);p(b,1,n2,t2,u2);p(a,-1,n1,t1,u1);p(b,1,n2,t2,u2);p(a,1,n1,t1,u1)};
  G.forEach((g,k)=>g.tiles.forEach((Z,i)=>{const t=Z&&T[Z-1],w=Z?Z==S.sel?(S.view=='prop'?emph(t):1)+10:emph(t)+(Z==cz?20:0):1,ang=g.line?0:Math.abs(g.shape[4])/g.n,m=Math.max(1,Math.ceil(ang/.18)),c=Z?t.b.l+(ang>1.6&&g.shape[2]<.5?.25:0):0,wd=(g.line?Math.hypot(g.shape[2]-g.shape[0],g.shape[3]-g.shape[1]):Math.abs(g.shape[4])*g.shape[2])/g.n;
-  for(let j=0;j<m;j++){const a=(i+j/m)/g.n,b=(i+(j+1)/m)/g.n,[n1,t1]=frame(g,a),[n2,t2]=frame(g,b);quad(at(g,a),at(g,b),n1,n2,t1,t2,j/m,(j+1)/m,Z-1,c,w,wd)}}));
- G.forEach((g,k)=>{if(!k)return;const a=at(G[k-1],1),b=at(g,0),l=Math.hypot(a[0]-b[0],a[1]-b[1]);if(l>1e-3)quad(a,b,[0,1],[0,1],[1,0],[1,0],0,l,-1,0,1)});
- nv=v.length/FL;gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.DYNAMIC_DRAW)}
+  for(let j=0;j<m;j++){const a=(i+j/m)/g.n,b=(i+(j+1)/m)/g.n,[n1,t1]=frame(g,a),[n2,t2]=frame(g,b);quad(at(g,a),at(g,b),n1,n2,t1,t2,j/m,(j+1)/m,Z-1,c,w,wd);cap(at(g,a),at(g,b),n1,n2,j/m,(j+1)/m,Z-1,c,w,wd)}}));
+ G.forEach((g,k)=>{if(!k)return;const a=at(G[k-1],1),b=at(g,0),l=Math.hypot(a[0]-b[0],a[1]-b[1]);if(l>1e-3){const n=[(a[1]-b[1])/l,(b[0]-a[0])/l];quad(a,b,[0,1],[0,1],[1,0],[1,0],0,l,-1,0,1);cap(a,b,n,n,0,l,-1,0,1,1)}});
+ nv=v.length/FL;nc=caps.length/FL;gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v.concat(caps)),gl.DYNAMIC_DRAW)}
 let W=1,Hh=1,K=1;
 function fit(){W=cv.clientWidth;Hh=cv.clientHeight;const ce=Math.cos(S.el),se=Math.abs(Math.sin(S.el));let hh=0;for(const[r,z]of hull)hh=Math.max(hh,(z+S.h/2)*ce+r*se);hh+=.15;K=Math.min(Hh/2/hh,W/2/(bw+.5))*S.zoom}
 // One hue, recedes towards the page background at the low end
@@ -283,7 +285,7 @@ function draw(){fit();const c=cam(S.az,S.el);
  gl.viewport(0,0,w,h);const bg=hexbg();gl.clearColor(...bg,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.uniform3fv(U.r,c.r);gl.uniform3fv(U.u,c.u);gl.uniform3fv(U.d,c.d);gl.uniform3f(U.o,cx0,cy0,-Zt/2);gl.uniform2f(U.k,2*K/W,2*K/Hh);gl.uniform2f(U.pan,2*S.px/W,-2*S.py/Hh);
  gl.uniform1f(U.h,S.h);gl.uniform1f(U.pm,+(S.view=='prop'));gl.uniform3fv(gl.getUniformLocation(prog,'M'),ramp().flat());gl.uniform3fv(U.bg,bg);gl.uniform3fv(gl.getUniformLocation(prog,'C'),[...col.s,...col.p,...col.d,...col.f]);
- gl.drawArrays(gl.TRIANGLES,0,nv)}
+ const cw=.07*Math.min(1,Math.max(0,(S.el-1.3)/(TAU/4-1.3)));gl.uniform1f(U.cw,cw);gl.drawArrays(gl.TRIANGLES,0,cw?nv+nc:nv)}
  $('count').textContent=score(S.az,S.el);
  $('rel').textContent=S.sel?`${E[S.sel-1][0]} is ${T[S.sel-1].vis?'readable':'hidden'}${rel.length?`, with ${rel.filter(z=>T[z-1].vis).length} of ${rel.length} ${colv()?'others in its column':'closest'}`:''}.`:'';
  const cz=cmpZ();T.forEach((t,i)=>{const e=cells[i];const pv=S.view=='prop',m=pv?(emph(t)<0?-1:1):S.view=='col'||!S.sel?(t.vis?1:.22):emph(t);e.style.opacity=m<0?1:.08+.92*m;e.style.background=m<0?'repeating-linear-gradient(135deg,var(--line) 0 2px,transparent 2px 4px)':pv?rampAt(emph(t)):`var(--${L[t.b.l]})`;e.style.outline=S.sel==t.Z?'2px solid var(--ink)':cz==t.Z?'2px dotted var(--ink)':''})}
@@ -415,7 +417,7 @@ $('map').onclick=e=>e.target.dataset.z&&pickZ(+e.target.dataset.z);
 const pickZ=z=>{S.sel=z;S.cmp=0;info();mesh();paint()};
 let an=0;function go(az,el){cancelAnimationFrame(an);S.zoom=1;S.px=S.py=0;const a=S.az,b=S.el;let da=((az-a)%TAU+TAU*1.5)%TAU-Math.PI;const t0=performance.now(),D=matchMedia('(prefers-reduced-motion:reduce)').matches?1:600;
  const st=n=>{const k=Math.min(1,Math.max(0,(n-t0)/D)),s=k*k*(3-2*k);S.az=a+da*s;S.el=b+(el-b)*s;draw();if(k<1)an=requestAnimationFrame(st)};an=requestAnimationFrame(st)}
-$('best').onclick=()=>{const m=best();$('msg').textContent=m?'':`${E[S.sel-1][0]} is blocked from every angle at these settings. Raise H or lower the height under Ribbon shape, or switch layout.`;if(m)go(m[1],m[2])};$('top').onclick=()=>go(-Math.PI/2,1.5);
+$('best').onclick=()=>{const m=best();$('msg').textContent=m?'':`${E[S.sel-1][0]} is blocked from every angle at these settings. Raise H or lower the height under Ribbon shape, or switch layout.`;if(m)go(m[1],m[2])};$('top').onclick=()=>go(-Math.PI/2,TAU/4);
 // Reset asks first, and says what would be lost. A changed viewing angle alone isn't worth a question
 const PARTS=[['layout','lay'],['selected element','sel'],['ribbon colours','view','prop'],['Similarity mix','w'],['ribbon shape','H','h','mode'],['choice of links on Pettifor’s line','src'],['viewing angle','az','el','zoom','px','py']];
 const differs=k=>k=='w'?S.w.some((v,i)=>Math.abs(v-D.w[i])>.004):S[k]!==D[k],changed=()=>PARTS.filter(([,...k])=>k.some(differs)).map(p=>p[0]);
@@ -424,15 +426,17 @@ $('reset').onclick=()=>{const c=changed();if(!c.length){$('msg').textContent='Ev
  $('askp').textContent=`This puts your ${new Intl.ListFormat('en-GB').format(c)} back to the starting settings. It can’t be undone.`;$('ask').returnValue='';$('ask').showModal()};
 $('ask').onclose=()=>{if($('ask').returnValue=='yes')reset()};
 const SECS=[...document.querySelectorAll('#secs details')];for(const d of SECS)d.ontoggle=()=>{S.open=SECS.filter(q=>q.open).map(q=>q.id.slice(2));near()};
+// From straight above a ray slips between the walls, so take the uppermost tile whose edge is under the tap
+const below=p=>{for(const g of G)for(let i=0;i<g.n;i++)if(g.tiles[i])for(let j=0;j<9;j++){const a=at(g,(i+(j+.5)/9)/g.n);if(Math.hypot(a[0]-p[0],a[1]-p[1])<.2)return T[g.tiles[i]-1]}return null};
 const P=new Map;let moved=0;
 cv.onpointerdown=e=>{cancelAnimationFrame(an);cv.setPointerCapture(e.pointerId);if(!P.size)moved=0;P.set(e.pointerId,[e.offsetX,e.offsetY])};
 cv.onpointermove=e=>{const o=P.get(e.pointerId);if(!o)return;const n=[e.offsetX,e.offsetY],dx=n[0]-o[0],dy=n[1]-o[1];moved+=Math.abs(dx)+Math.abs(dy);
- if(P.size==1){S.az-=dx*.009;S.el=Math.max(-1.5,Math.min(1.5,S.el+dy*.007))}else{const z=[...P].find(x=>x[0]!=e.pointerId)[1],f=Math.hypot(n[0]-z[0],n[1]-z[1])/Math.max(1,Math.hypot(o[0]-z[0],o[1]-z[1]));S.zoom=Math.max(.6,Math.min(8,S.zoom*f));S.px+=dx/2;S.py+=dy/2}
+ if(P.size==1){S.az-=dx*.009;S.el=Math.max(-1.5,Math.min(TAU/4,S.el+dy*.007))}else{const z=[...P].find(x=>x[0]!=e.pointerId)[1],f=Math.hypot(n[0]-z[0],n[1]-z[1])/Math.max(1,Math.hypot(o[0]-z[0],o[1]-z[1]));S.zoom=Math.max(.6,Math.min(8,S.zoom*f));S.px+=dx/2;S.py+=dy/2}
  P.set(e.pointerId,n);paint()};
-cv.onpointerup=e=>{if(P.size==1&&moved<8){fit();const c=cam(S.az,S.el),x=(e.offsetX-W/2-S.px)/K,y=-(e.offsetY-Hh/2-S.py)/K,p=[0,1,2].map(i=>[cx0,cy0,-Zt/2][i]+c.r[i]*x+c.u[i]*y),t=cast(p,c.d,true);pickZ(t?t.Z:0)}P.delete(e.pointerId)};
+cv.onpointerup=e=>{if(P.size==1&&moved<8){fit();const c=cam(S.az,S.el),x=(e.offsetX-W/2-S.px)/K,y=-(e.offsetY-Hh/2-S.py)/K,p=[0,1,2].map(i=>[cx0,cy0,-Zt/2][i]+c.r[i]*x+c.u[i]*y),t=S.el>1.5?below(p):cast(p,c.d,true);pickZ(t?t.Z:0)}P.delete(e.pointerId)};
 cv.onpointercancel=e=>P.delete(e.pointerId);
 cv.addEventListener('wheel',e=>{e.preventDefault();S.zoom=Math.max(.6,Math.min(8,S.zoom*Math.exp(-e.deltaY*.0015)));paint()},{passive:false});
-cv.onkeydown=e=>{const k={ArrowLeft:[.1,0],ArrowRight:[-.1,0],ArrowUp:[0,.08],ArrowDown:[0,-.08]}[e.key];if(k){e.preventDefault();S.az+=k[0];S.el=Math.max(-1.5,Math.min(1.5,S.el+k[1]));paint()}};
+cv.onkeydown=e=>{const k={ArrowLeft:[.1,0],ArrowRight:[-.1,0],ArrowUp:[0,.08],ArrowDown:[0,-.08]}[e.key];if(k){e.preventDefault();S.az+=k[0];S.el=Math.max(-1.5,Math.min(TAU/4,S.el+k[1]));paint()}};
 const start=d=>{Object.assign(S,d||{});for(const q of SECS)q.open=S.open.includes(q.id.slice(2));atlas();all()};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({...S}));hot?.ready?hot.ready(start):start(hot?.data);
 document.fonts?.load('750 40px Archivo').then(()=>{atlas();paint()}).catch(()=>{});
