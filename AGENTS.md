@@ -29,7 +29,7 @@ The page tests drive Chrome or Edge over its debugging port, with software WebGL
 
 The build test is skipped, and says so, without `npm install`. Nothing else needs it.
 
-There is no linter or CI. `.prettierrc` holds the code style: run Prettier on `src`, `test` and `tools/*.mjs`. `.prettierignore` leaves out generated files and the hand-laid markup.
+GitHub runs `node --test` and the data check on every pull request and on `main` (`.github/workflows/test.yml`). There is no linter. `.prettierrc` holds the code style: run Prettier on `src`, `test` and `tools/*.mjs`. `.prettierignore` leaves out generated files and the hand-laid markup.
 
 ## How the code is organised
 
