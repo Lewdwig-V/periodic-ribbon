@@ -235,12 +235,12 @@ test('attract mode misses the ribbon in every layout, narrowly, and never cuts',
   }
 });
 
-test('any element can be boarded: a clear way in, a ride of a dozen tiles, a clear way out', () => {
+test('any element can be boarded: a clear way in, a ride of three dozen tiles, a clear way out', () => {
   const {air, cam, RIDE} = globalThis.PT;
   for (const [lay, loop] of [...LAYOUTS.map(l => [l, 'arc']), ['pair', 'cloth']]) {
     reset({lay, loop}); const p = track().flatMap(g => Array.from({length: g.n * 6 + 1}, (_, i) => at(g, i / (g.n * 6))));
     for (const Z of [1, 3, 9, 30, 60, 79, 86, 112, 118]) {
-      const r = air().ride(Z), eye = k => { const v = r(k), d = cam(v.az, v.el).d; return [v.o.map((q, i) => q + 4 * d[i]), d]; }; assert.ok(r && r.tiles > 11, `${lay} ${Z} ${r?.tiles}`);
+      const r = air().ride(Z), eye = k => { const v = r(k), d = cam(v.az, v.el).d; return [v.o.map((q, i) => q + 4 * d[i]), d]; }; assert.ok(r && r.tiles > 36, `${lay} ${Z} ${r?.tiles}`);
       const [e, d] = eye(0), t = T[Z - 1], c = at(t.g, (t.i + .5) / t.g.n), u = c.map((q, i) => e[i] - q); assert.ok(u.reduce((n, q, i) => n + q * d[i], 0) / Math.hypot(...u) > .999, `${lay} ${Z} not centred`);
       let gap = 9; for (let k = 0; k <= RIDE + 6; k += k < RIDE ? .1 : .5) { const [e, d] = eye(k > RIDE ? RIDE : k), out = Math.max(0, k - RIDE); for (const q of p) gap = Math.min(gap, Math.hypot(e[0] + out * d[0] - q[0], e[1] + out * d[1] - q[1], Math.max(0, Math.abs(e[2] + out * d[2] - q[2]) - S.h / 2))); }
       assert.ok(gap > .05, `${lay} ${Z} ${gap}`);
@@ -297,7 +297,7 @@ test('a boarded ride never snaps round or touches the ribbon, from boarding to p
   for (const [lay, loop] of [...LAYOUTS.map(l => [l, 'arc']), ['pair', 'cloth'], ['nest', 'cloth']]) {
     reset({lay, loop});
     const p = track().flatMap(g => Array.from({length: g.n * 6 + 1}, (_, i) => at(g, i / (g.n * 6))));
-    for (const Z of [1, 7, 35, 50, 82, 86, 89, 118]) for (const heading of [1.1, 3.9]) {
+    for (const Z of [7, 35, 50, 60, 82, 118, ...globalThis.PT.DOORS]) for (const heading of [1.1, 3.9]) {
       let last;
       for (let t = LOOP - RIDE; t < LOOP + 3; t += .1) {
         const v = tour(t, heading, .62, Z), d = cam(v.az, v.el).d;
@@ -366,7 +366,7 @@ test('video clips end exactly where they began, so they loop', () => {
     reset({lay});
     for (const [kind, Z] of [['show', 0], ['ride', 0], ['ride', 1], ['ride', 82], ['ride', 118]]) {
       const c = clip(kind, Z, 16 / 9), a = c.at(0), b = c.at(c.len - 1e-9), eye = v => [...cam(v.az, v.el).d, Math.sin(v.ro), ...v.o, v.ip, v.hf];
-      assert.ok(c.len > 14 && c.len < 80); eye(a).forEach((x, i) => assert.ok(Math.abs(x - eye(b)[i]) < 1e-6, `${lay} ${kind} ${Z}`));
+      assert.ok(kind === 'show' ? c.len === 90 : c.len > 30 && c.len < 45); eye(a).forEach((x, i) => assert.ok(Math.abs(x - eye(b)[i]) < 1e-6, `${lay} ${kind} ${Z}`));
     }
   }
 });
@@ -391,4 +391,16 @@ test('mp4: boxes nest, and the index points at the frames, in order or not', () 
     assert.equal('ctts' in x, order[1] === 2);
     if ('ctts' in x) order.forEach((at, i) => assert.equal(i * 256 + u('ctts', 3 + 2 * i) - d.getUint32(x.elst[0] + 12), at * 256)); // shown on time
   }));
+});
+
+test('hand-picked boarding points give a full ride in every layout, and are taken in turn', () => {
+  const {air, tour, DOORS, LOOP, RIDE, CUT} = globalThis.PT;
+  for (const [lay, loop] of [...LAYOUTS.map(l => [l, 'arc']), ['pair', 'cloth'], ['nest', 'cloth']]) {
+    reset({lay, loop});
+    for (const Z of DOORS) { const r = air().ride(Z); assert.ok(r.span > RIDE - 3 && r.tiles > 40, `${lay} ${loop} ${Z}: ${r.span.toFixed(1)} s, ${r.tiles} tiles`); }
+    assert.deepEqual(new Set(DOORS.map(Z => air().ride(Z).q)), new Set([1, -1])); // some down the ribbon, some up
+  }
+  reset({});
+  for (const n of [0, 1, 6]) for (const t of [LOOP - 10, LOOP + CUT - .01]) // the tail of a ride fades out over the start of the next loop
+    assert.deepEqual(tour(n * LOOP + t, 0, 1, DOORS), tour(n * LOOP + t, 0, 1, DOORS[n % DOORS.length]));
 });

@@ -61,7 +61,7 @@ a{color:inherit;text-underline-offset:3px}#srcs{margin:0;padding:0;list-style:no
 <div class="row" id="loop" role="group" aria-label="Loop shape" style="margin-top:10px"></div><p class="soft" id="loopnote"></p>
 <div class="row" id="mode" role="group" aria-label="Pitch rule" style="margin-top:10px"></div><p class="soft" id="modenote" style="margin-top:8px"></p></div></details>
 <details id="s-flat"><summary>Flat table<small></small></summary><div><p class="soft" id="cap"></p><div id="map" aria-hidden="true"></div></div></details>
-<details id="s-film"><summary>Save a video<small>MP4</small></summary><div><p class="soft" id="filmnote">Films the ribbon as it looks now, in this layout and these colours, though Column view is filmed without its highlight. The ride takes up to half a minute and the whole show just over a minute. Both loop, and fit under Discord's 20 MB limit.</p><div class="row" id="films" style="margin-top:10px"><button data-film="ride"></button><button data-film="show">Whole show</button></div></div></details>
+<details id="s-film"><summary>Save a video<small>MP4</small></summary><div><p class="soft" id="filmnote">Films the ribbon as it looks now, in this layout and these colours, though Column view is filmed without its highlight. The ride takes about 40 seconds and the whole show a minute and a half. Both loop, and fit under Discord's 20 MB limit.</p><div class="row" id="films" style="margin-top:10px"><button data-film="ride"></button><button data-film="show">Whole show</button></div></div></details>
 <details id="s-src"><summary>Sources and data<small>Check the working</small></summary><div><p id="srctop"></p><ul id="srcs"></ul></div></details>
 </div>
 </div>
@@ -282,21 +282,22 @@ function air(){if(AIR?.G===G)return AIR;const p=[],N=72,put=q=>p.push([q[0]-cx0,
  const near=(a,i,f)=>f(Array.from({length:13},(_,j)=>a[(i+j-6+N)%N])),top=raw.map((_,i)=>near(raw,i,q=>Math.max(...q))),rim=top.map((_,i)=>near(top,i,q=>q.reduce((a,b)=>a+b)/13));
  let shaft=[0,0,0],fit1=0;for(let x=-bw;x<bw;x+=.12)for(let y=-bw;y<bw;y+=.12){let m=9,n=0;for(const q of p){const d=Math.hypot(q[0]-x,q[1]-y);m=Math.min(m,d);n+=d<2.4;if(m+.8<=fit1)break}
   const v=Math.min(m,1.2)+.8*n/p.length;if(v>fit1&&new Set(p.map(q=>Math.floor((Math.atan2(q[1]-y,q[0]-x)/TAU+.5)*11.99))).size==12){fit1=v;shaft=[x,y,m]}}
- const rides={};return AIR={G,shaft,ride:Z=>Z in rides?rides[Z]:rides[Z]=course(Z),rim:a=>{const f=((a/TAU%1+1)%1)*N,i=Math.floor(f);return rim[i%N]+(rim[(i+1)%N]-rim[i%N])*(f-i)}}}
+ const rides={};return AIR={G,shaft,ride:Z=>{if(!(Z in rides)){let r=course(Z);if(!(r?.tiles>35)){const o=course(Z,true);if((o?.tiles??-1)>(r?.tiles??-1))r=o}rides[Z]=r}return rides[Z]},rim:a=>{const f=((a/TAU%1+1)%1)*N,i=Math.floor(f);return rim[i%N]+(rim[(i+1)%N]-rim[i%N])*(f-i)}}}
 // The on-ribbon ride, boarding at tile Z0. It flies in along a clear line of sight to that tile, swings onto the ribbon and follows it for RIDE seconds,
 // with the ribbon's face as the track bed, then leaves along another clear line. Loops too small to ride inside are taken on the outside.
 // At the far side of a big loop, where there is room, it rolls under the bottom edge to the other face and hangs there upside down:
 // a zero-g stall, in looks at least. There is no such room at the joins, where walls are stacked almost touching. Returns null if nothing fits
-const RIDE=20,SEAT=.35,SQUEEZE=.1,unit=v=>{const l=Math.hypot(...v);return v.map(q=>q/l)},mix=(a,b,k)=>a.map((q,i)=>q+(b[i]-q)*k);
+const RIDE=36,SEAT=.35,SQUEEZE=.1,unit=v=>{const l=Math.hypot(...v);return v.map(q=>q/l)},mix=(a,b,k)=>a.map((q,i)=>q+(b[i]-q)*k);
 const seen=({e,f,up})=>{const d=unit(f.map(q=>-q)),az=Math.atan2(d[1],d[0]),el=Math.asin(d[2]),c=cam(az,el);return{az,el,ro:Math.atan2(-dot(up,c.r),dot(up,c.u)),o:e.map((q,i)=>q-4*d[i]),ip:.25,hf:3.2}};
-function course(Z0){const pos=[];let end=0;G.forEach(g=>{pos.push(end);end+=g.n});const place=Z=>pos[G.indexOf(T[Z-1].g)]+T[Z-1].i+.5;
- // Everybody off by lawrencium: beyond it there is nothing to see but hatching. Board too near there, or past it, and the train runs back up the line
- const x0=place(Z0),last=place(103)+.5,q=last-x0<14?-1:1,h=S.h/2;
+function course(Z0,other){const pos=[];let end=0;G.forEach(g=>{pos.push(end);end+=g.n});const place=Z=>pos[G.indexOf(T[Z-1].g)]+T[Z-1].i+.5;
+ // Everybody off by lawrencium: beyond it there is nothing to see but hatching. The train runs whichever way has more track, unless asked to try the other
+ const x0=place(Z0),last=place(103)+.5,q=last-x0<x0==!other?-1:1,h=S.h/2;
  // Where rings don't join (Concentric), the track slides across over a tile or so
  const hop=G.map((g,i)=>{if(!i)return null;const a=at(G[i-1],1),b=at(g,0),v=b.map((q,j)=>q-a[j]),l=Math.hypot(...v);return l>.01?{x:pos[i],v,w:Math.min(.5+.3*l,.95*Math.abs(pos[i]-x0))}:null}).filter(Boolean);
  const spot=x=>{x=Math.min(end-1e-6,Math.max(0,x));let i=0;while(i<G.length-1&&x>=pos[i]+G[i].n)i++;const p=at(G[i],(x-pos[i])/G[i].n);for(const o of hop){const y=(x-o.x)/o.w;if(Math.abs(y)<1){const k=ease((y+1)/2)-(y>=0);p[0]+=o.v[0]*k;p[1]+=o.v[1]*k;p[2]+=o.v[2]*k}}return p};
  const way=x=>{const a=spot(x-.35),b=spot(x+.35);return unit(b.map((v,i)=>v-a[i]))};
- const long=g=>g.line?Math.hypot(g.shape[2]-g.shape[0],g.shape[3]-g.shape[1]):Math.abs(g.shape[4])*g.shape[2],wall=G.flatMap(g=>{const m=Math.ceil(long(g)*7);return Array.from({length:m+1},(_,i)=>at(g,i/m))}),room=e=>{let m=9;for(const p of wall){const z=Math.max(0,Math.abs(e[2]-p[2])-h);if(z<m)m=Math.min(m,Math.hypot(e[0]-p[0],e[1]-p[1],z))}return m};
+ const long=g=>g.line?Math.hypot(g.shape[2]-g.shape[0],g.shape[3]-g.shape[1]):Math.abs(g.shape[4])*g.shape[2],wall=G.flatMap(g=>{const m=Math.ceil(long(g)*7);return Array.from({length:m+1},(_,i)=>at(g,i/m))}),shelf={},room=e=>{let m=1;for(let k=Math.floor(e[2]-h-1);k<=e[2]+h+1;k++)for(const p of shelf[k]||[]){const z=Math.max(0,Math.abs(e[2]-p[2])-h);if(z<m)m=Math.min(m,Math.hypot(e[0]-p[0],e[1]-p[1],z))}return m};
+ for(const p of wall)(shelf[Math.floor(p[2])]??=[]).push(p); // room: distance from e to the nearest wall, or 1 if that is further
  const arcs=G.map((g,i)=>({g,x:pos[i]+g.n/2,a:pos[i],b:pos[i]+g.n,curl:g.line?0:Math.sign(g.shape[4]),tight:!g.line&&g.shape[2]<.5,big:!g.line&&g.id!='ring'&&g.n>5&&Math.abs(g.shape[4])>3.2,w:.27*g.n}));
  // The rider at x: side is 1 for the ribbon's left face, -1 for its right, flips the crossings made so far
  const rider=(x,side,flips)=>{const p=spot(x),t=way(x),l=Math.hypot(t[0],t[1]),n=[-t[1]/l,t[0]/l,0],turned=(c,y)=>c.gap?Math.PI*ease((y+1)/2):Math.PI*(.36*ease((y+1)/.6)+.28*ease((y+.7)/1.4)+.36*ease((y-.4)/.6));
@@ -310,7 +311,7 @@ function course(Z0){const pos=[];let end=0;G.forEach(g=>{pos.push(end);end+=g.n}
  const face=v=>v&&{e:v.e,f:v.d.map(c=>-c),up:[0,0,1]};
  // Choose where to change faces, stretch by stretch, preferring to: under the ribbon at the far side of a big loop, or across a gap. A dead end depends
  // only on where it is and which face it is on, so each is tried once. If nothing gets all the way, keep whatever got furthest
- const reach=q>0?Math.min(last,x0+44):Math.max(.4,x0-44),turns=[...arcs.filter(a=>a.big&&q*(a.x-x0)>a.w+.6&&q*(reach-a.x)>a.w),...hop.filter(o=>q*(o.x-x0)>0&&q*(reach-o.x)>o.w).map(o=>({x:o.x,w:o.w,gap:true}))].sort((a,b)=>q*(a.x-b.x));
+ const reach=q>0?Math.min(last,x0+80):Math.max(.4,x0-80),turns=[...arcs.filter(a=>a.big&&q*(a.x-x0)>a.w+.6&&q*(reach-a.x)>a.w),...hop.filter(o=>q*(o.x-x0)>0&&q*(reach-o.x)>o.w).map(o=>({x:o.x,w:o.w,gap:true}))].sort((a,b)=>q*(a.x-b.x));
  const tight=arcs.filter(a=>a.tight),plan=start=>{let best={far:0};const dead=new Set;
   // Rides from a to b. Returns false at the first squeeze, or on the inside of a loop too small for it
   const run=(a,b,side,flips,now)=>{for(let x=a;q*(b-x)>=0;x+=q*.1){const t=now&&tight.find(o=>x>o.a+.2&&x<o.b-.2);if(room(rider(x,side,flips).e)<SQUEEZE||t&&now!=-t.curl)return false;if(q*(x-x0)>best.far)best={far:q*(x-x0),side,flips}}return true};
@@ -342,14 +343,18 @@ const fly=(e,az,el,ro)=>({az,el,ro,o:cam(az,el).d.map((q,i)=>e[i]-q*4),ip:.25,hf
 const SHOTS=[[12,(k,az,ar)=>far(az,.32+.16*Math.sin(TAU*k),0,ar)],[11,(k,az,ar)=>{const v=far(az,TAU/4,0,ar);v.o[2]+=(Zt/2+2)*ease(k*2);return v}],
  [12,(k,az)=>{const[x,y,m]=air().shaft;return fly([cx0+x+.3*m*Math.cos(3*az),cy0+y+.3*m*Math.sin(3*az),7-(Zt+8.3+S.h)/.8*k],az,TAU/4-2.85*ease(k*2-.7),0)}],
  [18,(k,az)=>{const a=az+TAU*k,t=a+TAU/4-1.05,r=air().rim(t);return fly([cx0+r*Math.cos(t),cy0+r*Math.sin(t),-Zt-1.6-S.h+(Zt+2.8+S.h)*k],a,1.2*(k-.5),-.3*Math.sin(Math.PI*k))}],
- [13,(k,az,ar)=>far(az,.32+.6*Math.sin(Math.PI*k),TAU*ease(k),ar)],[RIDE+2*3,(k,az,ar,Z)=>{const r=air().ride(Z||61),t=k*(RIDE+6)-3,home=(a=az)=>far(a,.32,0,ar);return!r?far(az,-.5,0,ar):t<=r.span||r.span>RIDE-CUT?r(t):blend(r(t),home(),(t-r.span)/CUT,[[r(r.span),home(az-SPIN*(t-r.span))]])}]],CUT=3,LOOP=SHOTS.reduce((a,s)=>a+s[0]-CUT,0);
+ [13,(k,az,ar)=>far(az,.32+.6*Math.sin(Math.PI*k),TAU*ease(k),ar)],[RIDE+2*3,(k,az,ar,Z)=>{const r=air().ride(Z||DOORS[0]),t=k*(RIDE+6)-3,home=(a=az)=>far(a,.32,0,ar);return!r?far(az,-.5,0,ar):t<=r.span||r.span>RIDE-CUT?r(t):blend(r(t),home(),(t-r.span)/CUT,[[r(r.span),home(az-SPIN*(t-r.span))]])}]],CUT=3,LOOP=SHOTS.reduce((a,s)=>a+s[0]-CUT,0);
+// Where to board when nothing is selected. Picked by hand from the 118 for a full-length ride in every layout, with plenty of stalls and near misses,
+// from starting points that look different: three run down the ribbon and three back up it
+const DOORS=[1,6,26,68,79,92];
 // The heading drifts by two whole turns per loop, so the end meets the start exactly
 const SPIN=2*TAU/LOOP;
-function tour(t,az0,ar,Z){let u=t%LOOP,i=0;while(u>=SHOTS[i][0]-CUT)u-=SHOTS[i++][0]-CUT;const az=az0+SPIN*t,shot=(j,v,z=az)=>SHOTS[j][1](v/SHOTS[j][0],z,ar,Z),now=shot(i,u);if(u>=CUT)return now;const j=(i||SHOTS.length)-1,d=SHOTS[j][0]-CUT,then=v=>[shot(j,d+v,az-SPIN*(u-v)),shot(i,v,az-SPIN*(u-v))];return blend(shot(j,d+u),now,u/CUT,[0,.2,.4,.6,.8].map(q=>then(q*u)))}
+// Z is the element to board at, or a list to take in turn, one per loop
+function tour(t,az0,ar,Z){if(Z?.length)Z=Z[Math.max(0,Math.floor((t-CUT)/LOOP))%Z.length];let u=t%LOOP,i=0;while(u>=SHOTS[i][0]-CUT)u-=SHOTS[i++][0]-CUT;const az=az0+SPIN*t,shot=(j,v,z=az)=>SHOTS[j][1](v/SHOTS[j][0],z,ar,Z),now=shot(i,u);if(u>=CUT)return now;const j=(i||SHOTS.length)-1,d=SHOTS[j][0]-CUT,then=v=>[shot(j,d+v,az-SPIN*(u-v)),shot(i,v,az-SPIN*(u-v))];return blend(shot(j,d+u),now,u/CUT,[0,.2,.4,.6,.8].map(q=>then(q*u)))}
 // Clips for saving as video: seconds long, and the view at t. Both end where they began, so they loop.
 // The ride is one slow turn overall, timed so that it faces its element when it goes in
 function clip(kind,Z,ar,az0=0){if(kind=='show')return{len:LOOP,at:t=>tour(t+CUT,az0,ar,Z)};
- const r=air().ride(Z||61);if(!r)return null;const A=1,B=A+2.4,C=B+r.span+.3,len=C+CUT+.8,w=TAU/len,home=t=>far(r(0).az+w*(t-B),.32,0,ar);
+ const r=air().ride(Z||DOORS[0]);if(!r)return null;const A=1,B=A+2.4,C=B+r.span+.3,len=C+CUT+.8,w=TAU/len,home=t=>far(r(0).az+w*(t-B),.32,0,ar);
  return{len,at:t=>t<A?home(t):t<B?blend(home(t),r(0),(t-A)/(B-A),[[home(A),r(0)]]):t<C?r(t-B):blend(r(r.span),home(t),Math.min(1,(t-C)/CUT),[[r(r.span),home(C)]])}}
 // Wraps H.264 frames as an MP4: one video track, index first so that it can start playing before it has all arrived.
 // frames: [{data, key, at}] in the order they were encoded, with at = the frame's place in the film. desc: the encoder's avcC record
@@ -365,7 +370,7 @@ function mp4(frames,desc,w,h,fps,colour){const U=256,n=frames.length,end=n*U,fla
     box('stsc',u32(0,1,1,n,1)),box('stsz',u32(0,0,n,...frames.map(f=>f.data.length))),box('stco',u32(0,1,at)))))));
  const head=box('ftyp',str('isom'),u32(512),str('isomiso2avc1mp41')),total=frames.reduce((m,f)=>m+f.data.length,8);
  return[head,moov(head.length+moov(0).length+8),flat([u32(total),str('mdat')]),...frames.map(f=>f.data)]}
-self.PT={clip,mp4,SPIN,kin,tied,tone,emph,RIDE,CUT,cast,fall,bend,tour,LOOP,air,cam,above,route,dip,links,LONG,XL,split,regions,RANK,PROPS,shared,parts,stacked,pettifor,at,frame,track:()=>G,PD,gaps,closest,sim,S,geom,best,score,T,B,conf,X};
+self.PT={DOORS,clip,mp4,SPIN,kin,tied,tone,emph,RIDE,CUT,cast,fall,bend,tour,LOOP,air,cam,above,route,dip,links,LONG,XL,split,regions,RANK,PROPS,shared,parts,stacked,pettifor,at,frame,track:()=>G,PD,gaps,closest,sim,S,geom,best,score,T,B,conf,X};
 geom();
 if(self.document&&$('c').getContext){
 const cv=$('c'),gl=cv.getContext('webgl',{antialias:true});
@@ -448,7 +453,7 @@ function near(){rel=closest();const x=S.sel,A=x?E[x-1][0]:'',y=partner();
  sum('colour',S.view=='prop'?PROPS[S.prop][0]:S.view=='col'?x?'Column of '+A:'By block':VIEW[S.view][0]+(x?' to '+A:''));
  sum('compare',y?`${A} and ${E[y-1][0]}`:x?'No data for '+A:'Pick an element');
  sum('mix',S.w.every(v=>Math.abs(v-1/3)<.01)?'Even':S.w.map(v=>Math.round(v*100)).join(' / '));sum('line',SRC[S.src][0]);
- $('films').firstChild.textContent=x?'Ride from '+A:'The ride';sum('shape',S.h>S.H/4+1e-6?'Turns overlap':`H ${S.H.toFixed(1)}, height ${S.h.toFixed(2)}`);sum('flat',x?A+' selected':'');
+ $('films').firstChild.textContent=x?'Ride from '+A:'Surprise ride';sum('shape',S.h>S.H/4+1e-6?'Turns overlap':`H ${S.H.toFixed(1)}, height ${S.h.toFixed(2)}`);sum('flat',x?A+' selected':'');
  if(isOpen('colour'))colours();if(isOpen('compare'))y?why(x,y):$('why').textContent=x?`There is too little data on ${A}.`:'Tap an element on the ribbon to start.';
  if(isOpen('mix'))tri();if(isOpen('line'))audit();
  $('cap').textContent='The whole table laid flat: s, f, d, p. Tap a cell to select it. '+(S.view=='prop'?'Coloured as on the ribbon.':!colv()&&x?'Stronger colour means more similar, and the closest are outlined.':'Faint cells are blocked or edge-on.')}
@@ -566,10 +571,13 @@ const pickZ=z=>{S.sel=z;S.cmp=0;info();mesh();paint();if(z&&show?.on){stop();if(
 // Attract mode: runs until stopped, then eases back to a view you can use. Layouts, colours and selection can be changed while it flies
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),lbl=()=>{$('demo').textContent=show?.on?'Stop':S.sel?'Ride from '+E[S.sel-1][0]:'Attract mode';$('seen').style.visibility=show?'hidden':''};
 function roll(n){if(!show)return;const dt=Math.min(.1,Math.max(0,(n-(show.n??n))/1e3));show.n=n;W=cv.clientWidth;Hh=cv.clientHeight;show.t+=dt;
- if(show.on)show.v=blend(show.from,tour(show.sel?LOOP-SHOTS[5][0]+2*CUT+Math.max(0,show.t-2):show.t+CUT,show.az,W/Hh,show.sel),Math.min(1,show.t/(show.sel?2:1.6)));
+ if(show.on)show.v=blend(show.from,tour(show.sel?LOOP-SHOTS[5][0]+2*CUT+Math.max(0,show.t-2):show.t+CUT,show.az,W/Hh,show.at),Math.min(1,show.t/(show.sel?2:1.6)));
  else if(show.t<.7)show.v=blend(show.from,own(),show.t/.7);else{const again=show.again;show=null;lbl();draw();if(again)play();return}
  if(cv.getBoundingClientRect().bottom>0)render(show.v);show.f=requestAnimationFrame(roll)}
-function play(){if(!gl||show?.on)return;cancelAnimationFrame(an);const from=show?.v||own();cancelAnimationFrame(show?.f);S.zoom=1;S.px=S.py=0;$('msg').textContent='';show={on:true,t:0,from,az:from.az-SPIN*CUT,sel:S.sel};lbl();show.f=requestAnimationFrame(roll)}
+// Boarding points are shuffled once per visit, then taken in turn, so none comes round again before the rest
+let queue=DOORS.map(z=>[Math.random(),z]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);const nextDoor=()=>{queue=[...queue.slice(1),queue[0]];return queue[0]};
+function play(){if(!gl||show?.on)return;cancelAnimationFrame(an);const from=show?.v||own();cancelAnimationFrame(show?.f);S.zoom=1;S.px=S.py=0;$('msg').textContent='';show={on:true,t:0,from,az:from.az-SPIN*CUT,sel:S.sel,at:S.sel||(nextDoor(),queue)};air().ride(S.sel||queue[0]); // plan the first ride now, not in mid-flight
+ lbl();show.f=requestAnimationFrame(roll)}
 function stop(){if(!show?.on)return false;S.az=show.v?.az??S.az;S.el=Math.max(-1.1,Math.min(TAU/4,show.v?.el??S.el));if(calm.matches){cancelAnimationFrame(show.f);show=null}else show={...show,on:false,t:0,from:show.v||own()};lbl();if(!show)draw();return true}
 $('demo').onclick=()=>stop()||play();document.addEventListener('keydown',e=>{if(e.key=='Escape')stop()});
 let an=0;function go(az,el){stop();cancelAnimationFrame(an);S.zoom=1;S.px=S.py=0;const a=S.az,b=S.el;let da=((az-a)%TAU+TAU*1.5)%TAU-Math.PI;const t0=performance.now(),D=matchMedia('(prefers-reduced-motion:reduce)').matches?1:600;
@@ -588,16 +596,16 @@ async function encode(c,job){if(!self.VideoEncoder)return null;let conf;
  const nc=cs&&[cs.primaries,cs.transfer,cs.matrix].map(k=>NCLX[k]);
  return new Blob(mp4(out,desc,FW,FH,FPS,nc?.every(k=>k!=null)?[...nc,cs.fullRange]:null),{type:'video/mp4'})}
 let job=null;async function film(kind){stop();if(show){cancelAnimationFrame(show.f);show=null;lbl()}cancelAnimationFrame(an);
- const A=S.sel&&E[S.sel-1][0],name=kind=='show'?'Whole show':A?'Ride from '+A:'The ride',say=t=>$('studiop').textContent=t,part=(id,on)=>$(id).hidden=!on;let url;
+ const from=S.sel||nextDoor(),name=kind=='show'?'Whole show':'Ride from '+E[from-1][0],say=t=>$('studiop').textContent=t,part=(id,on)=>$(id).hidden=!on;let url;
  $('studioh').textContent=name;$('studioc').textContent='Cancel';part('studiob',1);for(const q of['studiov','studios','studiod'])part(q);say('Getting ready…');$('studiob').value=0;$('studio').showModal();cv.style.objectFit='contain';
  const me=job={tell:k=>{$('studiob').value=k;say(`Filming, ${Math.round(k*100)}%. Keep this page in view.`)}};
  $('studio').onclose=()=>{me.off=true;$('studiov').removeAttribute('src');$('studiov').load();if(url)URL.revokeObjectURL(url);if(job==me){job=null;cv.style.objectFit='';mesh();draw()}};
  await pause();let b,why='';
  // Column view dims all but the selected element's column, which makes for a gloomy film, so leave the highlight out
- if(S.view=='col'){const q=[S.sel,S.cmp];S.sel=S.cmp=0;mesh();[S.sel,S.cmp]=q}try{const c=clip(kind,S.sel,FW/FH,S.az);b=c?await encode(c,me):0}catch(e){why=e?.message||String(e);b=undefined}
+ if(S.view=='col'){const q=[S.sel,S.cmp];S.sel=S.cmp=0;mesh();[S.sel,S.cmp]=q}try{const c=clip(kind,from,FW/FH,S.az);b=c?await encode(c,me):0}catch(e){why=e?.message||String(e);b=undefined}
  if(me.off||b=='off')return;cv.style.objectFit='';mesh();draw();part('studiob');$('studioc').textContent='Close';
  if(!b)return say(b===null?'This browser can’t make an MP4. Chrome, Edge and Safari 16.4 or later can.':b===0?'The ribbon is packed too tightly to ride. Raise H or lower the height under Ribbon shape.':'That didn’t work. '+why);
- const file=new File([b],`periodic-ribbon-${name.toLowerCase().replace(/ /g,'-').replace(/^the-/,'')}.mp4`,{type:'video/mp4'}),v=$('studiov');url=URL.createObjectURL(file);v.src=url;part('studiov',1);v.play().catch(()=>{});
+ const file=new File([b],`periodic-ribbon-${name.toLowerCase().replace(/ /g,'-')}.mp4`,{type:'video/mp4'}),v=$('studiov');url=URL.createObjectURL(file);v.src=url;part('studiov',1);v.play().catch(()=>{});
  say(`${(b.size/1e6).toFixed(1)} MB, 720p, 60 frames a second.`);$('studiod').href=url;$('studiod').download=file.name;part('studiod',1);
  if(navigator.canShare?.({files:[file]})){part('studios',1);$('studios').onclick=()=>navigator.share({files:[file]}).catch(()=>{})}}
 $('studioc').onclick=()=>$('studio').close();$('films').onclick=e=>{const k=e.target.closest('button')?.dataset.film;if(k&&gl)film(k)};
