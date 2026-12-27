@@ -6,6 +6,15 @@ The periodic table as one unbroken 3D ribbon. Each s, p, d and f block is a loop
 
 Open `index.html` in a browser. It is one file with no build step or runtime dependencies (the web font is optional). It needs WebGL.
 
+## How to read it
+
+- **Path:** start at H, at the top, and follow the ribbon down in atomic-number order to Og.
+- **Families:** in Column view, tapping a tile highlights the elements stacked in line with it. Which elements those are depends on the layout.
+- **Colour:** red is the s block, blue is p, yellow is d and magenta is f. Darker tiles are the inside of the ribbon, seen on the far side of a loop.
+- **Shading:** in Similarity and Pettifor views, stronger colour means closer to the selected element, which has a heavy outline. Hatched tiles have too little data to compare.
+- **Dot beside the atomic number:** the element's accepted ground state differs from idealised filling.
+- **Dotted outline:** ribbon that carries no element.
+
 ## Geometry
 
 - **Loop size is block capacity.** Tiles have equal width *w*, so a block of 2(2l+1) tiles closes into a loop of radius (2l+1)w/π: ratios 1:3:5:7.
@@ -24,6 +33,8 @@ Four other layouts are included for comparison. Tiles readable out of 118, with 
 | Crookes 1898 | 104 | 55 |
 
 ![The Crookes layout at its best angle](docs/crookes.png)
+
+*The Crookes layout at its best angle. The ribbon traces a figure-eight, seven elements to a lobe. Noble gases sit alone where it crosses itself, and the long diagonals carry triads such as Fe, Co, Ni. The dotted arcs at lower left are blanks that keep Hf and Rf in the right column.*
 
 "Readable" means the tile's central area is unblocked and it faces within about 70° of the camera, from inside or outside the loop.
 
