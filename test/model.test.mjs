@@ -326,3 +326,16 @@ test('brightness keeps the order of the scores, and shows the relatives of lonel
   for (const Z of [26, 60, 82]) { S.sel = Z; assert.equal(tone(), 3); }
   S.sel = 0; S.view = 'col';
 });
+
+test('the closest elements are outlined, unless they are poor matches', () => {
+  const {kin, closest, sim} = globalThis.PT;
+  reset({view: 'sim'});
+  const short = T.filter(t => { S.sel = t.Z; assert.ok([...kin()].every(z => z !== t.Z && sim(t.Z, z) >= .3)); return kin().size < closest().length; }).map(t => t.Z);
+  assert.deepEqual(short, [2, 10]);
+  S.sel = 9; assert.deepEqual([...kin()].sort((a, b) => a - b), [1, 7, 8, 16, 17, 18, 35, 36]);
+  S.sel = 2; assert.deepEqual([...kin()], [10]);
+  S.view = 'pet'; S.sel = 9; assert.equal(kin().size, 8);
+  S.view = 'col'; assert.equal(kin().size, 0);
+  S.sel = 0; S.view = 'sim'; assert.equal(kin().size, 0);
+  S.view = 'col';
+});
