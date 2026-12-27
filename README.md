@@ -92,8 +92,8 @@ By default the links are the strongest 15% of the same-charge substitutions used
 - Scores are percentiles over all pairs, and the f block is crowded: 78% of the closest 5% of pairs are two f-block elements. A high score means less there than elsewhere.
 - Pauling electronegativity has two versions in circulation. This uses the revised values, such as Au 2.54 and W 2.36, not the older ones in the CRC Handbook (2.4 and 1.7). For lead it uses the Pb(II) value, 1.87. The choice makes no real difference to the benchmark.
 - Ionic radii are Shannon's effective radii, which are 0.14 Å smaller for cations, and larger for anions, than his crystal radii.
-- Pettifor numbers are from his 1984 paper. Later versions move yttrium and shift a few transition metals and lanthanides by a place.
-- The s–p gap is calculated here, for free atoms: spherically averaged, scalar-relativistic LDA, no spin-orbit splitting. It matches NIST's reference values to 0.03 eV for tin and lead.
+- Pettifor numbers are from his 1984 paper, and all 103 match the order printed in [Glawe et al. (2016)](https://doi.org/10.1088/1367-2630/18/9/093011), table 1. Later versions move yttrium and shift a few transition metals and lanthanides by a place.
+- The s–p gap is calculated here, for free atoms: spherically averaged, scalar-relativistic LDA, no spin-orbit splitting. It matches NIST's reference values to 0.03 eV for [tin](https://math.nist.gov/DFTdata/atomdata/tables/50Sn.html) and [lead](https://math.nist.gov/DFTdata/atomdata/tables/82Pb.html) (outermost s to p in the ScRLDA column, which is in hartrees).
 - Elements past 103 are left unknown, because too little has been measured.
 
 ## Checking the scores
@@ -116,13 +116,26 @@ Substitution is one kind of similarity, and a strict one about size: Be/Mg is in
 
 ```sh
 node --test                          # geometry, layouts, visibility and similarity
-python tools/build_table.py --check  # embedded data matches data/
+python tools/build_table.py --check  # embedded data and elements.csv match data/
 python tools/benchmark.py            # needs pymatgen and scipy
 ```
 
 To refresh the data, run `tools/fetch_data.py`, `tools/fetch_links.py` (needs pymatgen) and `tools/compute_sp_gap.py` (needs PySCF), then `tools/build_table.py`.
 
 ## Sources and prior art
+
+Every value the page uses is in [`data/elements.csv`](data/elements.csv). To check one against its source:
+
+| Data | Source | Free to read |
+|---|---|---|
+| Electronegativity | Pauling scale, revised values | [Table of both versions](https://en.wikipedia.org/wiki/Electronegativities_of_the_elements_(data_page)) |
+| Ionic radius | [Shannon (1976)](https://doi.org/10.1107/S0567739476001551), effective radii | [Table](https://en.wikipedia.org/wiki/Ionic_radius#Tables) (use the "effective" one) |
+| Ionisation energy | NIST Atomic Spectra Database | [Search form](https://physics.nist.gov/PhysRefData/ASD/ionEnergy.html) (enter, say, `Cs I`) |
+| Polarisability | Schwerdtfeger and Nagle, 2023 update | [2018 edition](https://digitalcommons.bowdoin.edu/chemistry-faculty-publications/20), so a few values differ |
+| s–p gap | Calculated by [`tools/compute_sp_gap.py`](tools/compute_sp_gap.py) | [NIST reference values](https://math.nist.gov/DFTdata/atomdata/tables/82Pb.html) for comparison |
+| Common oxidation states | Wikipedia, by way of mendeleev | [List](https://en.wikipedia.org/wiki/Oxidation_state) |
+| Pettifor's scale | [Pettifor (1984)](https://doi.org/10.1016/0038-1098(84)90765-8) | [Glawe et al. (2016)](https://doi.org/10.1088/1367-2630/18/9/093011), table 1 |
+| Crystal substitutions | [Hautier et al. (2011)](https://doi.org/10.1021/ic102031h) | [Raw data in pymatgen](https://github.com/materialsproject/pymatgen-core/blob/v2026.12.15/src/pymatgen/core/structure_prediction/data/lambda.json) |
 
 Element data comes from the [mendeleev](https://github.com/lmmentel/mendeleev) Python package (MIT), version 1.4.0, with overrides for Ra, No and eleven electronegativities noted in `tools/build_table.py`.
 

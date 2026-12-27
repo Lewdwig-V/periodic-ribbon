@@ -1,12 +1,15 @@
 """Embed the data in index.html: PD from data/mendeleev.json, and XL (crystal links) from data/links.json.
+Also writes the same values to data/elements.csv, for reading.
 
-    python tools/build_table.py          # rewrite index.html in place
-    python tools/build_table.py --check  # exit 1 if index.html is stale
+    python tools/build_table.py          # rewrite index.html and data/elements.csv in place
+    python tools/build_table.py --check  # exit 1 if either is stale
 
 Row: [Pauling EN, ionic radius (angstrom), its charge, IE1 (eV), common states, Pettifor number,
       {charge: radius} for every common state that has one, dipole polarisability (a.u.), valence s-p gap (eV)]
 Rows past Z=103 are 0, meaning "no usable data".
 """
+import csv
+import io
 import json
 import re
 import sys
@@ -14,6 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
 PAGE = ROOT / "index.html"
+CSV = ROOT / "data" / "elements.csv"
 
 # Charge whose radius represents each multivalent element. A judgement call.
 CHARGE = {7: -3, 8: -2, 9: -1, 16: -2, 17: -1, 34: -2, 35: -1, 52: -2, 53: -1, 15: 5, 33: 3,
@@ -50,13 +54,27 @@ def row(o):
 
 
 GAP = json.loads((ROOT / "data" / "sp_gap.json").read_text())
-rows = [row(o) for o in json.loads((ROOT / "data" / "mendeleev.json").read_text())]
+raw = json.loads((ROOT / "data" / "mendeleev.json").read_text())
+rows = [row(o) for o in raw]
 line = "const PD=" + json.dumps(rows, separators=(",", ":")) + ";"
 links = "const XL=" + json.dumps(json.loads((ROOT / "data" / "links.json").read_text()), separators=(",", ":")) + ";"
 old = new = PAGE.read_text()
 for name, text in (("PD", line), ("XL", links)):
     new, n = re.subn(rf"^const {name}=.*;$", lambda _: text, new, flags=re.M)
     assert n == 1, f"{name} not found in index.html"
+buf = io.StringIO()
+out = csv.writer(buf, lineterminator="\n")
+out.writerow(["Z", "symbol", "electronegativity_pauling", "ionic_radius_angstrom", "radius_at_charge", "ionisation_energy_ev",
+              "common_oxidation_states", "pettifor_1984", "polarisability_au", "sp_gap_ev", "radii_by_charge_angstrom"])
+for o, r in zip(raw, rows):
+    if r:
+        en, rad, q, ie, ox, pet, radii, pol, gap = r
+        out.writerow([o["z"], o["s"], en, rad, q, ie, " ".join(f"{x:+d}" if x else "0" for x in ox), pet, pol, gap,
+                      " ".join(f"{k:+d}:{v}" for k, v in radii.items())])
+table = buf.getvalue()
+
 if "--check" in sys.argv:
-    sys.exit(0 if new == old else "index.html is stale: run tools/build_table.py")
+    stale = [p.name for p, want in ((PAGE, new), (CSV, table)) if not p.exists() or p.read_text() != want]
+    sys.exit(f"stale: {', '.join(stale)}. Run tools/build_table.py" if stale else 0)
 PAGE.write_text(new)
+CSV.write_text(table)

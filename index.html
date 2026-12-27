@@ -10,12 +10,12 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
 h1{font-size:clamp(26px,4vw,38px);line-height:1.05;margin:0;font-weight:750}h2{font-size:20px;margin:0 0 6px}p{margin:0}
 button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:6px;min-height:44px;padding:6px 14px;cursor:pointer}
-button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button[aria-pressed=true],.yes{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 :focus-visible{outline:3px solid var(--p);outline-offset:2px}
 main{max-width:1240px;margin:auto;padding:18px 16px 40px;display:grid;gap:16px}
 #stage{position:relative;height:min(64svh,620px)}#c{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 .side{display:grid;gap:18px;align-content:start}[hidden]{display:none!important}.row{display:flex;flex-wrap:wrap;gap:8px}
-#main{display:grid;gap:10px;align-content:start}#pick{display:flex;gap:8px;align-items:center}#pick label{display:block;flex:none;font-weight:600}#lay{flex:1 1 auto;font-weight:600}#pick button{flex:none;width:44px;padding:0;font-size:20px}
+#main{display:grid;gap:10px;align-content:start}#pick{display:flex;gap:8px;align-items:center}#pick label{display:block;flex:none;font-weight:600}#lay{flex:1 1 auto;font-weight:600}#pick button{flex:none}#prev,#next{width:44px;padding:0;font-size:20px}
 #count,#chem b{color:var(--ink);font-variant-numeric:tabular-nums}
 details{border-top:1px solid var(--line)}#secs{border-bottom:1px solid var(--line)}summary{display:flex;align-items:center;gap:10px;min-height:52px;font-weight:600;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary::before{content:"";flex:none;width:8px;height:8px;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 4px;transition:transform .15s}details[open]>summary::before{transform:rotate(45deg)}summary small{margin-left:auto;font-weight:400;text-align:right}details>div{padding:0 0 20px;display:grid;gap:12px}
 label{display:grid;grid-template-columns:1fr auto;font-weight:600}label input{grid-column:1/-1;width:100%;height:44px;margin:0;accent-color:var(--p)}
@@ -31,15 +31,17 @@ table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:ta
 #weights{display:grid;grid-template-columns:1fr 1fr;gap:8px}#tri{grid-column:1/-1;order:1;position:relative;width:min(84%,340px);aspect-ratio:200/173.2;margin:2px auto 4px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#tri canvas{clip-path:polygon(50% 0,0 100%,100% 100%)}#tri canvas,#tri svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #tri text{font-weight:750;font-size:9px;text-anchor:middle;dominant-baseline:central;fill:#17141f}#tri .out{fill:var(--ink)}#zones path{fill:none;stroke:#17141f;stroke-width:.8;stroke-linejoin:round}#tri .rim{fill:none;stroke:#17141f;stroke-width:1.2}#tri .lead2{stroke:var(--ink);stroke-width:.8}#knob circle{fill:#fff;stroke:#17141f;stroke-width:2.4}#tri #knob text{font-size:11px}.ax i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px}
 .ax{text-align:left;order:2}.ax[data-i="0"]{grid-column:1/-1;justify-self:center;text-align:center;order:0}.ax b{display:block;font-weight:600}.ax small{display:block;line-height:1.3}#even{order:3;grid-column:1/-1;justify-self:center}.ax output{color:var(--ink);font-weight:600}#trinote{order:4;grid-column:1/-1}
-@media(max-width:480px){#pick label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#lay{padding-inline:10px 4px}#main .row button{padding-inline:11px}}
+#main{container-type:inline-size}@container(max-width:600px){#pick{flex-wrap:wrap}#pick label{flex:1}#reset{order:1}#lay{order:2;flex:1 1 calc(100% - 104px);padding-inline:10px 4px}#prev,#next{order:3}}
+dialog{width:min(420px,calc(100vw - 32px));padding:20px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px}dialog::backdrop{background:rgb(0 0 0/.5)}dialog .row{margin-top:18px;justify-content:flex-end}
+a{color:inherit;text-underline-offset:3px}#srcs{margin:0;padding:0;list-style:none}#srcs li{padding:9px 0;border-top:1px solid var(--line)}#srcs b{display:block;font-weight:600}#srcs a,.links a{display:inline-block;padding:4px 0;margin-right:10px}
 @media(min-width:900px){main{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);column-gap:40px}header{grid-column:1/-1}#main{position:sticky;top:12px;align-self:start}#stage{height:min(58vh,700px)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body><main>
 <header><h1>Lobed ribbon periodic table</h1><p class="soft">Drag to rotate, pinch or scroll to zoom, tap a tile to select it.</p></header>
 <section id="main">
-<div id="pick"><label for="lay">Layout</label><select id="lay"></select><button id="prev" aria-label="Previous layout">‹</button><button id="next" aria-label="Next layout">›</button></div>
+<div id="pick"><label for="lay">Layout</label><select id="lay"></select><button id="prev" aria-label="Previous layout">‹</button><button id="next" aria-label="Next layout">›</button><button id="reset">Reset everything</button></div>
 <div id="stage"><canvas id="c" tabindex="0" aria-label="3D ribbon periodic table. Arrow keys rotate."></canvas></div>
-<div class="row"><button id="best">Best angle</button><button id="top">Top view</button><button id="reset">Reset</button></div><p id="msg" role="status"></p>
+<div class="row"><button id="best">Best angle</button><button id="top">Top view</button></div><p id="msg" role="status"></p>
 <p id="laynote"></p>
 <p class="soft"><b id="count"></b> of 118 tiles are readable from here. <span id="rel"></span> <span id="chem"></span></p>
 </section>
@@ -56,8 +58,10 @@ table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:ta
 <p id="clash" style="font-weight:600"></p>
 <div class="row" id="mode" role="group" aria-label="Pitch rule" style="margin-top:10px"></div><p class="soft" id="modenote" style="margin-top:8px"></p></div></details>
 <details id="s-flat"><summary>Flat table<small></small></summary><div><p class="soft" id="cap"></p><div id="map" aria-hidden="true"></div></div></details>
+<details id="s-src"><summary>Sources and data<small>Check the working</small></summary><div><p id="srctop"></p><ul id="srcs"></ul></div></details>
 </div>
 </div></main>
+<dialog id="ask" aria-labelledby="askh" aria-describedby="askp"><h2 id="askh">Reset everything?</h2><p id="askp"></p><form method="dialog" class="row"><button value="no" autofocus>Cancel</button><button value="yes" class="yes">Reset everything</button></form></dialog>
 <script>
 {
 const $=i=>document.getElementById(i),TAU=2*Math.PI,L='spdf',OFF=[0,26,16,2];
@@ -318,11 +322,27 @@ $('audit').onclick=e=>{const b=e.target.closest('button');if(b?.dataset.src){S.s
  if(b?.dataset.a){S.sel=+b.dataset.a;S.cmp=+b.dataset.b;const q=`[data-a="${b.dataset.a}"][data-b="${b.dataset.b}"]`;info();mesh();paint();$('longs').querySelector(q)?.focus();return}
  if(e.target.closest('#ring')){const r=$('ring').getBoundingClientRect(),X=(e.clientX-r.left)/r.width*400-200,Y=(e.clientY-r.top)/r.height*400-200;if(Math.hypot(X,Y)<RR*.82)return;
   let a=Math.atan2(Y,X)*180/Math.PI+70;a=(a%360+360)%360;if(a>322&&a<358)return;const p=Math.max(1,Math.min(103,Math.round((a>=358?0:a)/320*102)+1));pickZ(PD.findIndex(r=>r&&r[5]==p)+1)}};
+// Where every number comes from. Free copies are listed beside papers that charge
+const GH='https://github.com/Lewdwig-V/periodic-ribbon/',WP='https://en.wikipedia.org/wiki/',ln=(u,t)=>`<a href="${u}">${t}</a>`;
+const FROM={en:['Electronegativity','Pauling scale, with the revised values for eleven elements.',ln(WP+'Electronegativities_of_the_elements_(data_page)','Table of both versions')],
+ rad:['Ionic radius','Shannon’s effective radii, 1976.',ln('https://doi.org/10.1107/S0567739476001551','Paper')+' '+ln(WP+'Ionic_radius#Tables','Free table')],
+ ie:['Ionisation energy','NIST’s evaluated values.',ln('https://physics.nist.gov/PhysRefData/ASD/ionEnergy.html','NIST database')],
+ pol:['Polarisability','Schwerdtfeger and Nagle, 2023 update.',ln('https://digitalcommons.bowdoin.edu/chemistry-faculty-publications/20','2018 edition, free copy')],
+ sp:['s–p gap','Calculated for this page, then checked against NIST for tin and lead.',ln(GH+'blob/main/tools/compute_sp_gap.py','Our script')+' '+ln('https://math.nist.gov/DFTdata/atomdata/tables/50Sn.html','NIST tin')+' '+ln('https://math.nist.gov/DFTdata/atomdata/tables/82Pb.html','NIST lead')],
+ ox:['Oxidation states','The common ones, as Wikipedia lists them.',ln(WP+'Oxidation_state','List')],
+ pet:['Pettifor’s scale','His 1984 order. All 103 places match the open-access table.',ln('https://doi.org/10.1016/0038-1098(84)90765-8','Paper')+' '+ln('https://doi.org/10.1088/1367-2630/18/9/093011','Free table (Glawe et al., table 1)')],
+ xtal:['Crystal substitutions','Hautier and colleagues, 2011.',ln('https://doi.org/10.1021/ic102031h','Paper')+' '+ln('https://github.com/materialsproject/pymatgen-core/blob/v2026.12.15/src/pymatgen/core/structure_prediction/data/lambda.json','Raw data')],
+ sim:['Similarity','Our own score, built from the values above.',ln(GH+'#limits','Known limits')+' '+ln(GH+'#checking-the-scores','How it was tested')],
+ lay:['Historical layouts','Crookes, Schaltenbrand, Janet and Mazurs.',ln(GH+'#sources-and-prior-art','Originals and what we changed')]};
+$('srctop').innerHTML=`Every value the page uses is in ${ln(GH+'blob/main/data/elements.csv','one table')}. The ${ln(GH,'code')} is public too.`;
+$('srcs').innerHTML=Object.values(FROM).map(([n,d,l])=>`<li><b>${n}</b><span class="soft">${d}</span><br>${l}</li>`).join('');
+// On its own page a link opens a new tab, so following one doesn't lose the current view. Inside a frame the host decides
+const tabs=q=>{if(self===top)for(const a of q.querySelectorAll('a')){a.target='_blank';a.rel='noopener'}};tabs($('s-src'));
 // Legend for the property view: values sit at their rank, so the scale is even in elements, not in units
 function legend(){const{v,o,r}=RANK[S.prop],[n,,f,d]=PROPS[S.prop],q=[0,.25,.5,.75,1],z=S.sel,x=z?v[z-1]:null;
  $('near').innerHTML=`<div class="row">`+Object.entries(PROPS).map(([k,p])=>`<button data-p="${k}" aria-pressed="${k==S.prop}">${p[0]}</button>`).join('')+`</div>
  <div id="leg"><div style="background:linear-gradient(90deg,${[0,.25,.5,.75,1].map(rampAt)})">${x==null?'':`<i style="left:${r[z-1]*100}%"></i>`}</div><p>${q.map(k=>`<span>${f(o[Math.round(k*(o.length-1))])}</span>`).join('')}</p></div>
- <p class="soft">${z?x==null?`No value for ${E[z-1][0]}. `:`${E[z-1][0]}: ${f(x)}. `:''}${d}</p>`}
+ <p class="soft">${z?x==null?`No value for ${E[z-1][0]}. `:`${E[z-1][0]}: ${f(x)}. `:''}${d}</p><p class="soft links">Source: ${FROM[S.prop][2]}</p>`;tabs($('near'))}
 // Side-by-side values behind one similarity score
 function why(x,y){const a=PD[x-1],b=PD[y-1],A=E[x-1],Bn=E[y-1],opt=T.map(t=>t.Z!=x&&PD[t.Z-1]?`<option value="${t.Z}"${t.Z==y?' selected':''}>${E[t.Z-1][0]} ${E[t.Z-1][1]}</option>`:'').join('');
  const head=`<div class="row whead"><label for="cmp">${A[0]} against</label><select id="cmp">${opt}</select><button id="goto">Select ${Bn[0]}</button></div>`;
@@ -387,7 +407,14 @@ $('map').onclick=e=>e.target.dataset.z&&pickZ(+e.target.dataset.z);
 const pickZ=z=>{S.sel=z;S.cmp=0;info();mesh();paint()};
 let an=0;function go(az,el){cancelAnimationFrame(an);S.zoom=1;S.px=S.py=0;const a=S.az,b=S.el;let da=((az-a)%TAU+TAU*1.5)%TAU-Math.PI;const t0=performance.now(),D=matchMedia('(prefers-reduced-motion:reduce)').matches?1:600;
  const st=n=>{const k=Math.min(1,Math.max(0,(n-t0)/D)),s=k*k*(3-2*k);S.az=a+da*s;S.el=b+(el-b)*s;draw();if(k<1)an=requestAnimationFrame(st)};an=requestAnimationFrame(st)}
-$('best').onclick=()=>{const m=best();$('msg').textContent=m?'':`${E[S.sel-1][0]} is blocked from every angle at these settings. Raise H or lower the height under Ribbon shape, or switch layout.`;if(m)go(m[1],m[2])};$('top').onclick=()=>go(-Math.PI/2,1.5);$('reset').onclick=()=>{Object.assign(S,D,{open:S.open});all()};
+$('best').onclick=()=>{const m=best();$('msg').textContent=m?'':`${E[S.sel-1][0]} is blocked from every angle at these settings. Raise H or lower the height under Ribbon shape, or switch layout.`;if(m)go(m[1],m[2])};$('top').onclick=()=>go(-Math.PI/2,1.5);
+// Reset asks first, and says what would be lost. A changed viewing angle alone isn't worth a question
+const PARTS=[['layout','lay'],['selected element','sel'],['ribbon colours','view','prop'],['Similarity mix','w'],['ribbon shape','H','h','mode'],['choice of links on Pettifor’s line','src'],['viewing angle','az','el','zoom','px','py']];
+const differs=k=>k=='w'?S.w.some((v,i)=>Math.abs(v-D.w[i])>.004):S[k]!==D[k],changed=()=>PARTS.filter(([,...k])=>k.some(differs)).map(p=>p[0]);
+const reset=()=>{cancelAnimationFrame(an);Object.assign(S,D,{open:S.open});all()};
+$('reset').onclick=()=>{const c=changed();if(!c.length){$('msg').textContent='Everything is already at its starting settings.';return}if(c.length==1&&c[0]=='viewing angle')return reset();
+ $('askp').textContent=`This puts your ${new Intl.ListFormat('en-GB').format(c)} back to the starting settings. It can’t be undone.`;$('ask').returnValue='';$('ask').showModal()};
+$('ask').onclose=()=>{if($('ask').returnValue=='yes')reset()};
 const SECS=[...document.querySelectorAll('#secs details')];for(const d of SECS)d.ontoggle=()=>{S.open=SECS.filter(q=>q.open).map(q=>q.id.slice(2));near()};
 const P=new Map;let moved=0;
 cv.onpointerdown=e=>{cancelAnimationFrame(an);cv.setPointerCapture(e.pointerId);if(!P.size)moved=0;P.set(e.pointerId,[e.offsetX,e.offsetY])};
