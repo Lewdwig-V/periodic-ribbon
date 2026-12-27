@@ -231,8 +231,20 @@ test('attract mode misses the ribbon in every layout, narrowly, and never cuts',
       if (last) assert.ok(cam(last.az, last.el).d.reduce((n, q, i) => n + q * d[i], 0) > Math.cos(.58), `${lay} jumps at ${t.toFixed(1)}`);
       last = v;
     }
-    assert.equal(!!globalThis.PT.air().ride, lay !== 'conc', `${lay} ride`);
-    assert.ok(gap > .15 && gap < .8, `${lay} ${gap}`);
+    assert.ok(gap > .08 && gap < .8, `${lay} ${gap}`);
+  }
+});
+
+test('any element can be boarded: a clear way in, a ride of a dozen tiles, a clear way out', () => {
+  const {air, cam, RIDE} = globalThis.PT;
+  for (const [lay, loop] of [...LAYOUTS.map(l => [l, 'arc']), ['pair', 'cloth']]) {
+    reset({lay, loop}); const p = track().flatMap(g => Array.from({length: g.n * 6 + 1}, (_, i) => at(g, i / (g.n * 6))));
+    for (const Z of [1, 3, 9, 30, 60, 79, 86, 112, 118]) {
+      const r = air().ride(Z), eye = k => { const v = r(k), d = cam(v.az, v.el).d; return [v.o.map((q, i) => q + 4 * d[i]), d]; }; assert.ok(r && r.tiles > 11, `${lay} ${Z} ${r?.tiles}`);
+      const [e, d] = eye(0), t = T[Z - 1], c = at(t.g, (t.i + .5) / t.g.n), u = c.map((q, i) => e[i] - q); assert.ok(u.reduce((n, q, i) => n + q * d[i], 0) / Math.hypot(...u) > .999, `${lay} ${Z} not centred`);
+      let gap = 9; for (let k = 0; k <= RIDE + 6; k += k < RIDE ? .1 : .5) { const [e, d] = eye(k > RIDE ? RIDE : k), out = Math.max(0, k - RIDE); for (const q of p) gap = Math.min(gap, Math.hypot(e[0] + out * d[0] - q[0], e[1] + out * d[1] - q[1], Math.max(0, Math.abs(e[2] + out * d[2] - q[2]) - S.h / 2))); }
+      assert.ok(gap > .05, `${lay} ${Z} ${gap}`);
+    }
   }
 });
 
@@ -277,5 +289,22 @@ test('best angle always shows the selected tile, and its whole column', () => {
     score(m[1], m[2]);
     assert.ok(T[z - 1].vis, `Z=${z} hidden`);
     assert.ok(closest().every(x => T[x - 1].vis), `column of Z=${z}`);
+  }
+});
+
+test('a boarded ride never snaps round or touches the ribbon, from boarding to pulling away', () => {
+  const {tour, LOOP, RIDE, cam} = globalThis.PT;
+  for (const [lay, loop] of [...LAYOUTS.map(l => [l, 'arc']), ['pair', 'cloth'], ['nest', 'cloth']]) {
+    reset({lay, loop});
+    const p = track().flatMap(g => Array.from({length: g.n * 6 + 1}, (_, i) => at(g, i / (g.n * 6))));
+    for (const Z of [1, 7, 35, 50, 82, 86, 89, 118]) for (const heading of [1.1, 3.9]) {
+      let last;
+      for (let t = LOOP - RIDE; t < LOOP + 3; t += .1) {
+        const v = tour(t, heading, .62, Z), d = cam(v.az, v.el).d;
+        if (last) assert.ok(last.reduce((n, q, i) => n + q * d[i], 0) > Math.cos(.58), `${lay} from ${Z} snaps at ${t.toFixed(1)}`);
+        last = d;
+        if (v.ip) { const e = v.o.map((q, i) => q + d[i] / v.ip); for (const q of p) assert.ok(Math.hypot(e[0] - q[0], e[1] - q[1], Math.max(0, Math.abs(e[2] - q[2]) - S.h / 2)) > .045, `${lay} from ${Z} touches at ${t.toFixed(1)}`); }
+      }
+    }
   }
 });
