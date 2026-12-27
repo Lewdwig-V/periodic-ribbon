@@ -21,14 +21,14 @@ test('idealised and exceptional configurations', () => {
   assert.equal(Object.keys(X).length, 20);
 });
 
-const LAYOUTS = ['pair', 'nest', 'conc', 'sch', 'cro'];
+const LAYOUTS = ['pair', 'three', 'four', 'nest', 'conc', 'sch', 'cro'];
 
 test('every layout is one ribbon: Z in order, no breaks or kinks, always dropping', () => {
   for (const lay of LAYOUTS) for (const mode of ['block', 'period']) {
     reset({lay, mode});
     const g = track();
     assert.deepEqual(g.flatMap(x => x.tiles).filter(Boolean), T.map(t => t.Z), lay);
-    assert.ok(g.every(x => x.drop > 0));
+    assert.ok(g.every(x => x.drop > 0 || x.id === 'ring' && x.drop === 0)); // the ring runs level
     for (let i = 1; i < g.length; i++) {
       const a = at(g[i - 1], 1), b = at(g[i], 0), u = frame(g[i - 1], 1)[1], v = frame(g[i], 0)[1];
       assert.ok(Math.abs(a[2] - b[2]) < 1e-9, lay);
@@ -36,6 +36,23 @@ test('every layout is one ribbon: Z in order, no breaks or kinks, always droppin
       assert.ok(u[0] * v[0] + u[1] * v[1] > .999999, lay);
     }
   }
+});
+
+test('cloverleaf lobes clear each other, and Best angle reaches every tile', () => {
+  for (const lay of ['three', 'four']) {
+    reset({lay});
+    const lobes = [...new Map(track().filter(g => g.id !== 'ring').map(g => [g.id, g.shape])).values()];
+    lobes.forEach((a, i) => lobes.slice(i + 1).forEach(b => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > a[2] + b[2] + .29)));
+    for (let z = 1; z <= 118; z += 3) { reset({lay, sel: z}); const m = best(); assert.ok(m); score(m[1], m[2]); assert.ok(T[z - 1].vis); }
+  }
+});
+
+test('three lobes: main group loop is an octet', () => {
+  reset({lay: 'three'});
+  const col = z => T.filter(t => t.col === T[z - 1].col).map(t => t.Z);
+  assert.deepEqual(col(2), [2, 10, 18, 36, 54, 86, 118]);
+  assert.deepEqual(col(3), [3, 11, 19, 37, 55, 87]);
+  assert.deepEqual(track().filter(g => g.id === 'm').map(g => g.n), [4, 8, 8, 8, 8, 8, 6]);
 });
 
 test('historical layouts keep their own families', () => {

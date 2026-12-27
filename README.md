@@ -26,15 +26,24 @@ Use the [live version](https://lewdwig-v.github.io/periodic-ribbon/), or downloa
 - **Paired lobes.** s and d curl one way, p and f the other, so at most two loops nest. The cost is that the two sides read in opposite directions.
 - **Pitch.** By default each block drops H/4. Ribbon height must stay under H/4, or turns collide where a four-block period crosses the spine.
 
-Four other layouts are included for comparison. Tiles readable out of 118, with H = 2.8 and height = 0.6 tile widths:
+Six other layouts are included for comparison. Tiles readable out of 118, with H = 2.8 and height = 0.6 tile widths:
 
 | Layout | Best angle | Average over a turn, camera 26° up | Stacked similarity |
 |---|---|---|---|
 | Paired lobes | 83 | 59 | 85 |
+| Three lobes | 68 | 56 | 86 |
+| Four lobes | 72 | 57 | 85 |
 | All loops on one side | 61 | 48 | 85 |
 | Concentric | 65 | 38 | 85 |
 | Schaltenbrand 1920 | 59 | 46 | 86 |
 | Crookes 1898 | 104 | 55 | 67 |
+
+![The three-lobe layout on the left and the four-lobe layout on the right](docs/lobes.png)
+
+*Three lobes (left) and four (right). Both work like a cloverleaf junction: every lobe touches a small central ring, so the ribbon can run round the ring to any lobe without a kink. The dotted stretches are the ring.*
+
+- **Three lobes** are the main group, transition metals and f block. The s block joins p in a loop of eight, so each noble gas runs straight into the next alkali metal, and H and He sit over F and Ne. Loop size no longer equals block capacity.
+- **Four lobes** give each block its own lobe. The s tiles are twice as wide so that they stay readable.
 
 ![The Crookes layout at its best angle](docs/crookes.png)
 
@@ -58,7 +67,7 @@ With a tile selected, "Best angle" guarantees that tile is readable where any an
 ## Limits
 
 - The ribbon follows idealised Madelung filling. The 20 elements whose accepted ground states differ are marked with a dot.
-- Helium sits over beryllium, and lutetium under yttrium. The geometry forces both.
+- In the layouts with a separate s loop, helium sits over beryllium. The three-lobe and Schaltenbrand layouts put it over neon instead. Lutetium sits under yttrium wherever the f loop holds La to Yb.
 - Similarity scores are a ranking, not a measurement. The scale factors, the even balance and the list of common oxidation states are judgement calls, checked in the next section. They sit in `parts`, `val` and `S.w` in `index.html`.
 - Ionic radii are compared at the charges two elements share. If they share none, each uses its usual charge (`CHARGE` in `tools/build_table.py`), so an anion can end up measured against a cation.
 - Electronegativity and ionisation energy are near-duplicates (r = 0.91 over the 82 elements with full data), so they share a weight. Full Mahalanobis whitening was rejected: it would scale their small residual difference up to the same importance as everything else.
