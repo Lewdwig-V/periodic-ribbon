@@ -19,7 +19,7 @@ main{max-width:1240px;margin:auto;padding:18px 16px 16px;display:grid;gap:16px}f
 .side{display:grid;gap:18px;align-content:start}[hidden]{display:none!important}.row{display:flex;flex-wrap:wrap;gap:8px}
 #main{display:grid;gap:10px;align-content:start}#pick{display:flex;gap:8px;align-items:center}#pick label{display:block;flex:none;font-weight:600}#lay{flex:1 1 auto;font-weight:600}#pick button{flex:none}#prev,#next{width:44px;padding:0;font-size:20px}
 #count,#chem b{color:var(--ink);font-variant-numeric:tabular-nums}
-details{border-top:1px solid var(--line)}#secs{border-bottom:1px solid var(--line)}summary{display:flex;align-items:center;gap:10px;min-height:52px;font-weight:600;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary::before{content:"";flex:none;width:8px;height:8px;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 4px;transition:transform .15s}details[open]>summary::before{transform:rotate(45deg)}summary small{margin-left:auto;font-weight:400;text-align:right}details>div{padding:0 0 20px;display:grid;gap:12px}
+details{border-top:1px solid var(--line)}#secs>:last-child{border-bottom:1px solid var(--line)}summary{display:flex;align-items:center;gap:10px;min-height:52px;font-weight:600;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary::before{content:"";flex:none;width:8px;height:8px;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 4px;transition:transform .15s}details[open]>summary::before{transform:rotate(45deg)}summary small{margin-left:auto;font-weight:400;text-align:right}details>div{padding:0 0 20px;display:grid;gap:12px}
 label{display:grid;grid-template-columns:1fr auto;font-weight:600}label input{grid-column:1/-1;width:100%;height:44px;margin:0;accent-color:var(--p)}
 output{font-variant-numeric:tabular-nums}small,.soft{color:var(--soft);font-size:14px}
 #map{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:1px;margin:0}#map i{aspect-ratio:1/1.5;cursor:pointer;border-radius:1px}
@@ -34,9 +34,14 @@ table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:ta
 #tri text{font-weight:750;font-size:9px;text-anchor:middle;dominant-baseline:central;fill:#17141f}#tri .out{fill:var(--ink)}#zones path{fill:none;stroke:#17141f;stroke-width:.8;stroke-linejoin:round}#tri .rim{fill:none;stroke:#17141f;stroke-width:1.2}#tri .lead2{stroke:var(--ink);stroke-width:.8}#knob circle{fill:#fff;stroke:#17141f;stroke-width:2.4}#tri #knob text{font-size:11px}.ax i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px}
 .ax{text-align:left;order:2}.ax[data-i="0"]{grid-column:1/-1;justify-self:center;text-align:center;order:0}.ax b{display:block;font-weight:600}.ax small{display:block;line-height:1.3}#even{order:3;grid-column:1/-1;justify-self:center}.ax output{color:var(--ink);font-weight:600}#trinote{order:4;grid-column:1/-1}
 #main{container-type:inline-size}@container(max-width:600px){#pick{flex-wrap:wrap}#pick label{flex:1}#reset{order:1}#lay{order:2;flex:1 1 calc(100% - 104px);padding-inline:10px 4px}#prev,#next{order:3}#main .row button{padding-inline:11px}}
+@container(min-width:1000px){#main>:not(#stage){width:760px;justify-self:center}}
 dialog{width:min(420px,calc(100vw - 32px));padding:20px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px}dialog::backdrop{background:rgb(0 0 0/.5)}dialog .row{margin-top:18px;justify-content:flex-end}#studio progress,#studio video{display:block;width:100%;margin-top:14px;accent-color:var(--p)}#studio video{background:#000;border-radius:6px}#studio [hidden]{display:none}#studiod{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border-radius:6px;text-decoration:none}
 a{color:inherit;text-underline-offset:3px}#srcs{margin:0;padding:0;list-style:none}#srcs li{padding:9px 0;border-top:1px solid var(--line)}#srcs b{display:block;font-weight:600}#srcs a,.links a{display:inline-block;padding:4px 0;margin-right:10px}footer.links a{margin:0}
-@media(min-width:900px){main{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);column-gap:40px}header{grid-column:1/-1}#main{position:sticky;top:12px;align-self:start}#stage{height:min(58vh,700px)}}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);column-gap:40px}header{grid-column:1/-1}#main{position:sticky;top:12px;align-self:start}
+/* Fill the window, less 21rem for the header and controls, but don't get much taller than wide: the ribbon wouldn't grow */
+#stage{height:clamp(min(58vh,700px),100svh - 21rem,125cqw)}}
+@media(min-width:1240px){main,footer{max-width:none}main{grid-template-columns:minmax(0,1fr) 497px}}
+@media(min-width:1800px){main{grid-template-columns:minmax(0,1fr) 960px}.side{grid-template:auto 1fr/1fr 1fr;column-gap:40px}#secs{display:contents}#secs>div{border-bottom:1px solid var(--line);align-self:start}#secs>:last-child{grid-area:1/2/span 2}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body><main>
 <header><h1>Lobed ribbon periodic table</h1><p class="soft">Drag to rotate, pinch or scroll to zoom, tap a tile to select it.</p></header>
@@ -49,9 +54,10 @@ a{color:inherit;text-underline-offset:3px}#srcs{margin:0;padding:0;list-style:no
 </section>
 <div class="side">
 <section id="info" aria-live="polite"></section>
-<div id="secs">
+<div id="secs"><div>
 <details id="s-colour"><summary>Ribbon colours<small></small></summary><div><p class="soft" id="viewnote"></p><div class="row" id="view" role="group" aria-label="Colour the ribbon by"></div><div id="near"></div></div></details>
 <details id="s-compare"><summary>Compare two elements<small></small></summary><div><p class="soft">Changes nothing else. The second element gets a dashed outline on the ribbon.</p><div id="why"></div></div></details>
+</div><div>
 <details id="s-mix"><summary>Similarity mix<small></small></summary><div><p class="soft">What should count as similar? This changes every Similarity score: ribbon colours, comparisons and the layout's stacked score.</p><div id="weights"></div></div></details>
 <details id="s-line"><summary>Pettifor's line<small></small></summary><div id="audit"></div></details>
 <details id="s-shape"><summary>Ribbon shape<small></small></summary><div><p class="soft">Changes the ribbon's proportions, and so how many tiles are readable.</p>
@@ -63,7 +69,7 @@ a{color:inherit;text-underline-offset:3px}#srcs{margin:0;padding:0;list-style:no
 <details id="s-flat"><summary>Flat table<small></small></summary><div><p class="soft" id="cap"></p><div id="map" aria-hidden="true"></div></div></details>
 <details id="s-film"><summary>Save a video<small>MP4</small></summary><div><p class="soft" id="filmnote">Films the ribbon as it looks now, in this layout and these colours, though Column view is filmed without its highlight. The ride takes about 40 seconds and the whole show a minute and a half. Both loop, and fit under Discord's 20 MB limit.</p><div class="row" id="films" style="margin-top:10px"><button data-film="ride"></button><button data-film="show">Whole show</button></div></div></details>
 <details id="s-src"><summary>Sources and data<small>Check the working</small></summary><div><p id="srctop"></p><ul id="srcs"></ul></div></details>
-</div>
+</div></div>
 </div>
 </main>
 <footer class="soft links">Free to use, change and share under the <a href="https://github.com/Lewdwig-V/periodic-ribbon/blob/main/LICENSE">MIT licence</a>. <a href="https://github.com/Lewdwig-V/periodic-ribbon">Source code on GitHub</a></footer>
