@@ -1,0 +1,591 @@
+// Drives the page in a real browser: layout, panels, dragging, the ride. Needs Chrome or Edge (or CHROME=path), and no network.
+import {describe, test, before, after} from 'node:test';
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+
+const PAGE = new URL('../index.html', import.meta.url);
+const CHROME = [
+  process.env.CHROME,
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
+].find(p => p && existsSync(p));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+let chrome,
+  dir,
+  socket,
+  id = 0;
+const waiting = new Map(),
+  errors = new Map();
+const send = (method, params = {}, sessionId) =>
+  new Promise((ok, no) => {
+    waiting.set(++id, [ok, no]);
+    socket.send(JSON.stringify({id, method, params, sessionId}));
+  });
+
+before(async () => {
+  if (!CHROME) return;
+  dir = mkdtempSync(join(tmpdir(), 'ribbon-'));
+  // Software WebGL, so results don't depend on the graphics card, and no name lookups, so nothing is fetched
+  chrome = spawn(
+    CHROME,
+    [
+      '--headless=new',
+      '--remote-debugging-port=0',
+      `--user-data-dir=${dir}`,
+      '--no-first-run',
+      '--use-angle=swiftshader',
+      '--enable-unsafe-swiftshader',
+      '--host-resolver-rules=MAP * ~NOTFOUND',
+      'about:blank',
+    ],
+    {stdio: ['ignore', 'ignore', 'pipe']},
+  );
+  const url = await new Promise((ok, no) => {
+    let log = '';
+    const late = setTimeout(() => no(Error('the browser did not start: ' + log)), 20000);
+    chrome.stderr.on('data', d => {
+      log += d;
+      const m = log.match(/ws:\/\/\S+/);
+      if (m) {
+        clearTimeout(late);
+        ok(m[0]);
+      }
+    });
+  });
+  socket = new WebSocket(url);
+  await new Promise(r => (socket.onopen = r));
+  socket.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.id) {
+      const [ok, no] = waiting.get(m.id);
+      waiting.delete(m.id);
+      m.error ? no(Error(m.error.message)) : ok(m.result);
+    } else if (m.method === 'Runtime.exceptionThrown')
+      errors.get(m.sessionId)?.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
+  };
+});
+
+after(async () => {
+  if (!chrome) return;
+  const gone = new Promise(r => chrome.once('exit', r));
+  await send('Browser.close').catch(() => chrome.kill());
+  await gone;
+  socket.close();
+  rmSync(dir, {recursive: true, force: true, maxRetries: 10, retryDelay: 100});
+});
+
+// Opens the page in its own window. Reduced motion makes "Best angle" and the like jump straight there
+async function open(width, height, {motion = false, url = PAGE.href} = {}) {
+  const {targetId} = await send('Target.createTarget', {url: 'about:blank', newWindow: true});
+  const {sessionId: s} = await send('Target.attachToTarget', {targetId, flatten: true});
+  errors.set(s, []);
+  await Promise.all([
+    send('Runtime.enable', {}, s),
+    send('Page.enable', {}, s),
+    send('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor: 1, mobile: false}, s),
+    send('Emulation.setTouchEmulationEnabled', {enabled: true, maxTouchPoints: 2}, s),
+    send(
+      'Emulation.setEmulatedMedia',
+      {features: [{name: 'prefers-reduced-motion', value: motion ? 'no-preference' : 'reduce'}]},
+      s,
+    ),
+  ]);
+  const run = async (f, ...args) => {
+    const r = await send(
+      'Runtime.evaluate',
+      {expression: `(${f})(...${JSON.stringify(args)})`, returnByValue: true, awaitPromise: true},
+      s,
+    );
+    if (r.exceptionDetails) throw Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+    return r.result.value;
+  };
+  const until = async (what, f, ...args) => {
+    for (let i = 0; i < 200; i++) {
+      if (await run(f, ...args)) return;
+      await sleep(25);
+    }
+    assert.fail('timed out waiting for ' + what);
+  };
+  await send('Page.navigate', {url}, s);
+  await until(
+    'the page to draw',
+    () =>
+      document.readyState === 'complete' &&
+      (document.querySelector('#count')?.textContent || document.querySelector('iframe')),
+  );
+  const mouse = (type, x, y, o) => send('Input.dispatchMouseEvent', {type, x, y, ...o}, s),
+    touch = (type, points) =>
+      send('Input.dispatchTouchEvent', {type, touchPoints: points.map(([x, y], id) => ({x, y, id}))}, s);
+  return {
+    run,
+    until,
+    mouse,
+    state: () =>
+      run(() => {
+        const {az, el, zoom, px, py, sel, cmp, view, lay, w, prop, src} = PT.S;
+        return {az, el, zoom, px, py, sel, cmp, view, lay, w, prop, src};
+      }),
+    set: o =>
+      run(o => {
+        Object.assign(PT.S, o);
+      }, o),
+    text: q => run(q => document.querySelector(q).textContent, q),
+    click: q =>
+      run(q => {
+        const e = document.querySelector(q);
+        if (!e) throw Error('nothing matches ' + q);
+        e.click();
+      }, q),
+    choose: (q, v) =>
+      run(
+        (q, v) => {
+          const e = document.querySelector(q);
+          e.value = v;
+          e.dispatchEvent(new Event('change', {bubbles: true}));
+        },
+        q,
+        v,
+      ),
+    key: (q, key) =>
+      run(
+        (q, key) => {
+          document.querySelector(q).dispatchEvent(new KeyboardEvent('keydown', {key, bubbles: true, cancelable: true}));
+        },
+        q,
+        key,
+      ),
+    async drag([x, y], [X, Y], button = 'left', modifiers = 0) {
+      const o = {button, modifiers, clickCount: 1},
+        buttons = {left: 1, right: 2}[button];
+      await mouse('mousePressed', x, y, {...o, buttons});
+      for (let i = 1; i <= 4; i++)
+        await mouse('mouseMoved', x + ((X - x) * i) / 4, y + ((Y - y) * i) / 4, {...o, buttons});
+      await mouse('mouseReleased', X, Y, {...o, buttons: 0});
+    },
+    async fingers(from, to) {
+      await touch('touchStart', from);
+      for (let i = 1; i <= 4; i++)
+        await touch(
+          'touchMove',
+          from.map((p, k) => p.map((v, j) => v + ((to[k][j] - v) * i) / 4)),
+        );
+      await touch('touchEnd', []);
+    },
+    async close() {
+      const e = errors.get(s);
+      await send('Target.closeTarget', {targetId});
+      assert.deepEqual(e, [], 'script errors');
+    },
+  };
+}
+
+// Where a tile's centre is on screen, worked out from the view rather than taken from the page's own drawing code
+const spot = (p, Z) =>
+  p.run(Z => {
+    const {S, T, at, cam, track} = PT,
+      box = document.querySelector('#c').getBoundingClientRect(),
+      t = T[Z - 1],
+      v = cam(S.az, S.el);
+    const all = track().flatMap(g => Array.from({length: 25}, (_, i) => at(g, i / 24))),
+      mid = k => (Math.min(...all.map(q => q[k])) + Math.max(...all.map(q => q[k]))) / 2;
+    const o = [mid(0), mid(1), Math.min(...all.map(q => q[2])) / 2],
+      out = all.map(q => [Math.hypot(q[0] - o[0], q[1] - o[1]), Math.abs(q[2] - o[2])]);
+    const tall = Math.max(...out.map(([r, h]) => (h + S.h / 2) * Math.cos(S.el) + r * Math.abs(Math.sin(S.el)))) + 0.15,
+      wide = Math.max(...out.map(q => q[0])) + 0.5;
+    const k = Math.min(box.height / 2 / tall, box.width / 2 / wide) * S.zoom,
+      q = at(t.g, (t.i + 0.5) / t.g.n).map((c, i) => c - o[i]),
+      dot = a => a[0] * q[0] + a[1] * q[1] + a[2] * q[2];
+    return [box.left + box.width / 2 + S.px + dot(v.r) * k, box.top + box.height / 2 + S.py - dot(v.u) * k];
+  }, Z);
+const near = (a, b, by = 0.01) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
+
+describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge found: set CHROME to its path'}, () => {
+  test('draws the ribbon in all four block colours, and counts the readable tiles', async () => {
+    const p = await open(1366, 800);
+    const seen = await p.run(async () => {
+      const c = document.querySelector('#c');
+      c.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowLeft'})); // asks for a redraw; the next callback runs straight after it, before the buffer is cleared
+      await new Promise(requestAnimationFrame);
+      const x = Object.assign(document.createElement('canvas'), {width: c.width, height: c.height}).getContext('2d');
+      x.drawImage(c, 0, 0);
+      const d = x.getImageData(0, 0, c.width, c.height).data,
+        n = {s: 0, p: 0, d: 0, f: 0},
+        col = {s: [217, 58, 38], p: [29, 95, 209], d: [245, 184, 28], f: [168, 42, 120]};
+      for (let i = 0; i < d.length; i += 4)
+        for (const k in col) if (col[k].every((v, j) => Math.abs(v - d[i + j]) < 32)) n[k]++;
+      return n;
+    });
+    for (const k of 'spdf') assert.ok(seen[k] > 800, `${k} block: ${seen[k]} pixels`);
+    const {az, el} = await p.state();
+    assert.equal(+(await p.text('#count')), await p.run((az, el) => PT.score(az, el), az, el));
+    await p.close();
+  });
+
+  test('fits the window at every size: one column, two, then panes side by side', async () => {
+    const look = async (w, h) => {
+      const p = await open(w, h),
+        r = await p.run(() => {
+          const box = q => {
+            const b = document.querySelector(q).getBoundingClientRect();
+            return {left: b.left, top: b.top, right: b.right, bottom: b.bottom, width: b.width, height: b.height};
+          };
+          return {
+            stage: box('#stage'),
+            main: box('#main'),
+            side: box('.side'),
+            info: box('#info'),
+            panes: [...document.querySelectorAll('#secs details')].map(d => d.getBoundingClientRect().left),
+            wide: document.documentElement.scrollWidth,
+            view: document.documentElement.clientWidth,
+          };
+        });
+      await p.close();
+      assert.equal(r.panes.length, 8);
+      assert.ok(r.wide <= r.view, `${w}: scrolls sideways`);
+      return {...r, columns: new Set(r.panes).size};
+    };
+    const [phone, tablet, laptop, desk, ultra] = await Promise.all(
+      [
+        [390, 844],
+        [820, 1180],
+        [1366, 650],
+        [1920, 950],
+        [3440, 1300],
+      ].map(q => look(...q)),
+    );
+    for (const r of [phone, tablet]) assert.ok(r.side.top > r.main.bottom && r.columns === 1);
+    near(phone.stage.height, 0.64 * 844, 1);
+    near(tablet.stage.height, 620, 1);
+    assert.ok(laptop.side.left > laptop.main.right && laptop.columns === 1);
+    for (const r of [desk, ultra]) {
+      assert.ok(r.side.left > r.main.right && r.columns === 2);
+      assert.ok(r.panes[1] < r.panes[2]);
+      assert.equal(r.info.left, r.panes[0]);
+    }
+    assert.ok(desk.main.bottom <= 950 && ultra.main.bottom <= 1300, 'controls stay in the window');
+    assert.ok(ultra.stage.height > 900 && ultra.stage.width > 1800);
+    assert.ok(ultra.stage.left > 150);
+    near(ultra.stage.left, ultra.view - ultra.side.right, 1); // equal margins
+  });
+
+  test('mouse: left drag rotates, right drag or Shift moves, the wheel zooms', async () => {
+    const p = await open(1366, 800),
+      a = await p.state(),
+      from = [400, 400],
+      to = [460, 370];
+    await p.drag(from, to);
+    let b = await p.state();
+    near(b.az, a.az - 60 * 0.009);
+    near(b.el, a.el - 30 * 0.007);
+    assert.deepEqual([b.px, b.py], [0, 0]);
+    for (const [button, shift] of [
+      ['right', 0],
+      ['left', 8],
+    ]) {
+      await p.set({px: 0, py: 0});
+      await p.drag(from, to, button, shift);
+      const c = await p.state();
+      assert.deepEqual([c.px, c.py], [60, -30]);
+      assert.deepEqual([c.az, c.el, c.sel], [b.az, b.el, 0]);
+    }
+    await p.mouse('mouseMoved', 500, 420, {});
+    b = await p.state();
+    assert.deepEqual([b.px, b.py], [60, -30]); // nothing held, nothing moves
+    await p.mouse('mouseWheel', 400, 400, {deltaX: 0, deltaY: -300});
+    await p.until('zoom', () => PT.S.zoom > 1);
+    near((await p.state()).zoom, Math.exp(300 * 0.0015));
+    for (let i = 0; i < 8; i++) await p.mouse('mouseWheel', 400, 400, {deltaX: 0, deltaY: -900});
+    await p.until('the limit', () => PT.S.zoom === 8);
+    await p.click('#best');
+    await p.until('re-centring', () => PT.S.zoom === 1 && !PT.S.px && !PT.S.py);
+    await p.click('#top');
+    await p.until('looking straight down', () => Math.abs(PT.S.el - Math.PI / 2) < 1e-6);
+    await p.close();
+  });
+
+  test('the right-click menu stays shut for drags on the canvas, and only for those', async () => {
+    const p = await open(1920, 950);
+    await p.run(() => {
+      window.menus = [];
+      addEventListener('contextmenu', e => setTimeout(() => menus.push(!e.defaultPrevented)));
+    });
+    await p.drag([400, 400], [450, 400], 'right');
+    await p.drag([400, 400], [1200, 700], 'right');
+    await p.drag([1200, 700], [1200, 700], 'right');
+    // Windows opens the menu on release, over the panes in the second case. Elsewhere it opens on the press, on the canvas
+    await p.until('three menu events', () => menus.length === 3);
+    assert.deepEqual(await p.run(() => menus), [false, false, true]);
+    await p.close();
+  });
+
+  test('touch: one finger rotates, two fingers move and zoom', async () => {
+    const p = await open(390, 844),
+      a = await p.state();
+    await p.fingers([[150, 400]], [[190, 430]]);
+    const b = await p.state();
+    near(b.az, a.az - 40 * 0.009);
+    near(b.el, a.el + 30 * 0.007);
+    assert.equal(b.zoom, 1);
+    await p.fingers(
+      [
+        [120, 400],
+        [220, 400],
+      ],
+      [
+        [130, 440],
+        [270, 440],
+      ],
+    );
+    const c = await p.state();
+    assert.deepEqual([c.az, c.el], [b.az, b.el]);
+    near(c.zoom, 1.4, 0.02);
+    near(c.px, 30, 1);
+    near(c.py, 40, 1);
+    await p.close();
+  });
+
+  test('tapping a tile selects that tile, wherever the view has got to', async () => {
+    const p = await open(1366, 800);
+    for (const [view, tiles] of [
+      [{}, [6, 17, 29, 60, 67, 97, 111]],
+      [{zoom: 1.6, px: 70, py: -40}, [29, 48, 66]],
+    ])
+      for (const Z of tiles) {
+        await p.set({sel: 0, ...view});
+        const at = await spot(p, Z);
+        await p.drag(at, at, 'right');
+        assert.equal((await p.state()).sel, 0, 'right click selects nothing');
+        await p.drag(at, at);
+        assert.equal((await p.state()).sel, Z);
+        assert.match(await p.text('#info h2'), new RegExp(`^${Z} `));
+      }
+    const {left, top} = await p.run(() => {
+      const b = document.querySelector('#c').getBoundingClientRect();
+      return {left: b.left, top: b.top};
+    });
+    await p.drag([left + 4, top + 4], [left + 4, top + 4]);
+    assert.equal((await p.state()).sel, 0, 'tapping the background clears it');
+    assert.match(await p.text('#info'), /No tile selected/);
+    await p.close();
+  });
+
+  test('panels follow the selection and each other', async () => {
+    const p = await open(1920, 950);
+    await p.click('#map [data-z="17"]');
+    assert.match(await p.text('#info'), /17 Cl, chlorine.*Period 3, p block, group 17/s);
+    await p.click('#info [data-s="1"]');
+    assert.equal((await p.state()).sel, 18);
+    await p.click('#info [data-s="-1"]');
+    await p.click('#view [data-v="sim"]');
+    assert.equal(await p.run(() => document.querySelectorAll('#near .chip').length), 8);
+    assert.match(await p.text('#near .lead'), /Closest to Cl, outlined on the ribbon/);
+    await p.click('#near .chip:nth-child(3)');
+    const c = (await p.state()).cmp;
+    assert.ok(c); // opens the comparison
+    await p.until(
+      'the comparison',
+      () => document.querySelector('#s-compare').open && document.querySelector('#why table'),
+    );
+    assert.equal(+(await p.run(() => document.querySelector('#cmp').value)), c);
+    assert.equal(await p.run(() => document.querySelectorAll('#why tbody tr').length), 6);
+    await p.choose('#cmp', '9');
+    assert.equal((await p.state()).cmp, 9);
+    const score = await p.text('#why .both b');
+    assert.equal(+score, await p.run(() => Math.round(PT.sim(17, 9) * 100)));
+    await p.click('#goto');
+    assert.deepEqual((({sel, cmp}) => [sel, cmp])(await p.state()), [9, 17]);
+    // Mix: the keyboard moves the balance, and every score that depends on it
+    await p.run(() => {
+      document.querySelector('#s-mix').open = true;
+    });
+    const before = await p.text('#chem');
+    for (let i = 0; i < 9; i++) await p.key('#tri', 'ArrowDown');
+    const {w} = await p.state();
+    near(w[0] + w[1] + w[2], 1, 1e-9);
+    assert.ok(w[0] < 0.01);
+    assert.equal(await p.text('#w0'), '0%');
+    assert.notEqual(await p.text('#chem'), before);
+    await p.click('#even');
+    near((await p.state()).w[0], 1 / 3, 1e-9);
+    assert.equal(await p.text('#chem'), before);
+    // Property colours, and an element with no value
+    await p.click('#view [data-v="prop"]');
+    await p.click('#near [data-p="sp"]');
+    assert.match(await p.text('#near'), /F: 18\.4 eV\./);
+    await p.click('#map [data-z="26"]');
+    assert.match(await p.text('#near'), /No value for Fe\./);
+    await p.close();
+  });
+
+  test("Pettifor's ring draws its links, and a long link selects both ends", async () => {
+    const p = await open(1366, 800);
+    await p.run(() => {
+      document.querySelector('#s-line').open = true;
+    });
+    await p.until('the ring', () => document.querySelector('#ring .far'));
+    const count = () =>
+      p.run(() => [
+        document.querySelectorAll('#ring .loc, #ring .far').length,
+        document.querySelectorAll('#longs button').length,
+      ]);
+    assert.deepEqual(await count(), [91, 16]);
+    await p.click('#longs [data-a="37"][data-b="81"]');
+    assert.deepEqual((({sel, cmp}) => [sel, cmp])(await p.state()), [37, 81]);
+    assert.equal(await p.text('#ring .mid'), '69'); // steps apart
+    await p.click('#src [data-src="sim"]');
+    assert.ok((await count())[0] > 200);
+    await p.close();
+  });
+
+  test('every layout and colouring draws, from the menu or the arrows', async () => {
+    const p = await open(1366, 800),
+      all = await p.run(() => [...document.querySelectorAll('#lay option')].map(o => o.value));
+    assert.equal(all.length, 7);
+    await p.click('#map [data-z="60"]');
+    for (const lay of all) {
+      await p.choose('#lay', lay);
+      assert.equal((await p.state()).lay, lay);
+      for (const v of ['sim', 'pet', 'prop', 'col']) {
+        await p.click(`#view [data-v="${v}"]`);
+        assert.equal((await p.state()).view, v);
+      }
+      await p.until('a count for ' + lay, () => {
+        const {az, el} = PT.S;
+        return +document.querySelector('#count').textContent === PT.score(az, el);
+      });
+      assert.equal(await p.run(() => document.querySelector('#loop').hidden), lay !== 'pair' && lay !== 'nest');
+    }
+    const first = (await p.state()).lay,
+      went = [];
+    for (let i = 0; i < 7; i++) {
+      await p.click('#next');
+      went.push((await p.state()).lay);
+    }
+    assert.deepEqual(went.toSorted(), all.toSorted());
+    assert.equal(went.at(-1), first);
+    await p.click('#prev');
+    assert.equal((await p.state()).lay, went.at(-2));
+    await p.close();
+  });
+
+  test('ribbon shape: warns when turns overlap, and offers clothoids', async () => {
+    const p = await open(1366, 800),
+      slide = (q, v) =>
+        p.run(
+          (q, v) => {
+            const e = document.querySelector(q);
+            e.value = v;
+            e.dispatchEvent(new Event('input'));
+          },
+          q,
+          v,
+        );
+    assert.match(await p.text('#clash'), /^Clear/);
+    await slide('#h', 1.2);
+    assert.match(await p.text('#clash'), /^Turns overlap/);
+    assert.equal(await p.text('#s-shape small'), 'Turns overlap');
+    await slide('#H', 6);
+    assert.match(await p.text('#clash'), /^Clear/);
+    await p.click('#loop [data-v="cloth"]');
+    assert.equal(await p.run(() => PT.S.loop), 'cloth');
+    await p.close();
+  });
+
+  test('reset asks first, names what would be lost, and can be cancelled', async () => {
+    const p = await open(1366, 800),
+      asking = () => p.run(() => document.querySelector('#ask').open);
+    await p.click('#reset');
+    assert.equal(await asking(), false);
+    assert.match(await p.text('#msg'), /already at its starting settings/);
+    await p.drag([400, 400], [440, 400]);
+    await p.click('#reset');
+    assert.equal(await asking(), false);
+    near((await p.state()).az, 4.45); // an angle alone isn't worth a question
+    await p.choose('#lay', 'cro');
+    await p.click('#map [data-z="60"]');
+    await p.click('#reset');
+    assert.equal(await asking(), true);
+    assert.match(await p.text('#askp'), /your layout and selected element back/);
+    await p.click('#ask [value="no"]');
+    assert.equal((await p.state()).lay, 'cro');
+    await p.click('#reset');
+    await p.click('#ask [value="yes"]');
+    await p.until('the reset', () => PT.S.lay === 'pair' && !PT.S.sel);
+    await p.close();
+  });
+
+  test('attract mode: rides from the selected element, changes trains, and hands back a usable view', async () => {
+    const p = await open(1366, 800, {motion: true}),
+      moving = () =>
+        p.run(async () => {
+          const c = document.querySelector('#c'),
+            shot = async () => {
+              await new Promise(requestAnimationFrame);
+              return c.toDataURL();
+            };
+          const a = await shot();
+          await new Promise(r => setTimeout(r, 300));
+          return a !== (await shot());
+        });
+    assert.equal(await p.text('#demo'), 'Attract mode');
+    assert.equal(await moving(), false);
+    await p.click('#map [data-z="60"]');
+    assert.equal(await p.text('#demo'), 'Ride from Nd');
+    await p.click('#demo');
+    assert.equal(await p.text('#demo'), 'Stop');
+    assert.equal(await moving(), true);
+    await p.click('#map [data-z="82"]');
+    await p.until('the next train', () => document.querySelector('#demo').textContent === 'Stop');
+    assert.equal((await p.state()).sel, 82);
+    await p.key('body', 'Escape');
+    await p.until(
+      'landing',
+      () =>
+        document.querySelector('#demo').textContent === 'Ride from Pb' &&
+        document.querySelector('#seen').style.visibility === '',
+    );
+    const {el, zoom} = await p.state();
+    assert.ok(el >= -1.1 && el <= Math.PI / 2 && zoom === 1);
+    assert.equal(await moving(), false);
+    await p.close();
+  });
+
+  test('filming can be cancelled, and leaves the page as it was', async () => {
+    const p = await open(1366, 800);
+    await p.click('#map [data-z="79"]');
+    const a = await p.state();
+    await p.click('#films [data-film="ride"]');
+    assert.equal(await p.run(() => document.querySelector('#studio').open), true);
+    assert.equal(await p.text('#studioh'), 'Ride from Au');
+    await sleep(300);
+    await p.click('#studioc');
+    await p.until('the dialog to shut', () => !document.querySelector('#studio').open);
+    await sleep(300);
+    assert.deepEqual(await p.state(), a);
+    assert.equal(await p.run(() => document.querySelector('#c').style.objectFit), '');
+    await p.close();
+  });
+
+  test('inside a frame it still works, and says where to save videos', async () => {
+    const file = join(dir, 'frame.html');
+    writeFileSync(
+      file,
+      `<iframe style="width:1300px;height:800px" srcdoc="${readFileSync(PAGE, 'utf8').replaceAll('&', '&amp;').replaceAll('"', '&quot;')}"></iframe>`,
+    );
+    const p = await open(1366, 850, {url: pathToFileURL(file).href}),
+      inside = 'document.querySelector("iframe").contentDocument';
+    await p.until('the framed page', `() => +${inside}.querySelector('#count')?.textContent > 80`);
+    assert.match(await p.run(`() => ${inside}.querySelector('#filmnote').textContent`), /embedded in another/);
+    assert.equal(await p.run(`() => ${inside}.querySelector('#films').style.display`), 'none');
+    await p.close();
+  });
+});

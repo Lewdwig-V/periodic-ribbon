@@ -60,7 +60,7 @@ line = "const PD=" + json.dumps(rows, separators=(",", ":")) + ";"
 links = "const XL=" + json.dumps(json.loads((ROOT / "data" / "links.json").read_text(encoding="utf-8")), separators=(",", ":")) + ";"
 old = new = PAGE.read_text(encoding="utf-8")
 for name, text in (("PD", line), ("XL", links)):
-    new, n = re.subn(rf"^const {name}=.*;$", lambda _: text, new, flags=re.M)
+    new, n = re.subn(rf"^( *)const {name}=.*;$", lambda m: m[1] + text, new, flags=re.M)
     assert n == 1, f"{name} not found in index.html"
 buf = io.StringIO()
 out = csv.writer(buf, lineterminator="\n")

@@ -140,7 +140,7 @@ Substitution is one kind of similarity, and a strict one about size: Be/Mg is in
 ## Development
 
 ```sh
-node --test                          # geometry, layouts, visibility and similarity
+node --test                          # geometry, layouts, visibility and similarity, then the page itself in Chrome or Edge
 python tools/build_table.py --check  # embedded data and elements.csv match data/
 python tools/benchmark.py            # needs pymatgen and scipy
 ```
