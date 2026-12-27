@@ -92,18 +92,21 @@ Each average covers nine pairs. Group 3 is shown separately because the result t
 
 The contraction is only part of what makes period 6 odd. Gold's colour, mercury's low melting point and lead's inert pair are mostly put down to relativity, which also accounts for roughly 10 to 30% of the contraction itself ([Laerdahl et al., 1998](https://doi.org/10.1063/1.477686)). The *s–p gap* colour shows that side. In NIST's tables, the gap for [lead](https://math.nist.gov/DFTdata/atomdata/tables/82Pb.html) is 5.9 eV without relativity and 8.6 eV with it. For [tin](https://math.nist.gov/DFTdata/atomdata/tables/50Sn.html) it is 6.1 and 6.9.
 
-## What Pettifor's line separates
+## Pettifor's line
 
-A single line gives each element only two immediate neighbours, so it has to separate some similar pairs. The ring under "Pettifor's line" shows which.
+In 1984 David Pettifor put the elements in a single line, so that neighbours tend to form compounds with the same crystal structure. It starts at helium, runs through the metals and ends at hydrogen. "How alike are these two?" becomes a simple count of the steps between them.
+
+But can one line keep all similar elements together? Each element has only two immediate neighbours, so some similar pairs have to end up apart. The ring under "Pettifor's line" shows which.
 
 ![Pettifor's line as an open ring, with the link from rubidium to thallium highlighted](docs/ring.png)
 
-- The line is bent into a circle and left open between its ends, He and H. They are 102 steps apart, so they shouldn't look like neighbours.
-- Each link joins a close pair by running along the line, never across the opening. Its length and depth both grow with every step. Straight chords can't do that: they get shorter again past halfway round.
-- A link has no direction, so A to B and B to A are the same.
-- Dark links span more than 25 steps.
+- **The ring is the line**, bent round and left open between its two ends.
+- **Each link joins two elements that are alike.** A short link means the line keeps them close. A long, bold one means it pulls them more than 25 steps apart.
+- **You choose what counts as alike.** "Crystals" takes the 91 pairs that swap most readily in real crystals, the strongest 15% of the same-charge substitutions used by the benchmark below. "Our score" takes the closest 5% of pairs by Similarity, at the current balance.
 
-By default the links are the strongest 15% of the same-charge substitutions used by the benchmark below: 91 pairs, of which 16 are long. Many are well-known chemistry, such as Tl⁺ standing in for the alkali metals, Ba/Pb and Li/Ag. The links can also come from Similarity, using the closest 5% of pairs at the current balance.
+By the crystal pairs, the line does well: it keeps 75 of the 91 within 25 steps, and 53 of those within 5. The 16 it separates show what a single line can't express. Thallium sits beside indium, from its own group. But as Tl⁺ it also stands in for the alkali metals, and rubidium, highlighted above, is 69 steps away. One place on a line can't show both. Ba/Pb and Li/Ag are other well-known pairs that it separates.
+
+Links follow the line and never cross the opening, because helium and hydrogen are 102 steps apart and shouldn't look like neighbours. A link gets longer and deeper with every step. Straight chords can't do that: they get shorter again past halfway round. Links have no direction, so A to B and B to A are the same.
 
 ## Limits
 

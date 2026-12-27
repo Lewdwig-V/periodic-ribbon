@@ -482,6 +482,10 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
         document.querySelectorAll('#longs button').length,
       ]);
     assert.deepEqual(await count(), [91, 16]);
+    assert.match(
+      await p.text('#ringnote'),
+      /the 91 pairs .* keeps 75 of them within 25 steps of each other and separates 16\.$/,
+    );
     await p.click('#longs [data-a="37"][data-b="81"]');
     assert.deepEqual((({sel, cmp}) => [sel, cmp])(await p.state()), [37, 81]);
     assert.equal(await p.text('#ring .mid'), '69'); // steps apart
