@@ -1,0 +1,50 @@
+"""Reduce data/mendeleev.json to the PD table embedded in index.html.
+
+    python tools/build_table.py          # rewrite index.html in place
+    python tools/build_table.py --check  # exit 1 if index.html is stale
+
+Row: [Pauling EN, ionic radius (angstrom), charge used, IE1 (eV), common states, Pettifor number]
+Rows past Z=103 are 0, meaning "no usable data".
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).parent.parent
+PAGE = ROOT / "index.html"
+
+# Charge whose radius represents each multivalent element. A judgement call.
+CHARGE = {7: -3, 8: -2, 9: -1, 16: -2, 17: -1, 34: -2, 35: -1, 52: -2, 53: -1, 15: 5, 33: 3,
+          51: 3, 24: 3, 25: 2, 26: 3, 27: 2, 42: 6, 43: 4, 44: 4, 46: 2, 58: 3, 63: 3, 74: 6,
+          77: 4, 78: 2, 80: 2, 81: 1, 82: 2, 84: 4, 102: 2, 6: 4, 14: 4, 32: 4, 50: 4}
+NOBLE = {2, 10, 18, 36, 54, 86}
+
+
+def row(o):
+    z = o["z"]
+    if z > 103:
+        return 0
+    ox = [2, 3] if z == 102 else o["ox"]  # No(II) is the stable state; the source lists only 3
+    if z in NOBLE:
+        ox = [0] + ox
+    q = CHARGE.get(z, ox[0] if len(ox) == 1 else None)
+    radii = [x for x in o["r"] if x[0] == q and x[1] == "VI"]
+    if z == 7:
+        radii = [x for x in o["r"] if x[0] == -3]  # nitride is tabulated four-coordinate only
+    radii = [x for x in radii if x[2] == "HS"] or radii
+    r = radii[0][3] if radii else None
+    en = 1.27 if z == 71 else o["en"]  # Lu: source has 1.0, 1.27 is the usual Pauling value
+    if z == 88:
+        r, q = 1.48, 2  # Ra: eight-coordinate, no six-coordinate value
+    return [en, r, q if r else None, round(o["ie"], 2), ox, o["pet"]]
+
+
+rows = [row(o) for o in json.loads((ROOT / "data" / "mendeleev.json").read_text())]
+line = "const PD=" + json.dumps(rows, separators=(",", ":")) + ";"
+old = PAGE.read_text()
+new, n = re.subn(r"^const PD=.*;$", lambda _: line, old, flags=re.M)
+assert n == 1, "PD table not found in index.html"
+if "--check" in sys.argv:
+    sys.exit(0 if new == old else "index.html is stale: run tools/build_table.py")
+PAGE.write_text(new)

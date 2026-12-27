@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lobed ribbon periodic table</title>
+<meta name="claude:search" content="Interactive 3D periodic table drawn as one unbroken helical ribbon, with s, p, d and f blocks as loops sharing a vertical spine. Drag to rotate, change period pitch and ribbon height, compare three loop layouts, shade tiles by chemical similarity, and see how many are readable from each angle. A spiral or helix periodic table explorer.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;750&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15131c);--ink:light-dark(#17141f,#f3f0f8);--soft:light-dark(#5b5668,#b3adc2);--line:light-dark(#d9d5e0,#3a3647);--s:#d93a26;--p:#1d5fd1;--d:#f5b81c;--f:#a82a78}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.05;margin:0;font-weight:750}h2{font-size:20px;margin:0 0 6px}p{margin:0}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:6px;min-height:44px;padding:6px 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--p);outline-offset:2px}
+main{max-width:1240px;margin:auto;padding:18px 16px 40px;display:grid;gap:16px}
+#stage{position:relative;height:min(64svh,620px)}#c{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.side{display:grid;gap:18px;align-content:start}.row{display:flex;flex-wrap:wrap;gap:8px}
+#count{font-size:38px;font-weight:750;line-height:1;font-variant-numeric:tabular-nums}
+label{display:grid;grid-template-columns:1fr auto;font-weight:600}label input{grid-column:1/-1;width:100%;height:44px;margin:0;accent-color:var(--p)}
+output{font-variant-numeric:tabular-nums}small,.soft{color:var(--soft);font-size:14px}
+#map{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:1px;margin:8px 0 4px}#map i{aspect-ratio:1/1.5;cursor:pointer;border-radius:1px}
+#info{min-height:104px}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);column-gap:40px}header{grid-column:1/-1}#stage{height:min(82vh,820px)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<header><h1>Lobed ribbon periodic table</h1><p class="soft">Drag to rotate, pinch or scroll to zoom, tap a tile to trace its column or its chemical relatives.</p></header>
+<div id="stage"><canvas id="c" tabindex="0" aria-label="3D ribbon periodic table. Arrow keys rotate."></canvas></div>
+<div class="side">
+<section><div><span id="count"></span> <span>of 118 tiles readable from here</span><div id="rel" class="soft" style="min-height:21px"></div></div>
+<div id="map" aria-hidden="true"></div><small id="cap">Same table, flat: s, f, d, p. Faint cells are blocked or edge-on.</small>
+<div class="row" style="margin-top:10px"><button id="best">Find best angle</button><button id="top">Look down the spine</button><button id="reset">Reset</button></div><p id="msg" role="status"></p></section>
+<section id="info" aria-live="polite"></section>
+<section><div class="row" id="view" role="group" aria-label="Highlight by"></div><p class="soft" id="viewnote" style="margin-top:8px"></p>
+<div id="near" style="margin-top:8px"></div><div id="weights" hidden style="margin-top:10px"></div></section>
+<section><div class="row" id="lay" role="group" aria-label="Loop layout"></div><p class="soft" id="laynote" style="margin-top:8px"></p></section>
+<section><label for="H">Period pitch H <output id="Ho"></output><input id="H" type="range" min="1.2" max="6" step=".1"></label>
+<label for="h">Ribbon height <output id="ho"></output><input id="h" type="range" min=".2" max="1.2" step=".05"></label>
+<p id="clash" style="font-weight:600"></p>
+<div class="row" id="mode" role="group" aria-label="Pitch rule" style="margin-top:10px"></div><p class="soft" id="modenote" style="margin-top:8px"></p></section>
+</div></main>
+<script>
+{
+const $=i=>document.getElementById(i),TAU=2*Math.PI,L='spdf',OFF=[0,26,16,2];
+const E=`H Hydrogen,He Helium,Li Lithium,Be Beryllium,B Boron,C Carbon,N Nitrogen,O Oxygen,F Fluorine,Ne Neon,Na Sodium,Mg Magnesium,Al Aluminium,Si Silicon,P Phosphorus,S Sulfur,Cl Chlorine,Ar Argon,K Potassium,Ca Calcium,Sc Scandium,Ti Titanium,V Vanadium,Cr Chromium,Mn Manganese,Fe Iron,Co Cobalt,Ni Nickel,Cu Copper,Zn Zinc,Ga Gallium,Ge Germanium,As Arsenic,Se Selenium,Br Bromine,Kr Krypton,Rb Rubidium,Sr Strontium,Y Yttrium,Zr Zirconium,Nb Niobium,Mo Molybdenum,Tc Technetium,Ru Ruthenium,Rh Rhodium,Pd Palladium,Ag Silver,Cd Cadmium,In Indium,Sn Tin,Sb Antimony,Te Tellurium,I Iodine,Xe Xenon,Cs Caesium,Ba Barium,La Lanthanum,Ce Cerium,Pr Praseodymium,Nd Neodymium,Pm Promethium,Sm Samarium,Eu Europium,Gd Gadolinium,Tb Terbium,Dy Dysprosium,Ho Holmium,Er Erbium,Tm Thulium,Yb Ytterbium,Lu Lutetium,Hf Hafnium,Ta Tantalum,W Tungsten,Re Rhenium,Os Osmium,Ir Iridium,Pt Platinum,Au Gold,Hg Mercury,Tl Thallium,Pb Lead,Bi Bismuth,Po Polonium,At Astatine,Rn Radon,Fr Francium,Ra Radium,Ac Actinium,Th Thorium,Pa Protactinium,U Uranium,Np Neptunium,Pu Plutonium,Am Americium,Cm Curium,Bk Berkelium,Cf Californium,Es Einsteinium,Fm Fermium,Md Mendelevium,No Nobelium,Lr Lawrencium,Rf Rutherfordium,Db Dubnium,Sg Seaborgium,Bh Bohrium,Hs Hassium,Mt Meitnerium,Ds Darmstadtium,Rg Roentgenium,Cn Copernicium,Nh Nihonium,Fl Flerovium,Mc Moscovium,Lv Livermorium,Ts Tennessine,Og Oganesson`.split(',').map(x=>x.split(' '));
+// Observed ground states that depart from Madelung filling
+const X={24:'3d5 4s1',29:'3d10 4s1',41:'4d4 5s1',42:'4d5 5s1',44:'4d7 5s1',45:'4d8 5s1',46:'4d10',47:'4d10 5s1',57:'5d1 6s2',58:'4f1 5d1 6s2',64:'4f7 5d1 6s2',78:'4f14 5d9 6s1',79:'4f14 5d10 6s1',89:'6d1 7s2',90:'6d2 7s2',91:'5f2 6d1 7s2',92:'5f3 6d1 7s2',93:'5f4 6d1 7s2',96:'5f7 6d1 7s2',103:'5f14 7s2 7p1'};
+const B=[],T=[];
+[[0],[0,1],[0,1],[0,2,1],[0,2,1],[0,3,2,1],[0,3,2,1]].forEach((bs,i)=>bs.forEach((l,j)=>{const n=4*l+2,b={l,n,per:i+1,j,k:bs.length,shell:l<2?i+1:l==2?i:i-1,z0:T.length};B.push(b);
+ for(let q=0;q<n;q++)T.push({Z:T.length+1,b,q})}));
+const PD=[[2.2,null,null,13.6,[-1,1],103],[null,null,null,24.59,[0],1],[0.98,0.76,1,5.39,[1],12],[1.57,0.45,2,9.32,[2],77],[2.04,0.27,3,8.3,[3],86],[2.55,0.16,4,11.26,[-4,4],95],[3.04,1.46,-3,14.53,[-3,3,5],100],[3.44,1.4,-2,13.62,[-2],101],[3.98,1.33,-1,17.42,[-1],102],[null,null,null,21.56,[0],2],[0.93,1.02,1,5.14,[1],11],[1.31,0.72,2,7.65,[2],73],[1.61,0.535,3,5.99,[3],80],[1.9,0.4,4,8.15,[-4,4],85],[2.19,0.38,5,10.49,[-3,3,5],90],[2.58,1.84,-2,10.36,[-2,2,4,6],94],[3.16,1.81,-1,12.97,[-1,1,3,5,7],99],[null,null,null,15.76,[0],3],[0.82,1.38,1,4.34,[1],10],[1.0,1.0,2,6.11,[2],16],[1.36,0.745,3,6.56,[3],20],[1.54,0.605,4,6.83,[4],51],[1.63,0.54,5,6.75,[5],54],[1.66,0.615,3,6.77,[3,6],57],[1.55,0.83,2,7.43,[2,4,7],60],[1.83,0.645,3,7.9,[2,3],61],[1.88,0.745,2,7.88,[2,3],64],[1.91,0.69,2,7.64,[2],67],[1.9,0.73,2,7.73,[2],72],[1.65,0.74,2,9.39,[2],76],[1.81,0.62,3,6.0,[3],81],[2.01,0.53,4,7.9,[-4,2,4],84],[2.18,0.58,3,9.79,[-3,3,5],89],[2.55,1.98,-2,9.75,[-2,2,4,6],93],[2.96,1.96,-1,11.81,[-1,1,3,5],98],[null,null,null,14.0,[0,2],4],[0.82,1.52,1,4.18,[1],9],[0.95,1.18,2,5.69,[2],15],[1.22,0.9,3,6.22,[3],19],[1.33,0.72,4,6.63,[4],49],[1.6,0.64,5,6.76,[5],52],[2.16,0.59,6,7.09,[4,6],55],[2.1,0.645,4,7.12,[4,7],58],[2.2,0.62,4,7.36,[3,4],63],[2.28,0.665,3,7.46,[3],66],[2.2,0.86,2,8.34,[2,4],69],[1.93,1.15,1,7.58,[1],71],[1.69,0.95,2,8.99,[2],75],[1.78,0.8,3,5.79,[3],79],[1.96,0.69,4,7.34,[-4,2,4],83],[2.05,0.76,3,8.61,[-3,3,5],88],[2.1,2.21,-2,9.01,[-2,2,4,6],92],[2.66,2.2,-1,10.45,[-1,1,3,5,7],97],[2.6,null,null,12.13,[0,2,4,6],5],[0.79,1.67,1,3.89,[1],8],[0.89,1.35,2,5.21,[2],14],[1.1,1.032,3,5.58,[3],33],[1.12,1.01,3,5.54,[3,4],32],[1.13,0.99,3,5.47,[3],31],[1.14,0.983,3,5.53,[3],30],[null,0.97,3,5.58,[3],29],[1.17,0.958,3,5.64,[3],28],[null,0.947,3,5.67,[2,3],18],[1.2,0.938,3,6.15,[3],27],[null,0.923,3,5.86,[3],26],[1.22,0.912,3,5.94,[3],25],[1.23,0.901,3,6.02,[3],24],[1.24,0.89,3,6.11,[3],23],[1.25,0.88,3,6.18,[3],22],[null,0.868,3,6.25,[3],17],[1.27,0.861,3,5.43,[3],21],[1.3,0.71,4,6.83,[4],50],[1.5,0.64,5,7.55,[5],53],[1.7,0.6,6,7.86,[4,6],56],[1.9,0.63,4,7.83,[4],59],[2.2,0.63,4,8.44,[4],62],[2.2,0.625,4,8.97,[3,4],65],[2.2,0.8,2,8.96,[2,4],68],[2.4,0.85,3,9.23,[3],70],[1.9,1.02,2,10.44,[1,2],74],[1.8,1.5,1,6.11,[1,3],78],[1.8,1.19,2,7.42,[2,4],82],[1.9,1.03,3,7.29,[3],87],[2.0,0.94,4,8.42,[-2,2,4],91],[2.2,null,null,9.32,[-1,1],96],[null,null,null,10.75,[0],6],[0.7,1.8,1,4.07,[1],7],[0.9,1.48,2,5.28,[2],13],[1.1,1.12,3,5.38,[3],48],[1.3,0.94,4,6.31,[4],47],[1.5,0.78,5,5.89,[5],46],[1.7,0.73,6,6.19,[6],45],[1.3,0.75,5,6.27,[5],44],[1.3,0.86,4,6.03,[4],43],[null,0.975,3,5.97,[3],42],[null,0.97,3,5.99,[3],41],[null,0.96,3,6.2,[3],40],[null,0.95,3,6.28,[3],39],[null,null,null,6.37,[3],38],[null,null,null,6.5,[3],37],[null,null,null,6.58,[3],36],[null,1.1,2,6.63,[2,3],35],[null,null,null,4.96,[3],34],0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
+// PD: Pauling EN, 6-coordinate ionic radius (Å), charge used for it, first ionisation energy (eV), common states, Pettifor number
+const oxd=(a,b)=>{const f=(p,q)=>p.reduce((s,x)=>s+Math.min(...q.map(y=>Math.abs(x-y))),0)/p.length;return(f(a,b)+f(b,a))/2};
+const PR=[['wEN','Electronegativity',(a,b)=>a[0]==null||b[0]==null?null:(a[0]-b[0])/.6],['wR','Ionic radius',(a,b)=>{const p=a[4][0]===0,q=b[4][0]===0;return p&&q?0:p||q?2:a[1]==null||b[1]==null?null:(a[1]-b[1])/.35}],['wOx','Oxidation states',(a,b)=>oxd(a[4],b[4])/1.8],['wIE','Ionisation energy',(a,b)=>(a[3]-b[3])/2.8]];
+// 0 to 1, or null when more than one property is missing. Noble gases form no simple ions, so their radius counts as far from everyone else's. Ra radius is 8-coordinate
+function sim(x,y){const a=PD[x-1],b=PD[y-1];if(!a||!b)return null;if(x==y)return 1;if(S.view=='pet')return Math.exp(-(((a[5]-b[5])/7)**2));
+ let w=0,t=0,n=0,on=0;for(const[k,,f]of PR){if(!S[k])continue;on++;const d=f(a,b);if(d==null)continue;n++;w+=S[k];t+=S[k]*d*d}
+ return !on||n<Math.max(1,on-1)?null:Math.exp(-t/w/.5)}
+const fam=t=>{const s=T[S.sel-1];return !S.sel||t.b.l==s.b.l&&t.q==s.q};
+const emph=t=>{if(!S.sel)return 1;if(S.view=='col')return fam(t)?1:.38;const v=sim(S.sel,t.Z);return v==null?-1:v};
+const conf=t=>{const noble=[0,2,10,18,36,54,86][t.b.per-1],v=B.filter(b=>b.per==t.b.per&&b.j<=t.b.j).map(b=>[b.shell+L[b.l],b==t.b?t.q+1:b.n]);
+ return (noble?'['+E[noble-1][0]+'] ':'')+v.sort((a,b)=>a[0][0]-b[0][0]||L.indexOf(a[0][1])-L.indexOf(b[0][1])).map(a=>a[0]+a[1]).join(' ')};
+const sup=s=>s.replace(/([spdf])(\d+)/g,'$1<sup>$2</sup>');
+const D={H:2.8,h:.6,lay:'pair',mode:'block',az:4.45,el:.3,zoom:1,px:0,py:0,sel:0,view:'col',wEN:1,wR:1,wOx:1,wIE:1};
+const S={...D};
+const LAY={pair:['Paired lobes','s and d on one side of the spine, p and f on the other. Every block hands over on the same tangent.'],nest:['All one side','Same shared tangent, but all four loops nest. The s loop sits behind up to three walls.'],conc:['Concentric','Loops share a centre and never touch, so the dotted links, which carry no elements, have to bridge them.']};
+const VIEW={col:['Column',''],sim:['Similarity','Shaded by closeness to the selected element on the four properties below. Hatched means too little data to compare.'],pet:['Pettifor','Shaded by distance along Pettifor\'s 1984 chemical scale, which ranks elements 1 to 103 by how they behave in binary compounds. Hatched means unranked.']};
+const MODE={block:['Equal drop per block','Each block drops H/4, so slopes stay shallow. Short periods take less than H.'],period:['Equal drop per period','Every period drops exactly H. Period 1 has to fall that far in two tiles, hence the steep start.']};
+let Zt,cx0,bw;
+function geom(){let z=0;for(const b of B){b.R=(2*b.l+1)/Math.PI;b.side=S.lay=='pair'&&b.l%2?-1:1;b.cx=S.lay=='conc'?0:b.side*b.R;b.drop=S.mode=='block'?S.H/4:S.H/b.k;b.z=z;z-=b.drop}
+ Zt=-z;const lo=Math.min(...B.map(b=>b.cx-b.R)),hi=Math.max(...B.map(b=>b.cx+b.R));cx0=(lo+hi)/2;bw=(hi-lo)/2}
+const at=(b,th)=>[b.cx-b.side*b.R*Math.cos(th),b.R*Math.sin(th),b.z-b.drop*th/TAU];
+const cam=(az,el)=>{const c=Math.cos(az),s=Math.sin(az),C=Math.cos(el),K=Math.sin(el);return{d:[C*c,C*s,K],r:[-s,c,0],u:[-K*c,-K*s,C]}};
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+// Ray against every ribbon wall. Blocking test, or the nearest hit when picking
+function cast(p,d,pick){let bt=pick?-1e9:.02,hit=null;const a=d[0]*d[0]+d[1]*d[1];
+ for(const b of B){const x=p[0]-b.cx,bb=x*d[0]+p[1]*d[1],q=bb*bb-a*(x*x+p[1]*p[1]-b.R*b.R);if(q<0)continue;const r=Math.sqrt(q);
+  for(const t of[(-bb-r)/a,(-bb+r)/a]){if(t<=bt)continue;const z=p[2]+t*d[2];if(z>b.z+S.h/2||z<b.z-b.drop-S.h/2)continue;
+   let th=Math.atan2(p[1]+t*d[1],-b.side*(x+t*d[0]));if(th<0)th+=TAU;
+   if(Math.abs(z-(b.z-b.drop*th/TAU))<S.h/2){if(!pick)return true;bt=t;hit=T[b.z0+Math.min(b.n-1,Math.floor(th/TAU*b.n))]}}}
+ return hit}
+const SP=[[0,0],[-.22,-.25],[.22,-.25],[-.22,.25],[.22,.25]];
+// How squarely a tile faces the camera (0.35 to 1), or 0 if edge-on or blocked
+function readable(t,d){const b=t.b,m=(t.q+.5)/b.n*TAU,nx=-b.side*Math.cos(m),ny=Math.sin(m);
+ const face=Math.abs(nx*d[0]+ny*d[1]);if(face<.35)return 0;
+ for(const[u,v]of SP){const p=at(b,m+u*TAU/b.n);p[2]+=v*S.h;if(cast(p,d))return 0}return face}
+const score=(az,el)=>{const d=cam(az,el).d;let n=0;for(const t of T){t.vis=readable(t,d);n+=t.vis?1:0}return n};
+const closest=()=>!S.sel?[]:S.view=='col'?T.filter(t=>t.Z!=S.sel&&fam(t)).map(t=>t.Z):T.filter(t=>t.Z!=S.sel).map(t=>[t.Z,sim(S.sel,t.Z)]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0]);
+// Best view. With a selection: that tile must be readable, square-on if possible, then show as many of its closest (or its column) as possible, then the rest by similarity
+function best(){const sel=S.sel?T[S.sel-1]:null,G=Math.PI/180,top=new Set(closest()),w=T.map(t=>!sel?1:.1*(S.view=='col'?.1:Math.max(0,sim(S.sel,t.Z)??0)**2));
+ const val=(a,e,min)=>{const d=cam(a,e).d;let f=0;if(sel){f=readable(sel,d);if(f<min)return -1}let n=3*f;T.forEach((t,i)=>{const v=readable(t,d);if(v)n+=w[i]*(sel?v:1)+(top.has(t.Z)?2:0)});return n};
+ for(const min of sel?[.7,.35]:[0]){let m=[-1];const go=(a,e)=>{const n=val(a,e,min);if(n>m[0])m=[n,a,e]};
+  for(let e=sel?-75:0;e<=75;e+=7.5)for(let a=0;a<360;a+=12)go(a*G,e*G);
+  if(m[0]>=0){const[,a,e]=m;for(let x=-8;x<=8;x+=4)for(let y=-5;y<=5;y+=2.5)go(a+x*G,Math.max(-85*G,Math.min(85*G,e+y*G)));return m}}
+ return null}
+self.PT={closest,sim,S,geom,best,score,T,B,conf,X};
+geom();
+if(self.document&&$('c').getContext){
+const cv=$('c'),gl=cv.getContext('webgl',{antialias:true});
+if(!gl)$('stage').textContent='This view needs WebGL, which this browser has turned off. The flat table still works.';
+const col={s:[.851,.227,.149],p:[.114,.373,.82],d:[.961,.722,.11],f:[.659,.165,.47]};
+let prog,buf,nv=0,U={},tex;
+const FL=12; // x y z nx ny tx ty u v id col
+if(gl){const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));gl.attachShader(prog,o)};
+ prog=gl.createProgram();
+ sh(gl.VERTEX_SHADER,`attribute vec3 P;attribute vec4 N;attribute vec4 A;attribute float Q;varying float slot;uniform vec3 r,u,d,o;uniform vec2 k,pan;varying vec4 a;varying vec2 g;
+ void main(){vec3 q=P-o;gl_Position=vec4(dot(q,r)*k.x+pan.x,dot(q,u)*k.y+pan.y,-dot(q,d)/60.,1.);a=A;slot=Q;g=vec2(dot(N.xy,d.xy),dot(N.zw,r.xy));}`);
+ sh(gl.FRAGMENT_SHADER,`precision highp float;varying vec4 a;varying vec2 g;uniform float h;uniform vec3 bg,C[4];uniform sampler2D t;varying float slot;
+ void main(){float id=floor(a.z+.5),l=floor(a.w+.5);vec3 c;float out_=step(0.,g.x);
+ if(id<0.){vec2 e=vec2(mod(a.x,.15)-.075,abs(a.y-.5)*h-h*.5+.045);if(length(e)>.026)discard;gl_FragColor=vec4(vec3(.55),1.);return;}
+ c=l<.5?C[0]:l<1.5?C[1]:l<2.5?C[2]:C[3];
+ vec3 ink=(l>1.5&&l<2.5)?vec3(.09,.08,.12):vec3(1.);
+ c*=mix(.66,.84+.16*abs(g.x),out_);if(out_<.5&&l>1.5&&l<2.5)ink=vec3(0.);
+ float x=(a.x-.5)*sign(g.y),y=(a.y-.5)*h,q=min(h,l<.5?.62:.95);vec2 e=vec2(x,y)/q+.5;
+ vec2 cell=vec2(mod(id,11.),floor(id/11.));
+ float m=texture2D(t,(cell+vec2(clamp(e.x,0.,1.),1.-clamp(e.y,0.,1.)))/11.).a;
+ c=mix(c,ink,m);
+ float edge=min(.5-abs(a.x-.5),1.);c=mix(c*.6,c,smoothstep(.0,.03,edge));
+ if(slot<-.5){float k=step(.5,fract((a.x+a.y*h)*7.));c=mix(mix(vec3(.5),bg,.55+.25*k),ink,m*.35);}else c=mix(mix(c,bg,.86),c,min(slot,1.));if(slot>1.5&&min(.5-abs(a.x-.5),(.5-abs(a.y-.5))*h)<.055)c=vec3(1.-step(.5,dot(bg,vec3(.333))));
+ gl_FragColor=vec4(c,1.);}`);
+ gl.linkProgram(prog);gl.useProgram(prog);buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+ [['P',3,0],['N',4,3],['A',4,7],['Q',1,11]].forEach(([n,s,o])=>{const i=gl.getAttribLocation(prog,n);if(i<0)return;gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,s,gl.FLOAT,false,FL*4,o*4)});
+ U=new Proxy({},{get:(o,n)=>o[n]??=gl.getUniformLocation(prog,n)});gl.enable(gl.DEPTH_TEST);tex=gl.createTexture()}
+function atlas(){if(!gl)return;const c=document.createElement('canvas'),W=2048,q=W/11;c.width=c.height=W;const x=c.getContext('2d');x.textAlign='center';x.fillStyle='#fff';
+ T.forEach((t,i)=>{const X0=(i%11+.5)*q,Y=Math.floor(i/11)*q;x.font=`750 ${q*.52}px Archivo,system-ui,sans-serif`;x.fillText(E[i][0],X0,Y+q*.86);x.font=`600 ${q*.27}px Archivo,system-ui,sans-serif`;x.fillText(t.Z+(X[t.Z]?' •':''),X0,Y+q*.34)});
+ gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+ const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,4)}
+function mesh(){if(!gl)return;const v=[];
+ const quad=(a,b,n1,n2,t1,t2,u1,u2,id,l,sl)=>{const h=S.h/2,p=(q,s,n,t,u)=>v.push(q[0],q[1],q[2]+s*h,...n,...t,u,s>0?1:0,id,l,sl);
+  p(a,-1,n1,t1,u1);p(b,-1,n2,t2,u2);p(b,1,n2,t2,u2);p(a,-1,n1,t1,u1);p(b,1,n2,t2,u2);p(a,1,n1,t1,u1)};
+ for(const t of T){const e=t.Z==S.sel?2:emph(t),b=t.b,m=b.l?6:16,f=th=>[-b.side*Math.cos(th),Math.sin(th)],g=th=>[b.side*Math.sin(th),Math.cos(th)];
+  for(let i=0;i<m;i++){const a=(t.q+i/m)/b.n*TAU,c=(t.q+(i+1)/m)/b.n*TAU;quad(at(b,a),at(b,c),f(a),f(c),g(a),g(c),i/m,(i+1)/m,t.Z-1,b.l,e)}}
+ if(S.lay=='conc')for(let i=1;i<B.length;i++){const a=at(B[i-1],TAU),b=at(B[i],0);quad(a,b,[0,1],[0,1],[1,0],[1,0],0,Math.abs(a[0]-b[0]),-1,0,1)}
+ nv=v.length/FL;gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.DYNAMIC_DRAW)}
+let W=1,Hh=1,K=1;
+function fit(){W=cv.clientWidth;Hh=cv.clientHeight;const hh=(Zt/2+S.h)*Math.cos(S.el)+2.3*Math.abs(Math.sin(S.el))+.1;K=Math.min(Hh/2/hh,W/2/(bw+.5))*S.zoom}
+const hexbg=()=>{const c=getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g).map(Number);return c.slice(0,3).map(x=>x/255)};
+let q=0;const paint=()=>{q||=requestAnimationFrame(()=>{q=0;draw()})};
+function draw(){fit();const c=cam(S.az,S.el);
+ if(gl){const r=Math.min(devicePixelRatio||1,2.5),w=Math.round(W*r),h=Math.round(Hh*r);if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h}
+ gl.viewport(0,0,w,h);const bg=hexbg();gl.clearColor(...bg,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.uniform3fv(U.r,c.r);gl.uniform3fv(U.u,c.u);gl.uniform3fv(U.d,c.d);gl.uniform3f(U.o,cx0,0,-Zt/2);gl.uniform2f(U.k,2*K/W,2*K/Hh);gl.uniform2f(U.pan,2*S.px/W,-2*S.py/Hh);
+ gl.uniform1f(U.h,S.h);gl.uniform3fv(U.bg,bg);gl.uniform3fv(gl.getUniformLocation(prog,'C'),[...col.s,...col.p,...col.d,...col.f]);
+ gl.drawArrays(gl.TRIANGLES,0,nv)}
+ $('count').textContent=score(S.az,S.el);
+ $('rel').textContent=S.sel?`${E[S.sel-1][0]} is ${T[S.sel-1].vis?'readable':'hidden'}${rel.length?`, with ${rel.filter(z=>T[z-1].vis).length} of ${rel.length} ${S.view=='col'?'others in its column':'closest'}`:''}`:'';
+ T.forEach((t,i)=>{const e=cells[i];const m=S.view=='col'||!S.sel?(t.vis?1:.22):emph(t);e.style.opacity=m<0?1:.08+.92*m;e.style.background=m<0?'repeating-linear-gradient(135deg,var(--line) 0 2px,transparent 2px 4px)':`var(--${L[t.b.l]})`;e.style.outline=S.sel==t.Z?'2px solid var(--ink)':''})}
+$('map').innerHTML=T.map(t=>`<i data-z="${t.Z}" title="${E[t.Z-1][1]}" style="grid-area:${t.b.per}/${OFF[t.b.l]+t.q+1};background:var(--${L[t.b.l]})"></i>`).join('');
+const cells=[...$('map').children];
+function info(){near();$('msg').textContent='';$('best').textContent=S.sel?'Best angle for '+E[S.sel-1][0]:'Find best angle';const t=T[S.sel-1];if(!t){$('info').innerHTML='<h2>No tile selected</h2><p class="soft">Tap one on the ribbon or the flat table.</p>';return}
+ const [y,n]=E[S.sel-1],l=t.b.l,g=l==0?t.q+1:l==2?t.q+3:l==1?t.q+13:0,f=T.filter(fam).map(x=>E[x.Z-1][0]).join(', ');
+ let note=X[t.Z]?`Observed: ${sup((conf(t).match(/^\[.*?\] /)||[''])[0]+X[t.Z])}. The ribbon position is the idealised one.`:t.Z==2?'Chemically group 18. The s loop puts it over beryllium.':t.Z>103?'Configuration is predicted, not measured.':'';
+ $('info').innerHTML=`<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><h2>${t.Z} ${y}, ${n.toLowerCase()}</h2><p>${sup(conf(t))}</p></div><div class="row" style="flex:none;flex-wrap:nowrap"><button data-s="-1" aria-label="Previous element">‹</button><button data-s="1" aria-label="Next element">›</button></div></div>
+ <p class="soft">Period ${t.b.per}, ${L[l]} block${g?(t.Z==2?'':', group '+g):''}. Column: ${f}.</p>${note?`<p>${note}</p>`:''}`}
+let rel=[];
+function near(){rel=closest();const on=S.view!='col';$('weights').hidden=S.view!='sim';$('cap').textContent=on&&S.sel?'Same table, flat: s, f, d, p. Stronger colour means more similar.':'Same table, flat: s, f, d, p. Faint cells are blocked or edge-on.';
+ if(!on){$('near').textContent='';$('viewnote').textContent='Tapping a tile highlights its vertical column.';return}
+ if(!S.sel){$('near').textContent='Tap an element to compare from.';return}
+ const r=rel.map(z=>[z,sim(S.sel,z)]);
+ $('near').innerHTML=r.length?`<p style="font-weight:600;margin-bottom:6px">Closest to ${E[S.sel-1][0]}</p><div class="row">`+r.map(([z,v])=>`<button data-z="${z}" style="padding:6px 10px">${E[z-1][0]} <small>${Math.round(v*100)}</small></button>`).join('')+'</div>':`Not enough data to compare ${E[S.sel-1][0]}.`}
+function ui(){for(const[k]of PR){$(k).value=S[k];$(k+'o').textContent=S[k]?'×'+S[k]:'off'}
+ $('H').value=S.H;$('h').value=S.h;$('Ho').textContent=S.H.toFixed(1)+' tiles';$('ho').textContent=S.h.toFixed(2)+' tiles';
+ const bad=S.h>S.H/4+1e-6;$('clash').textContent=bad?`Turns overlap: height exceeds H/4 (${(S.H/4).toFixed(2)})`:`Clear: height is ${Math.round(S.h/S.H*400)}% of the H/4 limit`;$('clash').style.color=bad?'light-dark(#b3200f,#ff8a78)':'';
+ for(const[id,M,k]of[['lay',LAY,'lay'],['mode',MODE,'mode'],['view',VIEW,'view']]){$(id).innerHTML=Object.keys(M).map(x=>`<button data-k="${k}" data-v="${x}" aria-pressed="${S[k]==x}">${M[x][0]}</button>`).join('');$(id+'note').textContent=M[S[k]][1]}}
+const all=()=>{geom();ui();info();mesh();paint()};
+$('H').oninput=e=>{S.H=+e.target.value;all()};$('h').oninput=e=>{S.h=+e.target.value;all()};
+$('weights').innerHTML=PR.map(([k,n])=>`<label for="${k}">${n} <output id="${k}o"></output><input id="${k}" type="range" min="0" max="3" step=".25"></label>`).join('')+'<small>Radius is Shannon, six-coordinate, at the usual charge (radium’s is eight-coordinate). Noble gases count as state 0 with no ion. Elements past 103 are left unknown.</small>';
+for(const[k]of PR)$(k).oninput=e=>{S[k]=+e.target.value;all()};
+for(const i of['lay','mode','view'])$(i).onclick=e=>{const b=e.target.closest('button');if(b){S[b.dataset.k]=b.dataset.v;if(i=='view'&&i&&S.view!='col'&&!S.sel)S.sel=3;all();$(i).querySelector(`[data-v=${b.dataset.v}]`).focus()}};
+$('info').onclick=e=>{const b=e.target.closest('button');if(b){const s=b.dataset.s;pickZ((S.sel-1+ +s+118)%118+1);$('info').querySelector(`[data-s="${s}"]`).focus()}};
+$('near').onclick=e=>{const b=e.target.closest('button');b&&pickZ(+b.dataset.z)};
+$('map').onclick=e=>e.target.dataset.z&&pickZ(+e.target.dataset.z);
+const pickZ=z=>{S.sel=z;info();mesh();paint()};
+let an=0;function go(az,el){cancelAnimationFrame(an);S.zoom=1;S.px=S.py=0;const a=S.az,b=S.el;let da=((az-a)%TAU+TAU*1.5)%TAU-Math.PI;const t0=performance.now(),D=matchMedia('(prefers-reduced-motion:reduce)').matches?1:600;
+ const st=n=>{const k=Math.min(1,Math.max(0,(n-t0)/D)),s=k*k*(3-2*k);S.az=a+da*s;S.el=b+(el-b)*s;draw();if(k<1)an=requestAnimationFrame(st)};an=requestAnimationFrame(st)}
+$('best').onclick=()=>{const m=best();$('msg').textContent=m?'':`${E[S.sel-1][0]} is blocked from every angle at these settings. Raise H, lower the ribbon height or switch layout.`;if(m)go(m[1],m[2])};$('top').onclick=()=>go(-Math.PI/2,1.5);$('reset').onclick=()=>{Object.assign(S,D);all()};
+const P=new Map;let moved=0;
+cv.onpointerdown=e=>{cancelAnimationFrame(an);cv.setPointerCapture(e.pointerId);if(!P.size)moved=0;P.set(e.pointerId,[e.offsetX,e.offsetY])};
+cv.onpointermove=e=>{const o=P.get(e.pointerId);if(!o)return;const n=[e.offsetX,e.offsetY],dx=n[0]-o[0],dy=n[1]-o[1];moved+=Math.abs(dx)+Math.abs(dy);
+ if(P.size==1){S.az-=dx*.009;S.el=Math.max(-1.5,Math.min(1.5,S.el+dy*.007))}else{const z=[...P].find(x=>x[0]!=e.pointerId)[1],f=Math.hypot(n[0]-z[0],n[1]-z[1])/Math.max(1,Math.hypot(o[0]-z[0],o[1]-z[1]));S.zoom=Math.max(.6,Math.min(8,S.zoom*f));S.px+=dx/2;S.py+=dy/2}
+ P.set(e.pointerId,n);paint()};
+cv.onpointerup=e=>{if(P.size==1&&moved<8){fit();const c=cam(S.az,S.el),x=(e.offsetX-W/2-S.px)/K,y=-(e.offsetY-Hh/2-S.py)/K,p=[0,1,2].map(i=>[cx0,0,-Zt/2][i]+c.r[i]*x+c.u[i]*y),t=cast(p,c.d,true);pickZ(t?t.Z:0)}P.delete(e.pointerId)};
+cv.onpointercancel=e=>P.delete(e.pointerId);
+cv.addEventListener('wheel',e=>{e.preventDefault();S.zoom=Math.max(.6,Math.min(8,S.zoom*Math.exp(-e.deltaY*.0015)));paint()},{passive:false});
+cv.onkeydown=e=>{const k={ArrowLeft:[.1,0],ArrowRight:[-.1,0],ArrowUp:[0,.08],ArrowDown:[0,-.08]}[e.key];if(k){e.preventDefault();S.az+=k[0];S.el=Math.max(-1.5,Math.min(1.5,S.el+k[1]));paint()}};
+const start=d=>{Object.assign(S,d||{});atlas();all()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({...S}));hot?.ready?hot.ready(start):start(hot?.data);
+document.fonts?.load('750 40px Archivo').then(()=>{atlas();paint()}).catch(()=>{});
+const ro=new ResizeObserver(paint);ro.observe(cv);
+const mo=new MutationObserver(paint);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').onchange=paint;
+}}
+</script></body></html>
