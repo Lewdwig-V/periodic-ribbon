@@ -1,0 +1,21 @@
+name: Tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm ci
+      # Without a browser the page tests are skipped, which would look like a pass
+      - run: test -x /usr/bin/google-chrome
+      - run: python3 tools/build_table.py --check
+      - run: node --test
