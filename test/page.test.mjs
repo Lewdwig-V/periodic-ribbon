@@ -1450,6 +1450,66 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.close();
   });
 
+  test('full screen: the ribbon fills it, the ride starts and stops there, and the page comes back as it was', async () => {
+    const p = await open(1366, 800, {motion: true}),
+      full = () => p.run(() => !!document.fullscreenElement),
+      // A real press, because a script may not ask for full screen by itself
+      press = async q => {
+        const [x, y] = await p.run(q => {
+          const b = document.querySelector(q).getBoundingClientRect();
+          return [b.left + b.width / 2, b.top + b.height / 2];
+        }, q);
+        for (const type of ['mousePressed', 'mouseReleased'])
+          await p.mouse(type, x, y, {button: 'left', clickCount: 1});
+      },
+      look = () =>
+        p.run(() => {
+          const box = q => {
+            const b = document.querySelector(q).getBoundingClientRect();
+            return [b.left, b.top, b.width, b.height].map(Math.round);
+          };
+          return {
+            stage: box('#stage'),
+            canvas: box('#c'),
+            fly: document.querySelector('#fly').checkVisibility(),
+            scroll: scrollY,
+          };
+        });
+    await p.click('#map [data-z="79"]');
+    const before = await look();
+    assert.equal(before.fly, false);
+    await press('#full');
+    await p.until('full screen', () => document.fullscreenElement && document.querySelector('.side').inert);
+    const during = await look();
+    assert.deepEqual(during.stage, await p.run(() => [0, 0, innerWidth, innerHeight]));
+    assert.deepEqual([during.canvas, during.fly], [during.stage, true]);
+    assert.equal(await p.run(() => document.querySelector('#who').checkVisibility()), true);
+    // Everything that can have the focus is in the frame
+    assert.deepEqual(
+      await p.run(() =>
+        [...document.querySelectorAll('button, select, input, summary, a[href], [tabindex]')]
+          .filter(e => e.checkVisibility() && !e.closest('[inert], #stage'))
+          .map(e => e.outerHTML),
+      ),
+      [],
+    );
+    assert.equal(await p.text('#fly'), 'Ride from Au');
+    await press('#fly');
+    await p.until('the ride', () => PT.flight()?.ip);
+    assert.equal(await p.text('#fly'), 'Stop');
+    await press('#fly');
+    await p.until('the landing', () => !PT.flight());
+    await press('#full');
+    await p.until('the page', () => !document.fullscreenElement && !document.querySelector('.side').inert);
+    assert.equal(await full(), false);
+    assert.deepEqual(await look(), before);
+    await p.close();
+    // An iPhone can't do it
+    const phone = await open(390, 844, {first: 'delete Document.prototype.fullscreenEnabled'});
+    assert.equal(await phone.run(() => document.querySelector('#full').checkVisibility()), false);
+    await phone.close();
+  });
+
   test('a tap during the ride takes the tile that is passing, and lands where it shows', async () => {
     const p = await open(1366, 800, {motion: true});
     // The introduction promises a roller coaster, so with nothing selected it boards in seconds too, not after the rest of the show
