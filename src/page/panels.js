@@ -110,7 +110,7 @@ export function info() {
  <p class="soft">Period ${t.b.per}, ${L[l]} block${g ? (t.Z == 2 ? '' : ', group ' + g) : ''}. Electrons: ${sup(conf(t))}. ${note}</p>`;
 }
 export let rel = [];
-const isOpen = k => $('s-' + k).open,
+const isOpen = k => !$('s-' + k).closest('details:not([open])'), // itself, or the one around it
   sum = (k, t) => {
     $('s-' + k).querySelector('small').textContent = t;
   };

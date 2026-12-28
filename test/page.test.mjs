@@ -182,6 +182,11 @@ async function open(width, height, {motion = false, url = PAGE.href, stall} = {}
       await sleep(120); // held still, or the page would glide on, even after scrollTo
       await touch('touchEnd', []);
     },
+    // Opens a section, and the one around it
+    unfold: q =>
+      run(q => {
+        for (let d = document.querySelector(q); d; d = d.parentElement.closest('details')) d.open = true;
+      }, q),
     async type(text) {
       for (const key of text) {
         await send('Input.dispatchKeyEvent', {type: 'keyDown', key, text: key}, s);
@@ -553,9 +558,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
 
   test('the flat table is the school table, with its symbols', async () => {
     const p = await open(1366, 800);
-    await p.run(() => {
-      document.querySelector('#s-flat').open = true;
-    });
+    await p.unfold('#s-flat');
     const at = await p.run(() => {
       const box = z => document.querySelector(`#map [data-z="${z}"]`).getBoundingClientRect(),
         w = box(1).width + 1;
@@ -706,9 +709,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.click('#goto');
     assert.deepEqual((({sel, cmp}) => [sel, cmp])(await p.state()), [9, 17]);
     // Mix: the keyboard moves the balance, and every score that depends on it
-    await p.run(() => {
-      document.querySelector('#s-mix').open = true;
-    });
+    await p.unfold('#s-mix');
     const before = await p.text('#chem');
     for (let i = 0; i < 9; i++) await p.key('#tri', 'ArrowDown');
     const {w} = await p.state();
@@ -726,9 +727,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     // Property colours, and an element with no value
     const key = () => p.run(() => document.querySelector('#key').hidden);
     assert.equal(await key(), false);
-    await p.run(() => {
-      document.querySelector('#s-prop').open = true;
-    });
+    await p.unfold('#s-prop');
     await p.until('the properties', () => document.querySelector('#props button'));
     await p.click('#props [data-p="sp"]');
     assert.equal(await key(), true); // the block colours aren't in use
@@ -746,9 +745,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
           [...document.querySelectorAll('#map i')].filter(e => /dotted/.test(e.style.outline)).map(e => e.textContent),
         ),
       shown = () => p.run(() => [...document.querySelectorAll('#view button')].map(b => b.textContent));
-    await p.run(() => {
-      document.querySelector('#s-prop').open = true;
-    });
+    await p.unfold('#s-prop');
     await p.until('the properties', () => document.querySelector('#props button'));
     const a = await state();
     // Similarity asks for an element instead of picking one
@@ -780,9 +777,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
 
   test("Pettifor's ring draws its links, and shows a long one without changing the selection", async () => {
     const p = await open(1366, 800);
-    await p.run(() => {
-      document.querySelector('#s-line').open = true;
-    });
+    await p.unfold('#s-line');
     await p.until('the ring', () => document.querySelector('#ring .far'));
     const count = () =>
       p.run(() => [
@@ -803,6 +798,19 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     assert.equal(await p.text('#ring .mid'), steps);
     await p.click('#src [data-src="sim"]');
     assert.ok((await count())[0] > 200);
+    // Shut away with the section around it, it isn't redrawn until that opens again
+    const chem = open =>
+        p.run(async open => {
+          document.querySelector('#s-chem').open = open;
+          await new Promise(r => setTimeout(r, 50)); // the toggle event
+        }, open),
+      ring = () => p.text('#ring .mid + text + text');
+    await chem(false);
+    const old = await ring();
+    await p.click('#map [data-z="3"]');
+    assert.equal(await ring(), old);
+    await chem(true);
+    assert.match(await ring(), /^Li to /);
     await p.close();
   });
 
@@ -811,9 +819,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
       all = await p.run(() => [...document.querySelectorAll('#lay option')].map(o => o.value));
     assert.equal(all.length, 7);
     await p.click('#map [data-z="60"]');
-    await p.run(() => {
-      document.querySelector('#s-prop').open = true;
-    });
+    await p.unfold('#s-prop');
     await p.until('the properties', () => document.querySelector('#props button'));
     for (const lay of all) {
       await p.choose('#lay', lay);

@@ -2490,7 +2490,7 @@ footer.links a {
  <p class="soft">Period ${t.b.per}, ${L[l]} block${g ? t.Z == 2 ? "" : ", group " + g : ""}. Electrons: ${sup(conf(t))}. ${note}</p>`;
   }
   var rel = [];
-  var isOpen = (k) => $("s-" + k).open;
+  var isOpen = (k) => !$("s-" + k).closest("details:not([open])");
   var sum = (k, t) => {
     $("s-" + k).querySelector("small").textContent = t;
   };
