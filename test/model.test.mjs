@@ -20,7 +20,7 @@ import {
 import {PD, XL} from '../src/model/data.js';
 import {RANK, emph, tone} from '../src/model/colour.js';
 import {S} from '../src/model/state.js';
-import {G, at, fall, frame, geom} from '../src/model/layout.js';
+import {G, PULL, at, fall, frame, geom} from '../src/model/layout.js';
 import {best, cam, cast, closest, kin, score, tied} from '../src/model/visibility.js';
 import {RIDE, air} from '../src/model/ride.js';
 import {CUT, DOORS, LOOP, clip, tour} from '../src/model/tour.js';
@@ -483,8 +483,8 @@ test('stalled dive loops: no jump in position, heading, curvature or slope, and 
     }
 });
 
-test('stalled dive loops: clothoid up, upright legs, parabola over the top, and convex all the way', () => {
-  reset({loop: 'cloth'});
+test('stalled dive loops on one side: clothoid up, upright legs, parabola over the top, and convex all the way', () => {
+  reset({lay: 'nest', loop: 'cloth'});
   const f = track().find(g => g.n === 14),
     M = 4000,
     e = 1e-3,
@@ -538,6 +538,72 @@ test('stalled dive loops: clothoid up, upright legs, parabola over the top, and 
   assert.ok(Math.abs(long - 14) < 0.001, `${long} tiles round`);
 });
 
+test('stalled dive loops that cross the spine are the track of a train pulled towards the axis, in free fall over the top', () => {
+  reset({loop: 'cloth'});
+  const f = track().find(g => g.n === 14),
+    e = 1e-3,
+    // From the shape alone, what the riders feel, in g: speed² × curvature is what the track gives plus the part of the pull that is across it
+    felt = u => {
+      const [a, b] = [u - e, u + e].map(v => frame(f, v)[1]),
+        p = at(f, u),
+        [n, d] = frame(f, u),
+        r = Math.hypot(p[0], p[1]),
+        k = Math.abs(Math.asin(a[0] * b[1] - a[1] * b[0])) / 2 / e;
+      assert.ok(Math.abs(n[0] * d[0] + n[1] * d[1]) < 1e-9);
+      return (k * (1 - (2 * PULL * r) / 14)) / PULL - (n[0] * p[0] + n[1] * p[1]) / r;
+    };
+  for (const u of [0.09, 0.12, 0.15, 0.17, 0.83, 0.88])
+    assert.ok(Math.abs(felt(u) - 2.2) < 0.05, `${felt(u)} g at ${u}`);
+  for (let u = 0.39; u < 0.615; u += 0.02) assert.ok(Math.abs(felt(u)) < 0.05, `${felt(u)} g at ${u}`);
+  let long = 0;
+  for (let i = 0; i < 4000; i++) long += Math.hypot(...[0, 1].map(j => at(f, (i + 1) / 4000)[j] - at(f, i / 4000)[j]));
+  assert.ok(Math.abs(long - 14) < 0.001, `${long} tiles round`);
+});
+test('stalled dive loops cross the spine to the other side, and lie along it next to a loop on the same side', () => {
+  const angle = g => Math.abs(Math.asin(frame(g, 0)[1][0])) / (Math.PI / 180); // from the spine, which lies along y
+  reset({loop: 'cloth'});
+  const g = track(),
+    flat = g.slice(1).filter(x => angle(x) < 0.01);
+  assert.deepEqual(
+    flat.map(x => x.tiles[0]),
+    [3, 21, 39],
+  );
+  for (const x of g.slice(1))
+    assert.ok(flat.includes(x) || Math.abs(angle(x) - 35.3) < 0.1, `${x.tiles[0]} at ${angle(x)}`);
+  // The mixed loops are as tight on one side of the top as on the other
+  for (const x of g.filter(x => new Set([x.path.rows[0][2] > 0.1, x.path.rows.at(-1)[2] < 6.1]).size == 2)) {
+    const k = [-1, 1].map(s => {
+      const [a, b] = [0.004, 0.012].map(d => frame(x, x.path.top + s * d)[1]);
+      return Math.abs(Math.asin(a[0] * b[1] - a[1] * b[0]));
+    });
+    assert.ok(Math.abs(k[0] / k[1] - 1) < 0.02, `${x.tiles[0]}: ${k}`);
+  }
+  reset({lay: 'nest', loop: 'cloth'});
+  for (const x of track()) assert.ok(angle(x) < 0.01);
+});
+test('on stalled dive loops the ride slows as it climbs, and is fastest through the spine', () => {
+  for (const lay of ['pair', 'nest']) {
+    reset({lay, loop: 'cloth'});
+    const r = air().ride(68),
+      near = [],
+      far = [];
+    let was;
+    for (let k = 3; k < r.span - 3; k += 0.05) {
+      const v = r(k),
+        d = cam(v.az, v.el).d,
+        e = v.o.map((q, i) => q + 4 * d[i]);
+      if (was)
+        (Math.hypot(e[0], e[1]) < 1 ? near : Math.hypot(e[0], e[1]) > 4.2 ? far : []).push(
+          Math.hypot(...e.map((q, i) => q - was[i])) / 0.05,
+        );
+      was = e;
+    }
+    assert.ok(
+      far.length > 20 && Math.max(...near) > 2.7 && Math.max(...far) < 2 && Math.min(...far) < 1.7,
+      `${lay}: ${Math.max(...near)} ${Math.max(...far)} ${Math.min(...far)}`,
+    );
+  }
+});
 test('the ride hangs upside down over the top of a stalled dive loop', () => {
   for (const lay of ['pair', 'nest']) {
     const hang = loop => {
@@ -556,8 +622,14 @@ test('the ride hangs upside down over the top of a stalled dive loop', () => {
     };
     const circle = hang('arc'),
       stall = hang('cloth');
-    stall.forEach((s, i) => assert.ok(s > 3, `${lay} from ${DOORS[i]}: ${s.toFixed(1)} s`));
-    assert.ok(Math.max(...stall) > 1.8 * Math.max(...circle), `${lay}: ${stall} against ${circle}`);
+    // Under gravity the bigger the loop, the slower its top
+    stall.forEach((s, i) =>
+      assert.ok(
+        s > circle[i] + 0.3 && s > 1.7,
+        `${lay} from ${DOORS[i]}: ${s.toFixed(1)} s, ${circle[i].toFixed(1)} on circles`,
+      ),
+    );
+    assert.ok(Math.max(...stall) > 3, `${lay}: ${stall}`);
   }
 });
 
@@ -815,9 +887,9 @@ test('hand-picked boarding points give a full ride in every layout, and are take
     reset({lay, loop});
     for (const Z of DOORS) {
       const r = air().ride(Z),
-        slow = loop === 'cloth' ? 2 : 0; // stalls cover less ground
+        slow = loop === 'cloth' ? 2 : 0; // under gravity it can run out of track sooner
       assert.ok(
-        r.span > RIDE - 3 - slow && r.tiles > 40 - slow,
+        r.span > RIDE - 3 - slow && r.tiles > 40,
         `${lay} ${loop} ${Z}: ${r.span.toFixed(1)} s, ${r.tiles} tiles`,
       );
     }

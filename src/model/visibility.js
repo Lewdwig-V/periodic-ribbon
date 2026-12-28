@@ -2,7 +2,7 @@ import {T, TAU} from './elements.js';
 import {sim, shade} from './similarity.js';
 import {colv, fam} from './colour.js';
 import {S} from './state.js';
-import {fall, G, BC, BR, bend, ends, at, frame} from './layout.js';
+import {fall, G, bend, ends, at, frame} from './layout.js';
 
 export const cam = (az, el) => {
   const c = Math.cos(az),
@@ -44,10 +44,10 @@ export function cast(p, d, pick, eye = 1e9) {
     // the ray's line peaks at the two points (e) whose heading is parallel to the ray, and changes sign once between them on each side
     if (g.cv) {
       const n = g.n,
-        x = p[0] - g.cv * BC * n,
+        x = p[0] - g.cv * g.path.c * n,
         y = p[1],
         b = x * d[0] + y * d[1],
-        q = b * b - a * (x * x + y * y - BR * BR * n * n);
+        q = b * b - a * (x * x + y * y - (g.path.r * n) ** 2);
       if (q < 0) continue;
       const r = Math.sqrt(q),
         z1 = p[2] + ((-b - r) / a) * d[2],
@@ -57,8 +57,8 @@ export function cast(p, d, pick, eye = 1e9) {
         Y = (g.cv * p[0]) / n,
         dx = d[1],
         dy = g.cv * d[0],
-        off = u => dx * (bend(u, 1) - Y) - dy * (bend(u, 0) - X),
-        e = ends(d, g.cv),
+        off = u => dx * (bend(g.path, u, 1) - Y) - dy * (bend(g.path, u, 0) - X),
+        e = ends(g.path, d, g.cv),
         f1 = off(e[0]),
         f2 = off(e[1]);
       if (f1 * f2 >= 0) continue;
@@ -85,7 +85,7 @@ export function cast(p, d, pick, eye = 1e9) {
           }
         }
         u %= 1;
-        if (test(g, ((dx * (bend(u, 0) - X) + dy * (bend(u, 1) - Y)) * n) / a, u) && !pick) return true;
+        if (test(g, ((dx * (bend(g.path, u, 0) - X) + dy * (bend(g.path, u, 1) - Y)) * n) / a, u) && !pick) return true;
       }
       continue;
     }

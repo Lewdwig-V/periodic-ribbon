@@ -1,6 +1,6 @@
 import {TAU, T} from './elements.js';
 import {S} from './state.js';
-import {G, cx0, cy0, at, bw, hull, Zt} from './layout.js';
+import {G, PULL, cx0, cy0, at, bw, hull, Zt} from './layout.js';
 import {cam, dot, cast} from './visibility.js';
 
 // The ride. A view is a direction (az, el, ro), the point looked at (o), 1/distance to the eye (ip, 0 = no perspective)
@@ -104,8 +104,10 @@ export function air() {
 // The on-ribbon ride, boarding at tile Z0. It flies in along a clear line of sight to that tile, swings onto the ribbon and follows it for RIDE seconds,
 // with the ribbon's face as the track bed, then leaves along another clear line. Loops too small to ride inside are taken on the outside.
 // At the far side of a big loop, where there is room, it rolls under the bottom edge to the other face and hangs there upside down:
-// a zero-g stall, in looks at least. On a stalled dive loop it snaps over, hangs there around the top while the train crawls, and snaps back. There is no such room at the joins, where walls are stacked almost touching. Returns null if nothing fits
+// a zero-g stall, in looks at least. On a stalled dive loop it snaps over, hangs there around the top, where the train is slowest, and snaps back. There is no such room at the joins, where walls are stacked almost touching. Returns null if nothing fits
 export const RIDE = 36,
+  FAST = 3, // tiles a second at the spine, under gravity
+  BRAKE = 4, // tiles a second, each second
   SEAT = 0.35,
   SQUEEZE = 0.1,
   unit = v => {
@@ -182,7 +184,7 @@ function course(Z0, other) {
   for (const p of wall) (shelf[Math.floor(p[2])] ??= []).push(p); // room: distance from e to the nearest wall, or 1 if that is further
   const arcs = G.map((g, i) => ({
     g,
-    x: pos[i] + g.n / 2,
+    x: pos[i] + g.n * (g.cv ? g.path.top : 0.5),
     a: pos[i],
     b: pos[i] + g.n,
     curl: g.line ? 0 : Math.sign(g.shape[4]),
@@ -191,6 +193,14 @@ function course(Z0, other) {
     w: 0.27 * g.n,
     stall: !!g.cv,
   }));
+  // Everything on stalled dive loops is pulled towards the axis, just as hard at any distance, so the train slows as it climbs a loop and dives back faster.
+  // The pull is the one the teardrop was worked out for, at the size of an f loop
+  const heavy = arcs.some(a => a.stall),
+    pace = x => {
+      if (!heavy) return 2;
+      const p = spot(x);
+      return FAST * Math.sqrt(Math.max(0.05, 1 - (2 * PULL * Math.hypot(p[0], p[1])) / 14));
+    };
   // The rider at x: side is 1 for the ribbon's left face, -1 for its right, flips the crossings made so far
   const rider = (x, side, flips) => {
     const p = spot(x),
@@ -301,27 +311,34 @@ function course(Z0, other) {
   for (const tight of [0.8, 0.5])
     for (const {side, flips, far} of plans) {
       if (!far) continue;
-      // Time along the track: steady speed, but braking where it would turn faster than about 150 degrees a second, or roll faster than 200
+      // Time along the track, in steps of a tenth of a tile: a steady speed, or on stalled dive loops the speed gravity gives it, but braking where it would
+      // turn or roll too fast
       const xs = [x0],
         ts = [0],
+        dt = [],
         swing = (a, b) => Math.acos(Math.min(1, dot(a, b)));
       let r = rider(x0, side, flips);
-      while (ts.at(-1) < RIDE - 2.2 && q * (xs.at(-1) - x0) < far - 0.2) {
+      while (q * (xs.at(-1) - x0) < far - 0.2) {
         const x = xs.at(-1) + q * 0.1,
-          n = rider(x, side, flips),
-          // A stall takes the train over the top at little more than half speed
-          slow = 1 + Math.max(0, ...flips.map(c => (c.stall ? 0.8 * ease(1.3 - Math.abs(x - c.x) / c.w) : 0)));
-        ts.push(
-          ts.at(-1) +
-            Math.max(
-              (Math.hypot(...n.e.map((c, i) => c - r.e[i])) * slow) / 2,
-              swing(r.f, n.f) / 2.6,
-              swing(r.up, n.up) / 3.5,
-            ),
+          n = rider(x, side, flips);
+        dt.push(
+          Math.max(
+            Math.hypot(...n.e.map((c, i) => c - r.e[i])) / pace(x),
+            swing(r.f, n.f) / (heavy ? 3.4 : 2.6),
+            swing(r.up, n.up) / 3.5,
+          ),
         );
         xs.push(x);
         r = n;
       }
+      if (heavy) {
+        // It takes a while to brake for a bend, and to get going again after it
+        const calm = (i, j) => (dt[i] = Math.max(dt[i], 0.1 / Math.sqrt((0.1 / dt[j]) ** 2 + 0.2 * BRAKE)));
+        for (let i = dt.length - 2; i >= 0; i--) calm(i, i + 1);
+        for (let i = 1; i < dt.length; i++) calm(i, i - 1);
+      }
+      for (const d of dt) if (ts.at(-1) < RIDE - 2.2) ts.push(ts.at(-1) + d);
+      xs.length = ts.length;
       // Leave as late as there is a clear way off
       for (let i = xs.length - 1, left = 6; i > 12 && left; i -= 4) {
         const r = rider(xs[i], side, flips),

@@ -1198,7 +1198,7 @@ footer.links a {
     arc: ["Circles", "Radius follows block capacity, 1:3:5:7. Curvature jumps at every join."],
     cloth: [
       "Stalled dive loops",
-      "Clothoid pull-ups, upright legs and a round top with a parabola across it, after Hyperia at Thorpe Park. Curvature climbs from zero and returns to zero on every loop, and the slope eases too, so nothing jumps at the joins. Tiles keep their width and their column. Take the ride, and hang on."
+      "After Hyperia at Thorpe Park. Curvature climbs from zero and returns to zero on every loop, and the slope eases too, so nothing jumps at the joins. Next to a loop on the other side it is a teardrop that crosses the spine: the track of a train pulled towards the axis, in free fall over the top. Next to one on the same side it is an arch. Tiles keep their width and their column. Take the ride, and hang on."
     ]
   };
   var bends = () => S.loop == "cloth" && (S.lay == "pair" || S.lay == "nest");
@@ -1210,59 +1210,101 @@ footer.links a {
   var bw;
   var hull = [];
   var G = [];
-  var BN = 512;
-  var STEEP = Math.PI / 6;
+  var STEP = 256;
+  var close = (o) => {
+    const [x, , h] = o[STEP];
+    return o.map((p, i) => [p[0] - x * i / STEP, p[1], p[2] + (Math.PI - h) * i / STEP]);
+  };
+  var trace = (h, k) => {
+    const o = [[0, 0, h]], d = 0.5 / STEP;
+    for (let i = 0, x = 0, y = 0; i < STEP; i++) {
+      const m = h + k(i * d, x, y, h) * d / 2;
+      h += k((i + 0.5) * d, x + Math.cos(h) * d / 2, y + Math.sin(h) * d / 2, m) * d;
+      x += Math.cos(m) * d;
+      y += Math.sin(m) * d;
+      o.push([x, y, h]);
+    }
+    return o;
+  };
+  var RAMP = 0.08;
+  var FELT = 2.2;
+  var HOLD = 0.18;
+  var FLOAT = 0.38;
+  var [TEAR, LEAVE, PULL] = (() => {
+    const run = (leave, pull) => trace(leave, (s, x, y, h) => {
+      const r = Math.hypot(x, y), k = Math.min(1, Math.max(0, (s - HOLD) / (FLOAT - HOLD))), felt = FELT * Math.min(1, s / RAMP) * (1 - k * k * (3 - 2 * k)), across = r && (y * Math.cos(h) - x * Math.sin(h)) / r;
+      return pull * (felt - across) / (1 - 2 * pull * r);
+    });
+    let v = [0.6, 1.2];
+    for (let i = 0; i < 8; i++) {
+      const miss = (a2, b2) => {
+        const e2 = run(a2, b2)[STEP];
+        return [e2[0], e2[2] - Math.PI];
+      }, e = 1e-5, [p, q2] = miss(...v), [a, b] = miss(v[0] + e, v[1]).map((m, i2) => (m - [p, q2][i2]) / e), [c, d] = miss(v[0], v[1] + e).map((m, i2) => (m - [p, q2][i2]) / e), z = a * d - b * c;
+      v = [v[0] - (p * d - q2 * c) / z, v[1] - (q2 * a - p * b) / z];
+    }
+    return [close(run(...v)), ...v];
+  })();
   var EASE = 0.05;
-  var PULL = 0.21;
+  var FOOT = 0.21;
   var RISE = 0.35;
-  var BEND = (() => {
-    const walk = (top2) => {
-      const t = Math.tan(STEEP), meet = top2 * Math.cos(STEEP) ** 3, a = (t / Math.cos(STEEP) + Math.asinh(t)) / 2 / top2, b = a + (Math.PI / 2 - STEEP) / meet - EASE / 2, c = 0.5 - PULL, d = c + PULL * RISE, most = Math.PI / PULL, kap = (s, h) => s < a ? top2 * Math.cos(h) ** 3 : s < b ? meet : s < c ? meet * Math.max(0, 1 - (s - b) / EASE) : s < d ? most * (s - c) / (d - c) : most * (0.5 - s) / (0.5 - d), o2 = [[0, 0, 0]];
-      for (let i = 0, x = 0, y = 0, h = 0; i < BN / 2; i++) {
-        const m = h + kap(i / BN, h) / 2 / BN;
-        h += kap((i + 0.5) / BN, m) / BN;
-        x += Math.cos(m) / BN;
-        y += Math.sin(m) / BN;
-        o2.push([x, y, h]);
-      }
-      return o2;
+  var arch = (steep) => {
+    const run = (top2) => {
+      const t = Math.tan(steep), meet = top2 * Math.cos(steep) ** 3, a = (t / Math.cos(steep) + Math.asinh(t)) / 2 / top2, b = a + (Math.PI / 2 - steep) / meet - EASE / 2, c = 0.5 - FOOT, d = c + FOOT * RISE, most = Math.PI / FOOT;
+      return trace(
+        0,
+        (s, x, y, h) => s < a ? top2 * Math.cos(h) ** 3 : s < b ? meet : s < c ? meet * Math.max(0, 1 - (s - b) / EASE) : s < d ? most * (s - c) / (d - c) : most * (0.5 - s) / (0.5 - d)
+      );
     };
     let lo = 1, hi = 40;
     for (let i = 0; i < 40; i++) {
       const m = (lo + hi) / 2;
-      if (walk(m)[BN / 2][0] > 0) lo = m;
+      if (run(m)[STEP][0] > 0) lo = m;
       else hi = m;
     }
-    const o = walk(lo), e = o[BN / 2];
-    return Array.from({ length: BN + 1 }, (_, i) => {
-      const k = Math.abs(i - BN / 2), w = Math.sign(i - BN / 2), [x, y, h] = o[k];
-      return [-w * (x - e[0] * k * 2 / BN), e[1] - y, Math.PI + w * h * Math.PI / e[2]];
-    });
-  })();
-  var BC = Math.max(...BEND.map((b) => b[1])) / 2;
-  var BR = Math.max(...BEND.map((b) => Math.hypot(b[0], b[1] - BC)));
+    const o = close(run(lo)), deep = o[STEP][1];
+    return o.map(([x, y, h]) => [x, deep - y, Math.PI - h]).reverse();
+  };
+  var BN = 512;
+  var whole = (a, b) => {
+    const A = a[STEP][1], B2 = b[STEP][1], top2 = B2 / (A + B2), rows = Array.from({ length: BN + 1 }, (_, i) => {
+      const u = i / BN, up = u < top2, k = (up ? u / top2 : (1 - u) / (1 - top2)) * STEP, j = Math.min(STEP - 1, Math.floor(k)), o = up ? a : b, z = 2 * (up ? top2 : 1 - top2), [x, y, h] = o[j].map((v, m) => v + (o[j + 1][m] - v) * (k - j));
+      return up ? [x * z, y * z, h] : [-x * z, y * z, TAU - h];
+    }), c = Math.max(...rows.map((p) => p[1])) / 2;
+    return { rows, top: top2, c, r: Math.max(...rows.map((p) => Math.hypot(p[0], p[1] - c))) };
+  };
+  var ARCH = arch(Math.PI / 6);
+  var MATE = arch(0.76);
+  var PATHS = {
+    arch: whole(ARCH, ARCH),
+    tear: whole(TEAR, TEAR),
+    in: whole(MATE, TEAR),
+    // comes out along the spine, and leaves by crossing it
+    out: whole(TEAR, MATE)
+  };
   var ED = [];
-  var EU = {};
-  var ends = (d, cv2) => {
+  var EU = /* @__PURE__ */ new Map();
+  var ends = (path, d, cv2) => {
     if (ED[0] != d[0] || ED[1] != d[1]) {
       ED = [d[0], d[1]];
-      EU = {};
+      EU = /* @__PURE__ */ new Map();
     }
-    return EU[cv2] ??= (() => {
+    if (!EU.has(path)) EU.set(path, {});
+    return EU.get(path)[cv2] ??= (() => {
       const h = (Math.atan2(cv2 * d[0], d[1]) + TAU) % Math.PI;
       return [h, h + Math.PI].map((h2) => {
         let a = 0, b = 1;
         for (let i = 0; i < 22; i++) {
           const m = (a + b) / 2;
-          if (bend(m, 2) < h2) a = m;
+          if (bend(path, m, 2) < h2) a = m;
           else b = m;
         }
         return a;
       });
     })();
   };
-  var bend = (u, j) => {
-    const f = Math.min(BN - 1e-9, Math.max(0, u * BN)), i = Math.floor(f), a = BEND[i], b = BEND[i + 1];
+  var bend = (path, u, j) => {
+    const f = Math.min(BN - 1e-9, Math.max(0, u * BN)), i = Math.floor(f), a = path.rows[i], b = path.rows[i + 1];
     return a[j] + (b[j] - a[j]) * (f - i);
   };
   var loop = (n, cx, a0, sw = -TAU) => [cx, 0, n / TAU, a0, sw];
@@ -1421,7 +1463,7 @@ footer.links a {
   };
   var at = (g, u) => {
     const p = g.shape, z = g.z - fall(g, u);
-    if (g.cv) return [g.cv * g.n * bend(u, 1), g.n * bend(u, 0), z];
+    if (g.cv) return [g.cv * g.n * bend(g.path, u, 1), g.n * bend(g.path, u, 0), z];
     if (g.line) return [p[0] + (p[2] - p[0]) * u, p[1] + (p[3] - p[1]) * u, z];
     const f = p[3] + p[4] * u;
     return [p[0] + p[2] * Math.cos(f), p[1] + p[2] * Math.sin(f), z];
@@ -1429,7 +1471,7 @@ footer.links a {
   var frame = (g, u) => {
     const p = g.shape;
     if (g.cv) {
-      const h = bend(u, 2), c2 = Math.cos(h), s2 = Math.sin(h);
+      const h = bend(g.path, u, 2), c2 = Math.cos(h), s2 = Math.sin(h);
       return [
         [-g.cv * c2, s2],
         [g.cv * s2, c2]
@@ -1461,6 +1503,8 @@ footer.links a {
         };
         g.d0 = j(G[i - 1]);
         g.d1 = j(G[i + 1]);
+        const flat = [G[i - 1] ?? G[i + 1], G[i + 1] ?? G[i - 1]].map((o) => o.cv == g.cv);
+        g.path = PATHS[flat[0] ? flat[1] ? "arch" : "in" : flat[1] ? "out" : "tear"];
       }
     });
     for (const g of G) {
@@ -1765,11 +1809,11 @@ footer.links a {
         continue;
       }
       if (g.cv) {
-        const n = g.n, x2 = p[0] - g.cv * BC * n, y2 = p[1], b2 = x2 * d[0] + y2 * d[1], q3 = b2 * b2 - a * (x2 * x2 + y2 * y2 - BR * BR * n * n);
+        const n = g.n, x2 = p[0] - g.cv * g.path.c * n, y2 = p[1], b2 = x2 * d[0] + y2 * d[1], q3 = b2 * b2 - a * (x2 * x2 + y2 * y2 - (g.path.r * n) ** 2);
         if (q3 < 0) continue;
         const r2 = Math.sqrt(q3), z1 = p[2] + (-b2 - r2) / a * d[2], z2 = p[2] + (-b2 + r2) / a * d[2];
         if (Math.max(z1, z2) < g.z - g.drop - h || Math.min(z1, z2) > g.z + h) continue;
-        const X2 = p[1] / n, Y = g.cv * p[0] / n, dx = d[1], dy = g.cv * d[0], off = (u) => dx * (bend(u, 1) - Y) - dy * (bend(u, 0) - X2), e = ends(d, g.cv), f1 = off(e[0]), f2 = off(e[1]);
+        const X2 = p[1] / n, Y = g.cv * p[0] / n, dx = d[1], dy = g.cv * d[0], off = (u) => dx * (bend(g.path, u, 1) - Y) - dy * (bend(g.path, u, 0) - X2), e = ends(g.path, d, g.cv), f1 = off(e[0]), f2 = off(e[1]);
         if (f1 * f2 >= 0) continue;
         for (const k of [0, 1]) {
           let lo = k ? e[1] : e[0], hi = k ? e[0] + 1 : e[1], fl = k ? f2 : f1, fh = k ? f1 : f2, u;
@@ -1790,7 +1834,7 @@ footer.links a {
             }
           }
           u %= 1;
-          if (test(g, (dx * (bend(u, 0) - X2) + dy * (bend(u, 1) - Y)) * n / a, u) && !pick) return true;
+          if (test(g, (dx * (bend(g.path, u, 0) - X2) + dy * (bend(g.path, u, 1) - Y)) * n / a, u) && !pick) return true;
         }
         continue;
       }
@@ -2040,6 +2084,8 @@ footer.links a {
     };
   }
   var RIDE = 36;
+  var FAST = 3;
+  var BRAKE = 4;
   var SEAT = 0.35;
   var SQUEEZE = 0.1;
   var unit = (v) => {
@@ -2100,7 +2146,7 @@ footer.links a {
     for (const p of wall) (shelf[Math.floor(p[2])] ??= []).push(p);
     const arcs = G.map((g, i) => ({
       g,
-      x: pos[i] + g.n / 2,
+      x: pos[i] + g.n * (g.cv ? g.path.top : 0.5),
       a: pos[i],
       b: pos[i] + g.n,
       curl: g.line ? 0 : Math.sign(g.shape[4]),
@@ -2109,6 +2155,11 @@ footer.links a {
       w: 0.27 * g.n,
       stall: !!g.cv
     }));
+    const heavy = arcs.some((a) => a.stall), pace = (x) => {
+      if (!heavy) return 2;
+      const p = spot(x);
+      return FAST * Math.sqrt(Math.max(0.05, 1 - 2 * PULL * Math.hypot(p[0], p[1]) / 14));
+    };
     const rider = (x, side, flips) => {
       const p = spot(x), t = way(x), l = Math.hypot(t[0], t[1]), n = [-t[1] / l, t[0] / l, 0], turned = (c, y) => c.gap ? Math.PI * ease((y + 1) / 2) : c.stall ? Math.PI * (0.47 * ease((y + 1) / 0.45) + 0.06 * ease((y + 0.55) / 1.1) + 0.47 * ease((y - 0.55) / 0.45)) : Math.PI * (0.36 * ease((y + 1) / 0.6) + 0.28 * ease((y + 0.7) / 1.4) + 0.36 * ease((y - 0.4) / 0.6));
       let th = 0, over = false;
@@ -2183,20 +2234,27 @@ footer.links a {
     for (const tight2 of [0.8, 0.5])
       for (const { side, flips, far: far2 } of plans) {
         if (!far2) continue;
-        const xs = [x0], ts = [0], swing = (a, b) => Math.acos(Math.min(1, dot(a, b)));
+        const xs = [x0], ts = [0], dt = [], swing = (a, b) => Math.acos(Math.min(1, dot(a, b)));
         let r = rider(x0, side, flips);
-        while (ts.at(-1) < RIDE - 2.2 && q2 * (xs.at(-1) - x0) < far2 - 0.2) {
-          const x = xs.at(-1) + q2 * 0.1, n = rider(x, side, flips), slow = 1 + Math.max(0, ...flips.map((c) => c.stall ? 0.8 * ease(1.3 - Math.abs(x - c.x) / c.w) : 0));
-          ts.push(
-            ts.at(-1) + Math.max(
-              Math.hypot(...n.e.map((c, i) => c - r.e[i])) * slow / 2,
-              swing(r.f, n.f) / 2.6,
+        while (q2 * (xs.at(-1) - x0) < far2 - 0.2) {
+          const x = xs.at(-1) + q2 * 0.1, n = rider(x, side, flips);
+          dt.push(
+            Math.max(
+              Math.hypot(...n.e.map((c, i) => c - r.e[i])) / pace(x),
+              swing(r.f, n.f) / (heavy ? 3.4 : 2.6),
               swing(r.up, n.up) / 3.5
             )
           );
           xs.push(x);
           r = n;
         }
+        if (heavy) {
+          const calm2 = (i, j) => dt[i] = Math.max(dt[i], 0.1 / Math.sqrt((0.1 / dt[j]) ** 2 + 0.2 * BRAKE));
+          for (let i = dt.length - 2; i >= 0; i--) calm2(i, i + 1);
+          for (let i = 1; i < dt.length; i++) calm2(i, i - 1);
+        }
+        for (const d of dt) if (ts.at(-1) < RIDE - 2.2) ts.push(ts.at(-1) + d);
+        xs.length = ts.length;
         for (let i = xs.length - 1, left = 6; i > 12 && left; i -= 4) {
           const r2 = rider(xs[i], side, flips), v2 = Math.abs(r2.m) > 0.97 && lines(xs[i], Math.sign(r2.m), 2, 1)[0];
           if (!v2) continue;
