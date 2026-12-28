@@ -912,9 +912,10 @@ test('hand-picked boarding points give a full ride in every layout, and are take
     reset({lay, loop});
     for (const Z of DOORS) {
       const r = air().ride(Z),
-        slow = loop === 'cloth' ? 2 : 0; // under gravity it can run out of track sooner
+        // Nobody gets off in the middle of a roll, so it may have to stop a little early. Under gravity it can also run out of track
+        slow = loop === 'cloth' ? 2 : 0;
       assert.ok(
-        r.span > RIDE - 3.5 - slow && r.tiles > 38,
+        r.span > RIDE - 4.5 - slow && r.tiles > 38,
         `${lay} ${loop} ${Z}: ${r.span.toFixed(1)} s, ${r.tiles} tiles`,
       );
     }
