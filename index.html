@@ -2166,6 +2166,7 @@ footer.links a {
       show = null;
     } else show = { ...show, on: false, t: 0, from: show.v || own() };
     lbl();
+    say("");
     if (!show) draw();
     return true;
   }
@@ -2176,9 +2177,12 @@ footer.links a {
     lbl();
   }
   $("demo").onclick = () => stop() || play();
-  $("board").onclick = () => play();
+  $("board").onclick = () => {
+    play();
+    if (show) say("The ride has started. Press Escape to stop.");
+  };
   document.addEventListener("keydown", (e) => {
-    if (e.key == "Escape") stop();
+    if (e.key == "Escape" && stop()) say("The ride has stopped.");
   });
   var an = 0;
   function go(az, el) {

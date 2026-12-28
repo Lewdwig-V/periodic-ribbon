@@ -1,4 +1,4 @@
-import {$} from './dom.js';
+import {$, say} from './dom.js';
 import {E, T, TAU} from '../model/elements.js';
 import {S} from '../model/state.js';
 import {best, score} from '../model/visibility.js';
@@ -77,6 +77,7 @@ export function stop() {
     show = null;
   } else show = {...show, on: false, t: 0, from: show.v || own()};
   lbl();
+  say('');
   if (!show) draw();
   return true;
 }
@@ -88,9 +89,13 @@ export function drop() {
   lbl();
 }
 $('demo').onclick = () => stop() || play();
-$('board').onclick = () => play();
+// The other button turns into Stop, but this one can't show that anything happened
+$('board').onclick = () => {
+  play();
+  if (show) say('The ride has started. Press Escape to stop.');
+};
 document.addEventListener('keydown', e => {
-  if (e.key == 'Escape') stop();
+  if (e.key == 'Escape' && stop()) say('The ride has stopped.');
 });
 export let an = 0;
 function go(az, el) {

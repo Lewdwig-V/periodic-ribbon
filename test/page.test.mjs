@@ -1057,8 +1057,10 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     const p = await open(1366, 800, {motion: true});
     // The introduction promises a roller coaster, so with nothing selected it boards in seconds too, not after the rest of the show
     await p.click('#board');
+    assert.equal(await p.text('#said'), 'The ride has started. Press Escape to stop.');
     await p.until('it to be aboard', () => PT.flight()?.ip > 0);
     await p.key('body', 'Escape');
+    assert.equal(await p.text('#said'), 'The ride has stopped.');
     await p.until('landing', () => !PT.flight());
     await p.click('#map [data-z="60"]');
     await p.click('#demo');
