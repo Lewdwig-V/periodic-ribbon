@@ -143,7 +143,7 @@ async function film(kind) {
       b === null
         ? 'This browser can’t make an MP4. Chrome, Edge and Safari 16.4 or later can.'
         : b === 0
-          ? 'The ribbon is packed too tightly to ride. Raise H or lower the height under Ribbon shape.'
+          ? 'The ribbon is packed too tightly to ride. Raise H or lower the height under For chemists, Ribbon shape.'
           : 'That didn’t work. ' + why,
     );
   const file = new File([b], `periodic-ribbon-${name.toLowerCase().replace(/ /g, '-')}.mp4`, {type: 'video/mp4'}),

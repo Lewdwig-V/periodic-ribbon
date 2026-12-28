@@ -13,7 +13,7 @@ Use the [live version](https://lewdwig-v.github.io/periodic-ribbon/), or downloa
 ## How to read it
 
 - **Path:** start at H, at the top, and follow the ribbon down in atomic-number order to Og.
-- **Layout:** pick one of the seven from the menu above the ribbon, or step through them with the arrows. The sections beside or below it each control one thing, and say what they affect.
+- **Layout:** pick one of the seven from the menu above the ribbon, or step through them with the arrows. Each is named by its shape, and its caption starts with what it shows best. "What is it like?" compares elements, and the specialist parts are together under "For chemists".
 - **Finding an element:** tap its tile, choose it by name, or tap it in the flat table, which is the usual 18-column one. If its tile is out of sight, the ribbon turns to show it.
 - **Families:** with colours set to Column, tapping a tile highlights the elements stacked in line with it. Which elements those are depends on the layout.
 - **Colour:** red is the s block, blue is p, yellow is d and magenta is f. Darker tiles are the inside of the ribbon, seen on the far side of a loop.
@@ -28,8 +28,8 @@ Use the [live version](https://lewdwig-v.github.io/periodic-ribbon/), or downloa
 - **Loop size is block capacity.** Tiles have equal width *w*, so a block of 2(2l+1) tiles closes into a loop of radius (2l+1)w/π: ratios 1:3:5:7.
 - **One shared tangent.** Loops meet the spine with the same heading, so any block can follow any other without a kink in plan. The join is tangent-continuous (G1), not smooth: curvature jumps where loop sizes change, and the ribbon's slope can change between blocks. The clothoid option removes both.
 - **Paired lobes.** s and d curl one way, p and f the other, so at most two loops nest. The cost is that the two sides read in opposite directions.
-- **Clothoids, optional.** Under "Ribbon shape", Paired lobes and Janet's tubes can swap circles for loops made of clothoids, the easement curves used on railways and roller coasters. Curvature climbs steadily from zero and returns to zero on every loop, and the slope eases as well, so neither jumps at a join. A single tight spot can't work, because a smooth closed curve needs at least four curvature extremes (the four-vertex theorem), so the loops come out apple-shaped, with their tightest bends 44% tighter than the circle's. Tiles keep their width and column, so the chemistry scores don't change. The cost is readability: the best angle in Paired lobes shows 81 readable tiles instead of 89.
-- **Concentric.** Centring the loops makes distance from the axis stand for the block: s innermost, then p, d and f. Each block holds four more elements than the last, so the rings are evenly spaced, 2*w*/π apart. The cost is that they never touch, so the ribbon has to jump between them, and the outer rings hide the inner ones.
+- **Clothoids, optional.** Under "For chemists", "Ribbon shape", Paired lobes and Nested loops can swap circles for loops made of clothoids, the easement curves used on railways and roller coasters. Curvature climbs steadily from zero and returns to zero on every loop, and the slope eases as well, so neither jumps at a join. A single tight spot can't work, because a smooth closed curve needs at least four curvature extremes (the four-vertex theorem), so the loops come out apple-shaped, with their tightest bends 44% tighter than the circle's. Tiles keep their width and column, so the chemistry scores don't change. The cost is readability: the best angle in Paired lobes shows 81 readable tiles instead of 89.
+- **Concentric rings.** Centring the loops makes distance from the axis stand for the block: s innermost, then p, d and f. Each block holds four more elements than the last, so the rings are evenly spaced, 2*w*/π apart. The cost is that they never touch, so the ribbon has to jump between them, and the outer rings hide the inner ones.
 - **Pitch.** By default each block drops H/4. Ribbon height must stay under H/4, or turns collide where a four-block period crosses the spine.
 
 Six other layouts are included, five of them after historical designs. Tiles readable out of 118, with H = 2.8 and height = 0.6 tile widths:
@@ -37,19 +37,19 @@ Six other layouts are included, five of them after historical designs. Tiles rea
 | Layout | Best angle | Average over a turn, camera 26° up | Stacked similarity | Same, without Bonding |
 |---|---|---|---|---|
 | Paired lobes | 89 | 71 | 85 | 79 |
-| Concentric | 80 | 67 | 85 | 79 |
-| Crookes, 1898 | 104 | 76 | 67 | 63 |
-| Schaltenbrand, 1920 | 80 | 62 | 86 | 80 |
-| Janet's tubes, 1928 | 68 | 63 | 85 | 79 |
-| Janet's lemniscate, 1928 | 79 | 71 | 85 | 79 |
-| Mazurs' lemniscate, 1974 | 83 | 70 | 87 | 81 |
+| Concentric rings | 80 | 67 | 85 | 79 |
+| Figure of eight (Crookes, 1898) | 104 | 76 | 67 | 63 |
+| Family coils (Schaltenbrand, 1920) | 80 | 62 | 86 | 80 |
+| Nested loops (Janet, 1928) | 68 | 63 | 85 | 79 |
+| Four lobes (Janet, 1928) | 79 | 71 | 85 | 79 |
+| Three lobes (Mazurs, 1974) | 83 | 70 | 87 | 81 |
 
 ![Mazurs' three-lobe layout on the left and Janet's four-lobe layout on the right](docs/lobes.png)
 
 *Mazurs' three lobes (left) and Janet's four (right), given height. Both are built here like a cloverleaf junction: every lobe touches a small central ring, so the ribbon can run round the ring to any lobe without a kink. The dotted stretches are the ring.*
 
-- **Mazurs' lemniscate** has three lobes: the main group, transition metals and f block. The s block joins p in a loop of eight, so each noble gas runs straight into the next alkali metal, and H and He sit over F and Ne. Loop size no longer equals block capacity.
-- **Janet's lemniscate** gives each block its own lobe. The s tiles are twice as wide so that they stay readable.
+- **Three lobes** has one each for the main group, transition metals and f block. The s block joins p in a loop of eight, so each noble gas runs straight into the next alkali metal, and H and He sit over F and Ne. Loop size no longer equals block capacity.
+- **Four lobes** gives each block its own lobe. The s tiles are twice as wide so that they stay readable.
 
 ![The Crookes layout at its best angle](docs/crookes.png)
 
@@ -59,26 +59,26 @@ Six other layouts are included, five of them after historical designs. Tiles rea
 
 ## Highlighting
 
-"Column" and "Similarity" are under the ribbon, and the other two under "More ribbon colours".
+"Column" and "Similarity" are under the ribbon. The other two are under "For chemists", and join them there while in use.
 
 - **Column:** same block, same position in it.
-- **Similarity:** distance over three axes, balanced by dragging a dot in a triangle. *Bonding* is valence (signed electron count from the nearest closed shell) and common oxidation states. *Electron hold* is Pauling electronegativity and first ionisation energy. *Size* is ionic radius, compared by ratio. The triangle works like a colour gamut chart: each corner is one axis, the white point is an even balance, and the dot shows the closest element for that mix. Lines mark where the closest element changes.
+- **Similarity:** distance over three axes, balanced by dragging a dot in a triangle, under "What counts as similar?". *Bonding* is valence (signed electron count from the nearest closed shell) and common oxidation states. *Electron hold* is Pauling electronegativity and first ionisation energy. *Size* is ionic radius, compared by ratio. The triangle works like a colour gamut chart: each corner is one axis, the white point is an even balance, and the dot shows the closest element for that mix. Lines mark where the closest element changes.
 - **Pettifor:** distance along [Pettifor's chemical scale](https://doi.org/10.1016/0038-1098(84)90765-8) (1984), elements 1 to 103. He ordered the elements empirically so that AB compounds with the same crystal structure group together.
 - **Property:** electronegativity, ionic radius, growth from above, ionisation energy, polarisability, s–p gap or highest common oxidation state, coloured by rank so that small trends stay visible.
 
 Similarity and Pettifor scores are percentiles: 88 means closer than 88% of all comparable pairs. Shading exaggerates the top of that scale so close matches stand out.
 
-"Compare two elements" shows both scores for any pair, the values behind them and which gaps account for the result. Where they differ by 30 or more, a note says why.
+"What is it like?" lists the eight elements closest to the selected one, and compares it with any other: both scores, with Pettifor's as a second opinion, the values behind them and which gaps account for the result. Where the scores differ by 30 or more, a note says why. Elements that usually carry different charges score lower on Similarity, even close relatives: silver isn't among gold's closest eight.
 
 Similarity and Pettifor answer different questions, and neither is the reference for the other. Similarity asks whether two atoms are alike in themselves. Pettifor asks whether they form compounds with the same structures. F and Cl score 58 on the first and 95 on the second: the atoms differ a good deal, but they do similar jobs in crystals.
 
 With a tile selected, "Best angle" guarantees that tile is readable where any angle allows it, then shows as many of its closest elements as it can.
 
-"Top view" looks straight down, giving a plan of the layout. Only the uppermost turn of each loop shows from there, and labels can't be read.
+Concentric rings also has a "Top view", which looks straight down on its plan. Only the uppermost turn of each loop shows from there, and labels can't be read.
 
 "Take a ride" is gratuitous. It orbits, looks straight down, falls through the middle, spirals back up past the outside, does a barrel roll, then rides the ribbon itself, on a loop of a minute and a half. Each time round it boards somewhere else, taking six hand-picked elements in shuffled order: hydrogen, carbon, iron, erbium, gold and uranium. With an element selected the button reads "Ride from Pb", say: it flies straight to that tile and boards there, before carrying on with the rest of the show. Choosing another element by name on the way changes trains. Tapping a tile gets off there: the ride lands with that tile selected and in view.
 
-The ride treats the ribbon's face as the track. It takes the tiny s loops on the outside, since there is no room inside them, and brakes for tight bends. At the far side of a big loop, where there is room, it rolls under the bottom edge to the other face, hanging upside down on the way. In Concentric, where the rings don't join, it slides across the gaps. Everybody is off by lawrencium. The train runs whichever way has more track, so anyone boarding beyond about tellurium goes back up the line. All 118 elements can be boarded in every layout at the default proportions, for a ride of 24 to 36 seconds; if you pack the ribbon too tightly for that, it may only visit the tile. The camera is the only thing that moves, and tests fly every layout to check that it misses the ribbon. Layout, colours and selection can be changed while it runs. It starts itself after 45 seconds on a page nobody has touched, like any arcade machine, unless the device asks for reduced motion.
+The ride treats the ribbon's face as the track. It takes the tiny s loops on the outside, since there is no room inside them, and brakes for tight bends. At the far side of a big loop, where there is room, it rolls under the bottom edge to the other face, hanging upside down on the way. In Concentric rings, which don't join, it slides across the gaps. Everybody is off by lawrencium. The train runs whichever way has more track, so anyone boarding beyond about tellurium goes back up the line. All 118 elements can be boarded in every layout at the default proportions, for a ride of 24 to 36 seconds; if you pack the ribbon too tightly for that, it may only visit the tile. The camera is the only thing that moves, and tests fly every layout to check that it misses the ribbon. Layout, colours and selection can be changed while it runs. It starts itself after 45 seconds on a page nobody has touched, like any arcade machine, unless the device asks for reduced motion.
 
 "Save a video" films either the ride, from the selected element, or the whole show, in the current layout and colours. You get a 720p MP4 at 60 frames a second, kept under Discord's 20 MB limit for free accounts, and it loops without a visible join. Each frame is drawn and encoded in the browser, so none is dropped and nothing is uploaded. It needs a browser that can encode H.264: Chrome, Edge, or Safari 16.4 or later. Firefox may manage it on some desktops.
 
@@ -178,13 +178,12 @@ The crystal links come from [Hautier et al. (2011)](https://doi.org/10.1021/ic10
 
 There is no new chemistry here, and little new geometry. Winding the elements into a helix goes back to de Chancourtois in 1862, and most of these layouts have a direct ancestor. The versions here are idealised, extended to 118 elements and not facsimiles.
 
-- **Janet's tubes, 1928**, follow Charles Janet's [helix on four nested cylinders](https://www.meta-synthesis.com/webbook/35_pt/pt_database.php?PT_id=289), which touch along one line. He drew them lying down; here they stand on end.
-- **Janet's lemniscate, 1928**, follows his [flat version of the same idea](https://www.meta-synthesis.com/webbook/35_pt/pt_database.php?PT_id=305), with one lobe per block. The name comes from Edward Mazurs. The height, the central ring and the wider s tiles are ours.
-- **Mazurs' lemniscate, 1974**, follows [Mazurs' redrawing of Janet](https://www.meta-synthesis.com/webbook/35_pt/pt_database.php?PT_id=260), with s and p in one loop. Roy Alexander's [3D table](https://www.meta-synthesis.com/webbook/35_pt/pt_database.php?PT_id=21) of 1965 also loops the d and f blocks out from an unbroken main sequence.
-- **Schaltenbrand, 1920**, follows [his figure](https://www.meta-synthesis.com/webbook/35_pt/pt_database.php?PT_id=78): four nested eccentric coils holding 2, 6, 10 and 14 elements, cut by family instead of by orbital. Helium sits over neon. The exact tangencies are ours; his drawing is looser.
-- **Crookes, 1898**, follows [his paper](https://www.scientificamerican.com/article/on-the-position-of-helium-argon-and/) and the [1888 model](https://collection.sciencemuseumgroup.org.uk/objects/co13105/crookes-spiral-periodic-system-model): a figure-eight with seven elements per lobe, and noble gases at the crossing. He left one division at the crossing and spaced heights by atomic weight. Here the crossing is three tiles wide, so the transition triads fit, and height falls equally per step. The placement of hydrogen, the lanthanides, the actinides and the blanks is our extension.
+- **Nested loops (Janet, 1928)** follow Charles Janet's [helix on four nested cylinders](https://www.meta-synthesis.com/webbook/35_pt/pt_database.php?PT_id=289), which touch along one line. He drew them lying down; here they stand on end.
+- **Four lobes (Janet, 1928)** follows his [flat version of the same idea](https://www.meta-synthesis.com/webbook/35_pt/pt_database.php?PT_id=305), with one lobe per block. Edward Mazurs called it Janet's lemniscate. The height, the central ring and the wider s tiles are ours.
+- **Three lobes (Mazurs, 1974)** follows [Mazurs' redrawing of Janet](https://www.meta-synthesis.com/webbook/35_pt/pt_database.php?PT_id=260), with s and p in one loop. Roy Alexander's [3D table](https://www.meta-synthesis.com/webbook/35_pt/pt_database.php?PT_id=21) of 1965 also loops the d and f blocks out from an unbroken main sequence.
+- **Family coils (Schaltenbrand, 1920)** follows [his figure](https://www.meta-synthesis.com/webbook/35_pt/pt_database.php?PT_id=78): four nested eccentric coils holding 2, 6, 10 and 14 elements, cut by family instead of by orbital. Helium sits over neon. The exact tangencies are ours; his drawing is looser.
+- **Figure of eight (Crookes, 1898)** follows [his paper](https://www.scientificamerican.com/article/on-the-position-of-helium-argon-and/) and the [1888 model](https://collection.sciencemuseumgroup.org.uk/objects/co13105/crookes-spiral-periodic-system-model): a figure-eight with seven elements per lobe, and noble gases at the crossing. He left one division at the crossing and spaced heights by atomic weight. Here the crossing is three tiles wide, so the transition triads fit, and height falls equally per step. The placement of hydrogen, the lanthanides, the actinides and the blanks is our extension.
 - **The ride.** We looked for an earlier periodic table you can ride like a roller coaster, and didn't find one. That was a handful of web searches, so tell us if you know better. The nearest relatives are flat: [John D. Clark's chart](https://en.wikipedia.org/wiki/John_Drury_Clark) of 1933, which *Life* magazine redrew in 1949 and which looks a lot like a racetrack, and Mark Lorch's [Underground Map of the Elements](https://www.meta-synthesis.com/webbook/35_pt/pt_database.php?PT_id=611) of 2013.
-- **"Signature elements"**, the menu heading over Paired lobes and Concentric, is coaster jargon and not chemistry. An element is any feature of a ride, such as a loop or a roll, and the signature one is what the ride is known for. It's a label for our own two layouts, not a claim to have got there first.
 - **Paired lobes** may well have an ancestor too. We haven't found one, but we haven't searched exhaustively either, so tell us if you know of it.
 
 ## Licence

@@ -1,12 +1,11 @@
 import {TAU} from '../model/elements.js';
 import {PD} from '../model/data.js';
 import {pettifor, alike} from '../model/similarity.js';
-import {colv} from '../model/colour.js';
 import {S} from '../model/state.js';
 import {hull, bw, cx0, cy0, Zt} from '../model/layout.js';
 import {cam} from '../model/visibility.js';
 import {cv, gl, U, prog, col, nv, nc} from './gl.js';
-import {rel, readout} from './panels.js';
+import {readout} from './panels.js';
 import {show} from './attract.js';
 
 export let W = 1,
@@ -47,7 +46,7 @@ export const css = c => `rgb(${c.map(v => Math.round(v * 255))})`,
   rampAt = v => css(rampRgb(v)),
   // Black or white, whichever has more contrast with a colour: at least 4.5 to 1
   onTop = c => (0.2126 * c[0] ** 2.2 + 0.7152 * c[1] ** 2.2 + 0.0722 * c[2] ** 2.2 > 0.18 ? '#000' : '#fff');
-// Second element of a comparison: the one chosen, or else the closest. It is outlined only when chosen or when the ribbon shows closeness
+// Second element of a comparison, outlined on the ribbon: the one chosen, or else the closest
 export const nearest = f => {
   let z = 0,
     m = -1;
@@ -66,7 +65,6 @@ export const partner = () =>
     : S.cmp && S.cmp != S.sel
       ? S.cmp
       : nearest(S.view == 'pet' ? pettifor : alike) || nearest(pettifor);
-export const cmpZ = () => (colv() ? S.cmp : rel.length ? partner() : 0);
 export const hexbg = () => {
   const c = getComputedStyle(document.body)
     .backgroundColor.match(/[\d.]+/g)

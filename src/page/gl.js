@@ -4,7 +4,7 @@ import {emph} from '../model/colour.js';
 import {S} from '../model/state.js';
 import {G, frame, at} from '../model/layout.js';
 import {kin} from '../model/visibility.js';
-import {cmpZ, paint} from './view.js';
+import {partner, paint} from './view.js';
 
 export const cv = $('c'),
   gl = cv.getContext('webgl', {antialias: true});
@@ -121,7 +121,7 @@ export function mesh() {
   if (!gl) return;
   const v = [],
     caps = [],
-    cz = cmpZ(),
+    cz = partner(),
     near8 = kin();
   const cap = (a, b, n1, n2, u1, u2, id, l, sl, wd) => {
     const p = (q, s, n, u) => caps.push(q[0], q[1], q[2] + S.h / 2, ...n, 0, 0, u, s, id, l, sl, wd);
