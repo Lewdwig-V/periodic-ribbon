@@ -48,7 +48,15 @@ export const keep = () => {
   }, 400);
 };
 const degrees = v => Math.round((v * 360) / TAU) % 360;
+let gone;
+// Beside the button, because a message under the ribbon went unnoticed
+const tell = (t, seconds) => {
+  $('copied').textContent = t;
+  gone = setTimeout(() => ($('copied').textContent = ''), seconds * 1000);
+};
 $('share').onclick = async () => {
+  clearTimeout(gone);
+  $('copied').textContent = '';
   const ride = show?.on,
     turned = S.az != D.az || S.el != D.el,
     // A downloaded or embedded copy has no address that others could open
@@ -63,12 +71,10 @@ $('share').onclick = async () => {
     }
   try {
     await navigator.clipboard.writeText(url);
-    $('msg').textContent = ride
-      ? 'Link copied. It starts with a ride.'
-      : 'Link copied. It opens the ribbon as you see it now.';
+    tell(ride ? 'Link copied. It starts with a ride.' : 'Link copied. It opens the ribbon as you see it now.', 6);
   } catch {
     // Refused, or not there at all: only https pages have a clipboard
-    $('msg').textContent = 'Copy this link: ' + url;
+    tell('Copy this link: ' + url, 60);
   }
 };
 // Someone has opened a link to this page in its own tab

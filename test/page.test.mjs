@@ -136,6 +136,8 @@ async function open(width, height, {motion = false, contrast = false, url = PAGE
     run,
     until,
     mouse,
+    resize: (width, height) =>
+      send('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor: 1, mobile: false}, s),
     state: () =>
       run(() => {
         const {az, el, zoom, px, py, sel, cmp, view, lay, w, prop, src} = PT.S;
@@ -1181,7 +1183,20 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
       };
     const p = await open(1366, 800, {first: clip, motion: true});
     assert.equal(await link(p), LIVE); // nothing to add at the start
-    assert.match(await p.text('#msg'), /^Link copied/);
+    assert.match(await p.text('#copied'), /^Link copied/);
+    // The message is beside the button and inside the frame, on the narrowest phone too
+    for (const width of [1366, 320]) {
+      await p.resize(width, 800);
+      const [m, b, f] = await p.run(() =>
+        ['#copied', '#share', '#stage'].map(q => document.querySelector(q).getBoundingClientRect().toJSON()),
+      );
+      assert.ok(
+        m.width > 100 && m.right < b.left && b.left - m.right < 12 && m.left > f.left,
+        `${width}: beside the button`,
+      );
+      assert.ok(m.top >= f.top && Math.abs(m.bottom - b.bottom) < 2, `${width}: level with it`);
+    }
+    await p.resize(1366, 800);
     await p.choose('#lay', 'cro');
     await p.click('#map [data-z="80"]');
     await p.choose('#view', 'sim');
@@ -1198,7 +1213,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.click('#share');
     await p.until(
       'the link in words',
-      url => document.querySelector('#msg').textContent === 'Copy this link: ' + url,
+      url => document.querySelector('#copied').textContent === 'Copy this link: ' + url,
       url,
     );
     await p.run(() => {
@@ -1574,6 +1589,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
       ),
       [],
     );
+    assert.equal(await p.run(() => document.querySelector('#share').checkVisibility()), true);
     assert.equal(await p.text('#fly'), 'Ride from Au');
     await press('#fly');
     await p.until('the ride', () => PT.flight()?.ip);

@@ -224,9 +224,22 @@ footer {
   fill: none;
   stroke: currentColor;
 }
-#fly,
-/* Its message is under the frame */
-#stage:fullscreen #share {
+/* Beside the Share button, which is the last in the column */
+#copied {
+  position: absolute;
+  right: 52px;
+  bottom: 0;
+  width: max-content;
+  max-width: min(260px, calc(100vw - 120px)); /* the frame, less the buttons and a scroll bar */
+  overflow-wrap: anywhere; /* it can hold a link */
+}
+#copied:not(:empty) {
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+}
+#fly {
   display: none;
 }
 #stage:fullscreen,
@@ -795,10 +808,6 @@ thead th:last-child {
     justify-self: center;
   }
 }
-/* It can hold a link */
-#msg {
-  overflow-wrap: anywhere;
-}
 /* For screen readers only */
 #said {
   position: absolute;
@@ -987,7 +996,7 @@ footer.links a {
 <header><h1>Ride the periodic table</h1><p>All 118 elements on one unbroken ribbon, coiled so that similar ones sit above each other. <button id="board">Take a ride</button> to see it from the front seat of a roller coaster.</p></header>
 <section id="main">
 <div id="pick"><label for="lay">Layout</label><select id="lay"></select><button id="prev" aria-label="Previous layout">‹</button><button id="next" aria-label="Next layout">›</button><button id="reset">Reset everything</button></div>
-<div id="stage"><canvas id="c" tabindex="0" aria-label="3D ribbon periodic table. Arrow keys turn it, and with Shift they move it."></canvas><p id="who" aria-hidden="true"></p><div id="mini" aria-hidden="true"><div></div>Tiles in sight</div><div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="full" title="Full screen"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M1 6V1h5M12 1h5v5M17 12v5h-5M6 17H1v-5"/></svg></button><label title="Background"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M1 1h16v16H1zM1 6.3h16M1 11.7h16M6.3 1v16M11.7 1v16"/></svg><select id="sky" aria-label="Background"></select></label><button id="share" title="Share"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 12V1M5 5l4-4 4 4M6 8H2v9h14V8h-4"/></svg></button></div><button id="fly"></button></div>
+<div id="stage"><canvas id="c" tabindex="0" aria-label="3D ribbon periodic table. Arrow keys turn it, and with Shift they move it."></canvas><p id="who" aria-hidden="true"></p><div id="mini" aria-hidden="true"><div></div>Tiles in sight</div><div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="full" title="Full screen"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M1 6V1h5M12 1h5v5M17 12v5h-5M6 17H1v-5"/></svg></button><label title="Background"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M1 1h16v16H1zM1 6.3h16M1 11.7h16M6.3 1v16M11.7 1v16"/></svg><select id="sky" aria-label="Background"></select></label><button id="share" title="Share"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 12V1M5 5l4-4 4 4M6 8H2v9h14V8h-4"/></svg></button><p id="copied" role="status"></p></div><button id="fly"></button></div>
 <div class="row" id="acts"><label for="view">Colour by</label><select id="view"></select><button id="best">Best angle</button><button id="top">Top view</button><button id="demo">Take a ride</button></div>
 <p class="soft" id="hues" aria-hidden="true"></p>
 <p class="soft" id="help"><span>Drag or use the arrow keys to turn it. Hold Shift, or drag with the right button, to move it. Scroll to zoom. Click a tile to select it.</span><span>Swipe sideways to turn, pinch to zoom, drag with two fingers to move. Tap a tile to select it.</span></p>
@@ -2767,7 +2776,14 @@ footer.links a {
     }, 400);
   };
   var degrees = (v) => Math.round(v * 360 / TAU) % 360;
+  var gone;
+  var tell = (t, seconds) => {
+    $("copied").textContent = t;
+    gone = setTimeout(() => $("copied").textContent = "", seconds * 1e3);
+  };
   $("share").onclick = async () => {
+    clearTimeout(gone);
+    $("copied").textContent = "";
     const ride3 = show?.on, turned = S.az != D.az || S.el != D.el, url2 = (self === top && /^http/.test(location.protocol) ? location.href.split("#")[0] : LIVE) + hash(ride3 ? { ride: 1 } : turned ? { turn: (degrees(S.az) + 360) % 360, tilt: degrees(S.el) } : {});
     if (navigator.share && matchMedia("(pointer: coarse)").matches)
       try {
@@ -2777,9 +2793,9 @@ footer.links a {
       }
     try {
       await navigator.clipboard.writeText(url2);
-      $("msg").textContent = ride3 ? "Link copied. It starts with a ride." : "Link copied. It opens the ribbon as you see it now.";
+      tell(ride3 ? "Link copied. It starts with a ride." : "Link copied. It opens the ribbon as you see it now.", 6);
     } catch {
-      $("msg").textContent = "Copy this link: " + url2;
+      tell("Copy this link: " + url2, 60);
     }
   };
   addEventListener("hashchange", () => {
