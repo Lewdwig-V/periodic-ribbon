@@ -395,6 +395,23 @@ test('attract mode misses the ribbon in every layout, narrowly, and never cuts',
   }
 });
 
+test('the top view ends in a dolly zoom: the level looked at keeps its size, the top looms and the bottom drops away', () => {
+  for (const lay of LAYOUTS)
+    for (const shape of [16 / 9, 0.62]) {
+      reset({lay});
+      const z = track().flatMap(g => [at(g, 0)[2], at(g, 1)[2]]),
+        flat = tour(12, 0, shape),
+        v = tour(17, 0, shape),
+        // How much larger the ribbon is drawn at this height than without perspective
+        size = z => flat.hf / v.hf / (1 + (v.o[2] - z) * v.ip);
+      assert.ok(!flat.ip && v.ip && v.el === flat.el, `${lay} doesn't look straight down`);
+      assert.ok(Math.abs(size(v.o[2]) - 1) < 1e-9, `${lay} zooms`);
+      const [top, bottom] = [Math.max(...z), Math.min(...z)].map(size);
+      assert.ok(top > 1.2 && top < 2.01, `${lay}: top ${top}`);
+      assert.ok(bottom < 3 / 4, `${lay}: bottom ${bottom}`);
+    }
+});
+
 test('any element can be boarded: a clear way in, a ride of three dozen tiles, a clear way out', () => {
   for (const [lay, loop] of [...LAYOUTS.map(l => [l, 'arc']), ['pair', 'cloth']]) {
     reset({lay, loop});

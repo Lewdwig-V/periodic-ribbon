@@ -4,14 +4,17 @@ import {Zt, cx0, cy0} from './layout.js';
 import {far, ease, air, fly, RIDE, blend} from './ride.js';
 
 // Seconds, then the view at k from 0 to 1 through the shot: orbit, plan, fall through the middle, spiral back up past the outside, barrel roll, ride.
-// During the plan the point looked at slides up to the top. That can't be seen without perspective, and stops the fall starting inside the ribbon
+// The plan ends in a dolly zoom: perspective grows while the frame keeps its size, so the top of the ribbon looms, the bottom drops away, and the level
+// looked at stays as it was. The camera ends up twice as far from that level as from the top, so the top grows to twice its size
 export const SHOTS = [
     [12, (k, az, ar) => far(az, 0.32 + 0.16 * Math.sin(TAU * k), 0, ar)],
     [
       11,
       (k, az, ar) => {
         const v = far(az, TAU / 4, 0, ar);
-        v.o[2] += (Zt / 2 + 2) * ease(k * 2);
+        const away = v.hf / 0.7; // the camera's distance at the end, for the same angle of view as in flight
+        v.o[2] += Math.max(0, (Zt - away) / 2) * ease(k * 3); // can't be seen yet
+        v.ip = ease(k * 2.6 - 0.9) / away;
         return v;
       },
     ],

@@ -1071,6 +1071,13 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     assert.equal(pressed.length, 1);
     assert.notEqual(pressed[0], page);
     assert.deepEqual(adjust, ['none']); // or a strip in the page's colour hides the text
+    // The system chooses the background, whatever a link says
+    await p.choose('#sky', 'paper');
+    const [behind, menu] = await p.run(() => [
+      getComputedStyle(document.querySelector('#stage')).backgroundColor,
+      document.querySelector('#sky').checkVisibility(),
+    ]);
+    assert.deepEqual([behind, menu], [page, false]);
     await p.close();
   });
 
@@ -1078,6 +1085,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     const p = await open(1366, 800),
       address = want => p.until('the address to be ' + want, want => location.hash === want, want),
       shown = () => p.run(() => (({lay, sel, view, prop}) => [lay, sel, view, prop])(PT.S)),
+      sky = () => p.run(() => [PT.S.sky, getComputedStyle(document.querySelector('#stage')).backgroundColor]),
       // Does something that loads the page again, and waits until it has
       again = async (f, ...args) => {
         await p.run(() => {
@@ -1109,7 +1117,13 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     assert.deepEqual(await Promise.all([0, 1, 2].map(i => p.text('#w' + i))), ['5%', '5%', '90%']);
     await p.click('#even');
     await address('#layout=conc&element=Au&colours=sim');
-    // So does one that is barely uneven, because it can still change the closest element
+    // The background too
+    await p.choose('#sky', 'blueprint');
+    const blue = await sky();
+    await address('#layout=conc&element=Au&colours=sim&background=blueprint');
+    await again(() => setTimeout(() => location.reload()));
+    assert.deepEqual(await sky(), blue);
+    // And so does a mix that is barely uneven, because it can still change the closest element
     await follow('#element=Cr&colours=sim&mix=33.7-33-33.3');
     const close = await p.text('#near .chip');
     await p.click('#map [data-z="24"]');
@@ -1131,8 +1145,9 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.until('it to show', Z => PT.T[Z - 1].vis, Z);
     // Anything it doesn't know is ignored
     for (const mix of ['0-0-0', '1-x-2', '5--5-90', '1e999-1-1']) {
-      await follow('#layout=constructor&element=Zz&colours=__proto__&mix=' + mix);
+      await follow('#layout=constructor&element=Zz&colours=__proto__&background=toString&mix=' + mix);
       assert.deepEqual(await shown(), ['pair', 0, 'col', 'en']);
+      assert.equal((await sky())[0], 'page');
       near((await p.state()).w[0], 1 / 3, 1e-9);
     }
     await address('');
@@ -1282,6 +1297,71 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     assert.match(await p.text('#clash'), /^Clear/);
     await p.click('#loop [data-v="cloth"]');
     assert.equal(await p.run(() => PT.S.loop), 'cloth');
+    await p.close();
+  });
+
+  test('backgrounds: text on them can be read, their grids stay quiet, and they need not match the page', async () => {
+    const p = await open(1366, 800),
+      // Contrast between two colours
+      apart = (...c) => {
+        const [a, b] = c
+          .map(c => {
+            const [r, g, b] = c
+              .match(/[\d.]+/g)
+              .map(v => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
+          })
+          .sort((a, b) => b - a);
+        return a / b;
+      },
+      // Which pixels of the frame's left edge, clear of the ribbon and the map, aren't the background's colour
+      lines = () =>
+        p.run(async () => {
+          const c = document.querySelector('#c');
+          c.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowLeft'}));
+          await new Promise(requestAnimationFrame);
+          const x = Object.assign(document.createElement('canvas'), {width: c.width, height: c.height}).getContext(
+            '2d',
+          );
+          x.drawImage(c, 0, 0);
+          const bg = getComputedStyle(document.querySelector('#stage')).backgroundColor.match(/\d+/g),
+            d = x.getImageData(0, 100, 150, c.height - 100).data,
+            on = [];
+          for (let i = 0; i < d.length; i += 4) if (bg.some((v, j) => Math.abs(v - d[i + j]) > 3)) on.push(i / 4);
+          return on;
+        });
+    for (const scheme of ['light', 'dark']) {
+      await p.run(s => {
+        document.documentElement.style.colorScheme = s;
+      }, scheme);
+      for (const k of await p.run(() => [...document.querySelectorAll('#sky option')].map(o => o.value))) {
+        await p.choose('#sky', k);
+        const [bg, ink, soft, line, page] = await p.run(() =>
+          [
+            ['#stage', 'backgroundColor'],
+            ['#zin', 'color'],
+            ['#mini', 'color'],
+            ['#c', 'color'],
+            ['body', 'backgroundColor'],
+          ].map(([q, k]) => getComputedStyle(document.querySelector(q))[k]),
+        );
+        assert.ok(apart(bg, ink) > 7 && apart(bg, soft) > 4.5, `${k} on a ${scheme} page: ${apart(bg, soft)}`);
+        assert.ok(apart(bg, line) > 1.15 && apart(bg, line) < 1.7, `${k}: grid ${apart(bg, line)}`);
+        assert.equal(bg === page, k === 'page' || k === scheme);
+        const a = await lines(),
+          plain = k === 'light' || k === 'dark';
+        assert.equal(a.length > 300, !plain, `${k}: ${a.length} pixels of grid`);
+        if (!plain) assert.notDeepEqual(await lines(), a, 'the grid turns with the ribbon');
+      }
+    }
+    // Reset puts it back, and says so
+    await p.click('#reset');
+    assert.match(await p.text('#askp'), /background/);
+    await p.click('#ask [value="yes"]');
+    await p.until(
+      'the page behind the ribbon',
+      () => PT.S.sky === 'page' && document.querySelector('#sky').value === 'page',
+    );
     await p.close();
   });
 

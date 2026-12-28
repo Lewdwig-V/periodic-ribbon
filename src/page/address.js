@@ -1,13 +1,15 @@
 import {E} from '../model/elements.js';
 import {colouring, colourBy} from '../model/colour.js';
-import {S, D, LAY} from '../model/state.js';
+import {S, D, LAY, SKY} from '../model/state.js';
 
-// The layout, element, colours and similarity mix are kept in the address, after the #, so that a link or a reload brings them back.
+// The layout, element, colours, background and similarity mix are kept in the address, after the #, so that a link or a reload brings them back.
 // Anything unknown is ignored
 export const restore = () => {
   const q = new URLSearchParams(location.hash.slice(1)),
-    lay = q.get('layout');
+    lay = q.get('layout'),
+    sky = q.get('background');
   if (Object.hasOwn(LAY, lay)) S.lay = lay;
+  if (Object.hasOwn(SKY, sky)) S.sky = sky;
   colourBy(q.get('colours'));
   S.sel = E.findIndex(e => e[0] == q.get('element')) + 1;
   const w = (q.get('mix') || '').split('-').map(Number),
@@ -25,10 +27,14 @@ export const keep = () => {
     if (S.lay != D.lay) q.set('layout', S.lay);
     if (S.sel) q.set('element', E[S.sel - 1][0]);
     if (S.view != D.view) q.set('colours', colouring());
+    if (S.sky != D.sky) q.set('background', S.sky);
     if (mix(S.w) != mix(D.w)) q.set('mix', mix(S.w));
     const to = location.href.split('#')[0] + (`${q}` && '#' + q);
     if (to != location.href) history.replaceState(null, '', to);
   }, 400);
 };
 // Someone has opened a link to this page in its own tab
-addEventListener('hashchange', () => location.reload());
+addEventListener('hashchange', () => {
+  clearTimeout(late); // or it could put the old address back before the page has gone
+  location.reload();
+});

@@ -39,7 +39,8 @@ const wait = setTimeout(() => {
 for (const k of ['pointerdown', 'keydown', 'wheel'])
   addEventListener(k, () => clearTimeout(wait), {once: true, capture: true, passive: true});
 new ResizeObserver(() => paint()).observe(cv);
-matchMedia('(prefers-color-scheme:dark)').onchange = () => {
-  near();
-  paint();
-};
+for (const q of ['(prefers-color-scheme:dark)', '(forced-colors: active)'])
+  matchMedia(q).onchange = () => {
+    near();
+    paint();
+  };
