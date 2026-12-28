@@ -84,8 +84,9 @@ A view is `{az,el,ro,o,ip,hf}`, and `tour(t,...)` and `clip()` are pure function
 
 - **New layout:** `track()`, `LAY`, `GROUPS`, the `hidden` conditions in `ui()`, `LAYOUTS` in the tests, and the README's table and counts.
 - **Colours follow one rule:** only the "Colour by" menu changes the colouring, the "Colours" section explains it and holds its settings, and the flat table shows the ribbon's colours (`emph()` feeds both). A setting is on show only while changing it changes the colours. Don't add a second way in: that was tried, and it confused people.
+- **The background** (`SKY` in `state.js`, menu in the ribbon's frame) isn't one of the ribbon's colours. `hexbg()` says what it is, and everything that fades towards it asks there. The grid is thin strips at the start of the ribbon's buffer, drawn by the ribbon's own shader. A sum for every pixel of the frame made software graphics twice as slow. High contrast mode has neither.
 - **New control:** if its result shows somewhere else on the page, `say()` it for screen readers (`dom.js`). If its colour carries the meaning, add it to the `forced-color-adjust` rule for high contrast mode (`style.css`).
 - **New Property colour:** `PROPS`, its source in `FROM` (`legend()` looks it up by the same key), and the README's property list and source table.
 - **A visible change:** `docs/screenshot.png` is in the README, and is also the picture that shared links show. Retake it if it looks out of date.
-- **The keys of `LAY`, `VIEW` and `PROPS`** are in links people have shared (`address.js`), so don't rename them.
+- **The keys of `LAY`, `VIEW`, `PROPS` and `SKY`** are in links people have shared (`address.js`), so don't rename them.
 - **Scoring, geometry or readability:** README quotes the results (readable tiles, stacked similarity, benchmark correlations, individual pair scores). Only some are tested, so recompute the ones affected.

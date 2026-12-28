@@ -25,6 +25,25 @@ export let prog,
   U = {},
   tex;
 const FL = 13; // x y z nx ny tx ty u v id col
+// The grid behind the ribbon: lines on the inside of a box, as strips. Each point has its place, then the normal of the plane through the line and
+// the eye, then which edge of the strip it is on
+const GRID = [0, 1, 2].flatMap(a =>
+  [-1, 1].flatMap(s =>
+    [1, 2].flatMap(b =>
+      Array.from({length: 13}, (_, i) => {
+        const p = [0, 0, 0],
+          n = [0, 0, 0],
+          c = (a + 3 - b) % 3;
+        p[a] = n[(a + b) % 3] = s;
+        p[(a + b) % 3] = i / 6 - 1;
+        n[a] = 1 - i / 6;
+        const at = (end, side) => [...p.map((v, k) => (k == c ? end : v)), ...n, side, 0, side, -2, 0, 0, 0];
+        return [at(-1, -1), at(1, -1), at(1, 1), at(-1, -1), at(1, 1), at(-1, 1)].flat();
+      }).flat(),
+    ),
+  ),
+);
+export const GRIDV = GRID.length / FL;
 // Everything kept on the graphics card
 const setup = () => {
   const sh = (t, s) => {
@@ -37,13 +56,17 @@ const setup = () => {
   prog = gl.createProgram();
   sh(
     gl.VERTEX_SHADER,
-    `attribute vec3 P;attribute vec4 N;attribute vec4 A;attribute float Q,Wt;varying float slot,wide;uniform vec3 r,u,d,o;uniform vec2 k;uniform float cw,ip;varying vec4 a;varying vec2 g;varying float mist;
- void main(){vec3 q=P-o;float cap=step(1.5,A.y);q.xy+=N.xy*(A.y*2.-5.)*cap*cw;float w=1.-dot(q,d)*ip;gl_Position=vec4(dot(q,r)*k.x,dot(q,u)*k.y,cap>.5&&Q>7.&&Q<25.&&cw>.069&&ip==0.?-.9:-dot(q,d)/200.,w);vec3 e=normalize(d-q*ip);mist=ip*4.*(1.-exp(-.05*max(0.,w/max(ip,.001)-3.)));a=A;slot=Q;wide=Wt;g=vec2(cap>.5?1.:dot(N.xy,e.xy),dot(N.zw,vec2(-e.y,e.x)));}`,
+    `attribute vec3 P;attribute vec4 N;attribute vec4 A;attribute float Q,Wt;varying float slot,wide;uniform vec3 r,u,d,o;uniform vec2 k;uniform float cw,ip,px;varying vec4 a;varying vec2 g;varying float mist;
+ void main(){a=A;
+ // The grid's box is too big to reach, so only its direction counts. Where the ribbon has no perspective, the box still has some
+ if(A.z<-1.5){float s=.35*k.y+.5*ip,w=-dot(P,d);vec2 n=normalize(vec2(dot(N.xyz,r),dot(N.xyz,u))+1e-6);gl_Position=vec4((vec2(dot(P,r),dot(P,u))+n*N.w*w*px*s/k.y)*k/s,.9999*w,w);return;}
+ vec3 q=P-o;float cap=step(1.5,A.y);q.xy+=N.xy*(A.y*2.-5.)*cap*cw;float w=1.-dot(q,d)*ip;gl_Position=vec4(dot(q,r)*k.x,dot(q,u)*k.y,cap>.5&&Q>7.&&Q<25.&&cw>.069&&ip==0.?-.9:-dot(q,d)/200.,w);vec3 e=normalize(d-q*ip);mist=ip*4.*(1.-exp(-.05*max(0.,w/max(ip,.001)-3.)));slot=Q;wide=Wt;g=vec2(cap>.5?1.:dot(N.xy,e.xy),dot(N.zw,vec2(-e.y,e.x)));}`,
   );
   sh(
     gl.FRAGMENT_SHADER,
-    `precision highp float;varying vec4 a;varying vec2 g;varying float mist;uniform float h,ip;uniform vec3 bg,C[4];uniform sampler2D t;varying float slot,wide;uniform float pm;uniform vec3 M[3];
- void main(){float id=floor(a.z+.5),l=floor(a.w+.5);vec3 c;float out_=step(0.,g.x);
+    `precision highp float;varying vec4 a;varying vec2 g;varying float mist;uniform float h,ip;uniform vec3 bg,C[4];uniform sampler2D t;varying float slot,wide;uniform float pm;uniform vec3 M[3],net;
+ void main(){if(a.z<-1.5){gl_FragColor=vec4(mix(net,bg,abs(a.y)),1.);return;}
+ float id=floor(a.z+.5),l=floor(a.w+.5);vec3 c;float out_=step(0.,g.x);
  if(id<0.){if(a.y>1.5){if(fract(a.x*wide/.15)>.5-ip*2.)discard;gl_FragColor=vec4(mix(vec3(.55),bg,mist),1.);return;}vec2 e=vec2(mod(a.x*wide,.15)-.075,abs(a.y-.5)*h-h*.5+.045);if(length(e)>.026)discard;gl_FragColor=vec4(vec3(.55),1.);return;}
  c=l<.5?C[0]:l<1.5?C[1]:l<2.5?C[2]:C[3];
  float flag=floor((slot+2.)/10.),v=slot-10.*flag;
@@ -119,7 +142,7 @@ export function atlas() {
 // The ribbon has no thickness, so from straight above it would vanish. Caps are its top edge, a thin flat strip drawn only near that angle
 export function mesh() {
   if (!gl) return;
-  const v = [],
+  const v = [...GRID],
     caps = [],
     cz = partner(),
     near8 = kin();

@@ -2,7 +2,7 @@ import {$, say} from './dom.js';
 import {E} from '../model/elements.js';
 import {alike, pct} from '../model/similarity.js';
 import {colourBy} from '../model/colour.js';
-import {LAY, S, D, even} from '../model/state.js';
+import {LAY, SKY, S, D, even} from '../model/state.js';
 import {geom} from '../model/layout.js';
 import {mesh} from './gl.js';
 import {paint} from './view.js';
@@ -17,6 +17,15 @@ const GROUPS = [
 $('lay').innerHTML = GROUPS.map(
   ([n, k]) => `<optgroup label="${n}">${k.map(x => `<option value="${x}">${LAY[x][0]}</option>`).join('')}</optgroup>`,
 ).join('');
+$('sky').innerHTML = Object.keys(SKY)
+  .map(k => `<option value="${k}">${SKY[k][0]}</option>`)
+  .join('');
+$('sky').onchange = e => {
+  S.sky = e.target.value;
+  ui();
+  info();
+  paint();
+};
 // Opens in the middle of its frame, and not from straight above, where only Concentric rings makes sense
 const setLay = k => {
     cancelAnimationFrame(an); // a turn made for the last layout
@@ -114,6 +123,7 @@ const PARTS = [
   ['layout', 'lay'],
   ['selected element', 'sel'],
   ['ribbon colours', 'view', 'prop'],
+  ['background', 'sky'],
   ['similarity mix', 'w'],
   ['ribbon shape', 'H', 'h', 'mode', 'loop'],
   ['choice of links on Pettifor’s line', 'src'],

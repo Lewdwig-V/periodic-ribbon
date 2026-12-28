@@ -33,6 +33,10 @@
     --soft: #5b5668;
     --line: #d9d5e0;
   }
+  #stage.dark {
+    --ink: #f3f0f8;
+    --soft: #b3adc2;
+  }
 }
 * {
   box-sizing: border-box;
@@ -104,11 +108,22 @@ footer {
 }
 #stage {
   position: relative;
+  background: var(--bg);
+  color: var(--ink);
+  border-radius: 10px;
   /* Short enough for the buttons below to show that there is more */
   /* When the text is enlarged the ribbon grows too, up to most of the window */
   height: min(620px, max(60svh, min(24rem, 90svh)));
 }
+/* Its background can be light on a dark page, or the other way round. What lies on it follows */
+#stage.light {
+  color-scheme: light;
+}
+#stage.dark {
+  color-scheme: dark;
+}
 #c {
+  color: var(--line); /* of the grid */
   width: 100%;
   height: 100%;
   display: block;
@@ -186,6 +201,33 @@ footer {
   padding: 0;
   font-size: 20px;
   background: var(--bg);
+}
+/* A menu that looks like the buttons above it */
+#zoom label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+}
+#zoom label:has(:focus-visible) {
+  outline: 3px solid var(--p);
+  outline-offset: 2px;
+}
+#zoom svg {
+  width: 18px;
+  fill: none;
+  stroke: currentColor;
+}
+#sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
 }
 /* Sets the colours apart from the buttons that move the view: a gap, or a line of their own on a phone */
 #view {
@@ -741,6 +783,10 @@ thead th:last-child {
   forced-color-adjust: none;
 }
 @media (forced-colors: active) {
+  /* The system chooses the background */
+  #zoom label {
+    display: none;
+  }
   #mini i {
     forced-color-adjust: none;
     background: CanvasText;
@@ -902,7 +948,7 @@ footer.links a {
 <header><h1>Ride the periodic table</h1><p>All 118 elements on one unbroken ribbon, coiled so that similar ones sit above each other. <button id="board">Take a ride</button> to see it from the front seat of a roller coaster.</p></header>
 <section id="main">
 <div id="pick"><label for="lay">Layout</label><select id="lay"></select><button id="prev" aria-label="Previous layout">‹</button><button id="next" aria-label="Next layout">›</button><button id="reset">Reset everything</button></div>
-<div id="stage"><canvas id="c" tabindex="0" aria-label="3D ribbon periodic table. Arrow keys turn it, and with Shift they move it."></canvas><p id="who" aria-hidden="true"></p><div id="mini" aria-hidden="true"><div></div>Tiles in sight</div><div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div></div>
+<div id="stage"><canvas id="c" tabindex="0" aria-label="3D ribbon periodic table. Arrow keys turn it, and with Shift they move it."></canvas><p id="who" aria-hidden="true"></p><div id="mini" aria-hidden="true"><div></div>Tiles in sight</div><div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><label title="Background"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M1 1h16v16H1zM1 6.3h16M1 11.7h16M6.3 1v16M11.7 1v16"/></svg><select id="sky" aria-label="Background"></select></label></div></div>
 <div class="row" id="acts"><label for="view">Colour by</label><select id="view"></select><button id="best">Best angle</button><button id="top">Top view</button><button id="demo">Take a ride</button></div>
 <p class="soft" id="hues" aria-hidden="true"></p>
 <p class="soft" id="help"><span>Drag or use the arrow keys to turn it. Hold Shift, or drag with the right button, to move it. Scroll to zoom. Click a tile to select it.</span><span>Swipe sideways to turn, pinch to zoom, drag with two fingers to move. Tap a tile to select it.</span></p>
@@ -1015,6 +1061,7 @@ footer.links a {
     cmp: 0,
     pair: 0,
     src: "xtal",
+    sky: "page",
     open: ["view", "flat", "like"]
   };
   var S = { ...D };
@@ -1058,6 +1105,15 @@ footer.links a {
       (n) => `Closeness to ${n} (Pettifor)`,
       (n) => `Stronger colour means closer to ${n}. Hatched means unranked. To see the line itself, open "Pettifor's line" under "For chemists".`
     ]
+  };
+  var SKY = {
+    page: ["Match the page", ""],
+    light: ["Plain light", "light", "#ffffff"],
+    dark: ["Plain dark", "dark", "#15131c"],
+    paper: ["Graph paper", "light", "#fbf4e4", "#b4c3dc"],
+    glass: ["Sea glass", "light", "#e4f2ea", "#e3b5bf"],
+    blueprint: ["Blueprint", "dark", "#0d1a33", "#4a3a34"],
+    aubergine: ["Aubergine", "dark", "#231527", "#333f31"]
   };
   var MODE = {
     block: ["Equal drop per block", "Each block drops H/4, so slopes stay shallow. Short periods take less than H."],
@@ -2129,7 +2185,9 @@ footer.links a {
       11,
       (k, az, ar) => {
         const v = far(az, TAU / 4, 0, ar);
-        v.o[2] += (Zt / 2 + 2) * ease(k * 2);
+        const away = v.hf / 0.7;
+        v.o[2] += Math.max(0, (Zt - away) / 2) * ease(k * 3);
+        v.ip = ease(k * 2.6 - 0.9) / away;
         return v;
       }
     ],
@@ -2340,6 +2398,13 @@ footer.links a {
   $("lay").innerHTML = GROUPS.map(
     ([n, k]) => `<optgroup label="${n}">${k.map((x) => `<option value="${x}">${LAY[x][0]}</option>`).join("")}</optgroup>`
   ).join("");
+  $("sky").innerHTML = Object.keys(SKY).map((k) => `<option value="${k}">${SKY[k][0]}</option>`).join("");
+  $("sky").onchange = (e) => {
+    S.sky = e.target.value;
+    ui();
+    info();
+    paint();
+  };
   var setLay = (k) => {
     cancelAnimationFrame(an);
     S.lay = k;
@@ -2432,6 +2497,7 @@ footer.links a {
     ["layout", "lay"],
     ["selected element", "sel"],
     ["ribbon colours", "view", "prop"],
+    ["background", "sky"],
     ["similarity mix", "w"],
     ["ribbon shape", "H", "h", "mode", "loop"],
     ["choice of links on Pettifor’s line", "src"],
@@ -2617,8 +2683,9 @@ footer.links a {
 
   // src/page/address.js
   var restore = () => {
-    const q2 = new URLSearchParams(location.hash.slice(1)), lay = q2.get("layout");
+    const q2 = new URLSearchParams(location.hash.slice(1)), lay = q2.get("layout"), sky = q2.get("background");
     if (Object.hasOwn(LAY, lay)) S.lay = lay;
+    if (Object.hasOwn(SKY, sky)) S.sky = sky;
     colourBy(q2.get("colours"));
     S.sel = E.findIndex((e) => e[0] == q2.get("element")) + 1;
     const w = (q2.get("mix") || "").split("-").map(Number), sum2 = w[0] + w[1] + w[2];
@@ -2634,12 +2701,16 @@ footer.links a {
       if (S.lay != D.lay) q2.set("layout", S.lay);
       if (S.sel) q2.set("element", E[S.sel - 1][0]);
       if (S.view != D.view) q2.set("colours", colouring());
+      if (S.sky != D.sky) q2.set("background", S.sky);
       if (mix2(S.w) != mix2(D.w)) q2.set("mix", mix2(S.w));
       const to = location.href.split("#")[0] + (`${q2}` && "#" + q2);
       if (to != location.href) history.replaceState(null, "", to);
     }, 400);
   };
-  addEventListener("hashchange", () => location.reload());
+  addEventListener("hashchange", () => {
+    clearTimeout(late);
+    location.reload();
+  });
 
   // src/page/panels.js
   function readout() {
@@ -2904,6 +2975,11 @@ footer.links a {
     $("clash").textContent = bad ? `Turns overlap: height exceeds H/4 (${(S.H / 4).toFixed(2)})` : `Clear: height is ${Math.round(S.h / S.H * 400)}% of the H/4 limit`;
     $("clash").style.color = bad ? "light-dark(#b3200f,#ff8a78)" : "";
     $("lay").value = S.lay;
+    $("sky").value = S.sky;
+    const [, scheme, bg, grid] = SKY[S.sky];
+    $("stage").className = scheme;
+    $("stage").style.setProperty("--bg", bg || "");
+    $("stage").style.setProperty("--line", grid || "");
     $("laynote").textContent = LAY[S.lay][1];
     for (const [k, M] of [
       ["mode", MODE],
@@ -2959,10 +3035,9 @@ footer.links a {
     return z;
   };
   var partner = () => !S.sel || !PD[S.sel - 1] ? 0 : S.cmp && S.cmp != S.sel ? S.cmp : nearest(S.view == "pet" ? pettifor : alike) || nearest(pettifor);
-  var hexbg = () => {
-    const c = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g).map(Number);
-    return c.slice(0, 3).map((x) => x / 255);
-  };
+  var rgb = (c) => c.match(/[\d.]+/g).slice(0, 3).map((x) => x / 255);
+  var hexbg = () => rgb(getComputedStyle($("stage")).backgroundColor);
+  var forced = matchMedia("(forced-colors: active)");
   var q = 0;
   var paint = () => {
     q ||= requestAnimationFrame(() => {
@@ -3036,7 +3111,11 @@ footer.links a {
       gl.uniform3fv(gl.getUniformLocation(prog, "C"), [...col.s, ...col.p, ...col.d, ...col.f]);
       const cw = 0.07 * Math.min(1, Math.max(0, (v.el - 1.3) / (TAU / 4 - 1.3)));
       gl.uniform1f(U.cw, cw);
-      gl.drawArrays(gl.TRIANGLES, 0, cw ? nv + nc : nv);
+      gl.uniform1f(U.px, size ? 3 / h : 2 / Hh);
+      const line = rgb(getComputedStyle(cv).color);
+      gl.uniform3fv(U.net, S.sky == "page" ? mixc(bg, line, 0.6) : line);
+      const from2 = !forced.matches && (S.sky == "page" || SKY[S.sky][3]) ? 0 : GRIDV;
+      gl.drawArrays(gl.TRIANGLES, from2, (cw ? nv + nc : nv) - from2);
     }
   }
 
@@ -3060,6 +3139,21 @@ footer.links a {
   var U = {};
   var tex;
   var FL = 13;
+  var GRID = [0, 1, 2].flatMap(
+    (a) => [-1, 1].flatMap(
+      (s) => [1, 2].flatMap(
+        (b) => Array.from({ length: 13 }, (_, i) => {
+          const p = [0, 0, 0], n = [0, 0, 0], c = (a + 3 - b) % 3;
+          p[a] = n[(a + b) % 3] = s;
+          p[(a + b) % 3] = i / 6 - 1;
+          n[a] = 1 - i / 6;
+          const at2 = (end, side) => [...p.map((v, k) => k == c ? end : v), ...n, side, 0, side, -2, 0, 0, 0];
+          return [at2(-1, -1), at2(1, -1), at2(1, 1), at2(-1, -1), at2(1, 1), at2(-1, 1)].flat();
+        }).flat()
+      )
+    )
+  );
+  var GRIDV = GRID.length / FL;
   var setup = () => {
     const sh = (t, s) => {
       const o = gl.createShader(t);
@@ -3071,13 +3165,17 @@ footer.links a {
     prog = gl.createProgram();
     sh(
       gl.VERTEX_SHADER,
-      `attribute vec3 P;attribute vec4 N;attribute vec4 A;attribute float Q,Wt;varying float slot,wide;uniform vec3 r,u,d,o;uniform vec2 k;uniform float cw,ip;varying vec4 a;varying vec2 g;varying float mist;
- void main(){vec3 q=P-o;float cap=step(1.5,A.y);q.xy+=N.xy*(A.y*2.-5.)*cap*cw;float w=1.-dot(q,d)*ip;gl_Position=vec4(dot(q,r)*k.x,dot(q,u)*k.y,cap>.5&&Q>7.&&Q<25.&&cw>.069&&ip==0.?-.9:-dot(q,d)/200.,w);vec3 e=normalize(d-q*ip);mist=ip*4.*(1.-exp(-.05*max(0.,w/max(ip,.001)-3.)));a=A;slot=Q;wide=Wt;g=vec2(cap>.5?1.:dot(N.xy,e.xy),dot(N.zw,vec2(-e.y,e.x)));}`
+      `attribute vec3 P;attribute vec4 N;attribute vec4 A;attribute float Q,Wt;varying float slot,wide;uniform vec3 r,u,d,o;uniform vec2 k;uniform float cw,ip,px;varying vec4 a;varying vec2 g;varying float mist;
+ void main(){a=A;
+ // The grid's box is too big to reach, so only its direction counts. Where the ribbon has no perspective, the box still has some
+ if(A.z<-1.5){float s=.35*k.y+.5*ip,w=-dot(P,d);vec2 n=normalize(vec2(dot(N.xyz,r),dot(N.xyz,u))+1e-6);gl_Position=vec4((vec2(dot(P,r),dot(P,u))+n*N.w*w*px*s/k.y)*k/s,.9999*w,w);return;}
+ vec3 q=P-o;float cap=step(1.5,A.y);q.xy+=N.xy*(A.y*2.-5.)*cap*cw;float w=1.-dot(q,d)*ip;gl_Position=vec4(dot(q,r)*k.x,dot(q,u)*k.y,cap>.5&&Q>7.&&Q<25.&&cw>.069&&ip==0.?-.9:-dot(q,d)/200.,w);vec3 e=normalize(d-q*ip);mist=ip*4.*(1.-exp(-.05*max(0.,w/max(ip,.001)-3.)));slot=Q;wide=Wt;g=vec2(cap>.5?1.:dot(N.xy,e.xy),dot(N.zw,vec2(-e.y,e.x)));}`
     );
     sh(
       gl.FRAGMENT_SHADER,
-      `precision highp float;varying vec4 a;varying vec2 g;varying float mist;uniform float h,ip;uniform vec3 bg,C[4];uniform sampler2D t;varying float slot,wide;uniform float pm;uniform vec3 M[3];
- void main(){float id=floor(a.z+.5),l=floor(a.w+.5);vec3 c;float out_=step(0.,g.x);
+      `precision highp float;varying vec4 a;varying vec2 g;varying float mist;uniform float h,ip;uniform vec3 bg,C[4];uniform sampler2D t;varying float slot,wide;uniform float pm;uniform vec3 M[3],net;
+ void main(){if(a.z<-1.5){gl_FragColor=vec4(mix(net,bg,abs(a.y)),1.);return;}
+ float id=floor(a.z+.5),l=floor(a.w+.5);vec3 c;float out_=step(0.,g.x);
  if(id<0.){if(a.y>1.5){if(fract(a.x*wide/.15)>.5-ip*2.)discard;gl_FragColor=vec4(mix(vec3(.55),bg,mist),1.);return;}vec2 e=vec2(mod(a.x*wide,.15)-.075,abs(a.y-.5)*h-h*.5+.045);if(length(e)>.026)discard;gl_FragColor=vec4(vec3(.55),1.);return;}
  c=l<.5?C[0]:l<1.5?C[1]:l<2.5?C[2]:C[3];
  float flag=floor((slot+2.)/10.),v=slot-10.*flag;
@@ -3148,7 +3246,7 @@ footer.links a {
   }
   function mesh() {
     if (!gl) return;
-    const v = [], caps = [], cz = partner(), near8 = kin();
+    const v = [...GRID], caps = [], cz = partner(), near8 = kin();
     const cap = (a, b, n1, n2, u1, u2, id, l, sl, wd) => {
       const p = (q2, s, n, u) => caps.push(q2[0], q2[1], q2[2] + S.h / 2, ...n, 0, 0, u, s, id, l, sl, wd);
       p(a, 2, n1, u1);
@@ -3531,9 +3629,10 @@ footer.links a {
   for (const k of ["pointerdown", "keydown", "wheel"])
     addEventListener(k, () => clearTimeout(wait), { once: true, capture: true, passive: true });
   new ResizeObserver(() => paint()).observe(cv);
-  matchMedia("(prefers-color-scheme:dark)").onchange = () => {
-    near();
-    paint();
-  };
+  for (const q2 of ["(prefers-color-scheme:dark)", "(forced-colors: active)"])
+    matchMedia(q2).onchange = () => {
+      near();
+      paint();
+    };
 })();
 </script></body></html>

@@ -16,6 +16,7 @@ export const D = {
   cmp: 0,
   pair: 0,
   src: 'xtal',
+  sky: 'page',
   open: ['view', 'flat', 'like'],
 };
 export const S = {...D};
@@ -61,6 +62,16 @@ export const VIEW = {
     n =>
       `Stronger colour means closer to ${n}. Hatched means unranked. To see the line itself, open "Pettifor's line" under "For chemists".`,
   ],
+};
+// What is behind the ribbon: its name, whether light or dark, its colour and its grid's. The page's own come from the styles
+export const SKY = {
+  page: ['Match the page', ''],
+  light: ['Plain light', 'light', '#ffffff'],
+  dark: ['Plain dark', 'dark', '#15131c'],
+  paper: ['Graph paper', 'light', '#fbf4e4', '#b4c3dc'],
+  glass: ['Sea glass', 'light', '#e4f2ea', '#e3b5bf'],
+  blueprint: ['Blueprint', 'dark', '#0d1a33', '#4a3a34'],
+  aubergine: ['Aubergine', 'dark', '#231527', '#333f31'],
 };
 export const MODE = {
   block: ['Equal drop per block', 'Each block drops H/4, so slopes stay shallow. Short periods take less than H.'],

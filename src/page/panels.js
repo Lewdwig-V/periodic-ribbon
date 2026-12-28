@@ -22,7 +22,7 @@ import {
   stacked,
 } from '../model/similarity.js';
 import {colv, colouring, emph, PROPS, RANK, sgn} from '../model/colour.js';
-import {S, VIEW, LAY, MODE, LOOPS, even} from '../model/state.js';
+import {S, VIEW, LAY, MODE, LOOPS, SKY, even} from '../model/state.js';
 import {cam, score, kin, closest, ranked, tied} from '../model/visibility.js';
 import {mesh, col} from './gl.js';
 import {W, Hh, K, own, under, rampAt, rampRgb, partner, nearest, paint, css, mixc, hexbg, onTop} from './view.js';
@@ -472,6 +472,11 @@ export function ui() {
     : `Clear: height is ${Math.round((S.h / S.H) * 400)}% of the H/4 limit`;
   $('clash').style.color = bad ? 'light-dark(#b3200f,#ff8a78)' : '';
   $('lay').value = S.lay;
+  $('sky').value = S.sky;
+  const [, scheme, bg, grid] = SKY[S.sky];
+  $('stage').className = scheme;
+  $('stage').style.setProperty('--bg', bg || '');
+  $('stage').style.setProperty('--line', grid || '');
   $('laynote').textContent = LAY[S.lay][1];
   for (const [k, M] of [
     ['mode', MODE],

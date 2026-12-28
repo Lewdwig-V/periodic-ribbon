@@ -1,10 +1,11 @@
+import {$} from './dom.js';
 import {T, TAU} from '../model/elements.js';
 import {PD} from '../model/data.js';
 import {pettifor, alike} from '../model/similarity.js';
-import {S} from '../model/state.js';
+import {S, SKY} from '../model/state.js';
 import {G, at, hull, bw, cx0, cy0, Zt} from '../model/layout.js';
 import {cam, cast} from '../model/visibility.js';
-import {cv, gl, U, prog, col, nv, nc} from './gl.js';
+import {cv, gl, U, prog, col, nv, nc, GRIDV} from './gl.js';
 import {readout} from './panels.js';
 import {show} from './attract.js';
 
@@ -65,12 +66,14 @@ export const partner = () =>
     : S.cmp && S.cmp != S.sel
       ? S.cmp
       : nearest(S.view == 'pet' ? pettifor : alike) || nearest(pettifor);
-export const hexbg = () => {
-  const c = getComputedStyle(document.body)
-    .backgroundColor.match(/[\d.]+/g)
-    .map(Number);
-  return c.slice(0, 3).map(x => x / 255);
-};
+const rgb = c =>
+  c
+    .match(/[\d.]+/g)
+    .slice(0, 3)
+    .map(x => x / 255);
+// The colour behind the ribbon
+export const hexbg = () => rgb(getComputedStyle($('stage')).backgroundColor);
+const forced = matchMedia('(forced-colors: active)');
 let q = 0;
 export const paint = () => {
   q ||= requestAnimationFrame(() => {
@@ -159,6 +162,11 @@ export function render(v, size) {
     gl.uniform3fv(gl.getUniformLocation(prog, 'C'), [...col.s, ...col.p, ...col.d, ...col.f]);
     const cw = 0.07 * Math.min(1, Math.max(0, (v.el - 1.3) / (TAU / 4 - 1.3)));
     gl.uniform1f(U.cw, cw);
-    gl.drawArrays(gl.TRIANGLES, 0, cw ? nv + nc : nv);
+    // Lines one pixel wide on the page, and a little more in a video
+    gl.uniform1f(U.px, size ? 3 / h : 2 / Hh);
+    const line = rgb(getComputedStyle(cv).color);
+    gl.uniform3fv(U.net, S.sky == 'page' ? mixc(bg, line, 0.6) : line);
+    const from = !forced.matches && (S.sky == 'page' || SKY[S.sky][3]) ? 0 : GRIDV;
+    gl.drawArrays(gl.TRIANGLES, from, (cw ? nv + nc : nv) - from);
   }
 }
