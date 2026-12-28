@@ -55,7 +55,7 @@ GitHub runs `node --test` and the data check on every pull request and on `main`
 `S` is all the mutable state, and `D` its defaults. Change `S`, then call the redraw that matches:
 
 - `all()` for anything affecting layout, proportions or weights. It runs `geom()`, `ui()`, `info()`, `mesh()`, `paint()`.
-- `info(); mesh(); paint()` for the selection. `near(); mesh(); paint()` for the comparison. Colours go through `setView()`.
+- `info(); mesh(); paint()` for the selection. `near(); mesh(); paint()` for the comparison. Colours are chosen with `colourBy()`, then `all()`.
 - `paint()` for the camera alone.
 
 `geom()` rebuilds `G`, the list of ribbon segments, and writes `g`, `i` and `col` on every tile in `T`. Caches hang off it: `air()` is keyed on the identity of `G`, and lettering points are cleared from each tile. Changing `S.lay`, `H`, `h`, `mode` or `loop` without calling `geom()` leaves them stale. Panels draw only while their `<details>` is open (`near()`), including those inside another.
@@ -83,6 +83,7 @@ A view is `{az,el,ro,o,ip,hf}`, and `tour(t,...)` and `clip()` are pure function
 ## Changes that reach several places
 
 - **New layout:** `track()`, `LAY`, `GROUPS`, the `hidden` conditions in `ui()`, `LAYOUTS` in the tests, and the README's table and counts.
+- **Colours follow one rule:** only the "Colour by" menu changes the colouring, the "Colours" section explains it and holds its settings, and the flat table shows the ribbon's colours (`emph()` feeds both). A setting is on show only while changing it changes the colours. Don't add a second way in: that was tried, and it confused people.
 - **New control:** if its result shows somewhere else on the page, `say()` it for screen readers (`dom.js`). If its colour carries the meaning, add it to the `forced-color-adjust` rule for high contrast mode (`style.css`).
 - **New Property colour:** `PROPS`, its source in `FROM` (`legend()` looks it up by the same key), and the README's property list and source table.
 - **The keys of `LAY`, `VIEW` and `PROPS`** are in links people have shared (`address.js`), so don't rename them.

@@ -7,7 +7,6 @@ import {atlas, cv} from './page/gl.js';
 import {paint} from './page/view.js';
 import {near} from './page/panels.js';
 import {SECS, all} from './page/controls.js';
-import {tri} from './page/weights.js';
 import {calm, play, show, face} from './page/attract.js';
 import {restore} from './page/address.js';
 import './page/film.js';
@@ -39,11 +38,7 @@ const wait = setTimeout(() => {
 }, 45e3);
 for (const k of ['pointerdown', 'keydown', 'wheel'])
   addEventListener(k, () => clearTimeout(wait), {once: true, capture: true, passive: true});
-const ro = new ResizeObserver(() => {
-  paint();
-  tri();
-});
-ro.observe(cv);
+new ResizeObserver(() => paint()).observe(cv);
 matchMedia('(prefers-color-scheme:dark)').onchange = () => {
   near();
   paint();

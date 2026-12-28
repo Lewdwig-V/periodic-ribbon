@@ -123,10 +123,38 @@ footer {
 #who {
   position: absolute;
   top: 8px;
-  left: 12px;
+  left: 8px;
   font-size: 20px;
   font-weight: 750;
   pointer-events: none;
+}
+/* Under the name, at the top, where most layouts are narrow */
+#mini {
+  position: absolute;
+  left: 8px;
+  top: 42px;
+  color: var(--soft);
+  font-size: 12px;
+  line-height: 1;
+  pointer-events: none;
+  /* Waits a little before it comes back, or it would flicker as the ribbon turns */
+  transition: opacity 0.3s 0.4s;
+}
+#mini.away {
+  opacity: 0;
+  transition-delay: 0s;
+}
+#mini div {
+  display: grid;
+  grid-template: repeat(7, 3px) 2px repeat(2, 3px) / repeat(18, 3px);
+  margin-bottom: 5px;
+}
+#mini i {
+  background: var(--ink);
+  opacity: 0.18;
+}
+#mini .on {
+  opacity: 1;
 }
 #zoom {
   position: absolute;
@@ -143,11 +171,14 @@ footer {
 }
 /* Sets the colours apart from the buttons that move the view: a gap, or a line of their own on a phone */
 #view {
+  /* Shrinks before the buttons after it wrap */
+  flex: 1 1 200px;
+  max-width: 340px;
   margin-right: 24px;
-}
-#viewh {
-  align-self: center;
   font-weight: 600;
+}
+#acts label {
+  align-self: center;
 }
 #help span:last-child {
   display: none;
@@ -215,7 +246,8 @@ footer {
   margin-bottom: 14px;
 }
 #pick label,
-#finder label {
+#finder label,
+#acts label {
   display: block;
   flex: none;
   font-weight: 600;
@@ -332,9 +364,6 @@ details details > summary {
 }
 #near .row {
   margin: 10px 0;
-}
-#viewnote:empty {
-  margin-top: -10px; /* takes back the gap */
 }
 #info {
   min-height: 92px;
@@ -513,6 +542,7 @@ thead th:last-child {
   font-variant-numeric: tabular-nums;
 }
 #weights {
+  margin-top: 12px;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
@@ -645,6 +675,7 @@ thead th:last-child {
   }
   #view {
     flex: 1 0 60%;
+    max-width: none;
     margin-right: 0;
   }
   #main .row button {
@@ -674,6 +705,10 @@ thead th:last-child {
   forced-color-adjust: none;
 }
 @media (forced-colors: active) {
+  #mini i {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
   button[aria-pressed='true'],
   .yes {
     /* Or a strip in the page's colour is painted behind the text, and hides it */
@@ -762,6 +797,13 @@ footer.links a {
   #who {
     display: none;
   }
+  #mini {
+    top: 8px;
+  }
+  #mini div {
+    grid-template: repeat(7, 4px) 2px repeat(2, 4px) / repeat(18, 4px);
+    gap: 1px;
+  }
   main {
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
     column-gap: 40px;
@@ -823,24 +865,24 @@ footer.links a {
 <header><h1>Ride the periodic table</h1><p>All 118 elements on one unbroken ribbon, coiled so that similar ones sit above each other. <button id="board">Take a ride</button> to see it from the front seat of a roller coaster.</p></header>
 <section id="main">
 <div id="pick"><label for="lay">Layout</label><select id="lay"></select><button id="prev" aria-label="Previous layout">‹</button><button id="next" aria-label="Next layout">›</button><button id="reset">Reset everything</button></div>
-<div id="stage"><canvas id="c" tabindex="0" aria-label="3D ribbon periodic table. Arrow keys rotate."></canvas><p id="who" aria-hidden="true"></p><div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div></div>
-<div class="row" id="acts"><span id="viewh">Colour by</span><div class="row" id="view" role="group" aria-labelledby="viewh"></div><button id="best">Best angle</button><button id="top">Top view</button><button id="demo">Take a ride</button></div>
-<p class="soft" id="viewnote" role="status"></p>
+<div id="stage"><canvas id="c" tabindex="0" aria-label="3D ribbon periodic table. Arrow keys rotate."></canvas><p id="who" aria-hidden="true"></p><div id="mini" aria-hidden="true"><div></div>In sight</div><div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div></div>
+<div class="row" id="acts"><label for="view">Colour by</label><select id="view"></select><button id="best">Best angle</button><button id="top">Top view</button><button id="demo">Take a ride</button></div>
 <p class="soft" id="help"><span>Drag or use the arrow keys to turn, scroll to zoom, right-drag or Shift-drag to move. Click a tile to select it.</span><span>Swipe sideways to turn, pinch to zoom, drag with two fingers to move. Tap a tile to select it.</span></p>
-<ul id="key" class="soft"><li>s: groups 1 and 2, helium</li><li>p: groups 13 to 18</li><li>d: transition metals</li><li>f: lanthanides, actinides</li></ul><p id="msg" role="status"></p>
+<p id="msg" role="status"></p>
 <p><span id="laynote"></span> <span id="lost"></span></p>
 </section>
 <div class="side">
 <section><div id="finder"><label for="find">Find an element</label><select id="find"></select><button data-s="-1" aria-label="Previous element">‹</button><button data-s="1" aria-label="Next element">›</button></div>
 <div id="info" aria-live="polite"></div></section>
 <div id="secs"><div>
-<details id="s-flat"><summary>Flat table<small></small></summary><div><p class="soft" id="cap"></p><div id="map" aria-hidden="true"></div></div></details>
+<details id="s-view"><summary>Colours<small></small></summary><div><p class="soft" id="viewnote"></p>
+<ul id="key" class="soft"><li>s: groups 1 and 2, helium</li><li>p: groups 13 to 18</li><li>d: transition metals</li><li>f: lanthanides, actinides</li></ul>
+<div id="props"></div>
+<div id="mix"><p class="lead">What counts as similar?</p><p class="soft">Changes every Similarity score: the colours, the scores under "What is it like?", and the layout's stacked score.</p><div id="weights"></div></div></div></details>
+<details id="s-flat"><summary>Flat table<small></small></summary><div><p class="soft">The usual table, in the ribbon's colours. Tap an element to select it.</p><div id="map" aria-hidden="true"></div></div></details>
 </div><div>
-<details id="s-like"><summary>What is it like?<small></small></summary><div><div id="near"></div><div id="why"><div class="row whead"><label for="cmp"></label><select id="cmp"></select><button id="goto"></button></div><div id="vals"></div></div>
-<details id="s-mix"><summary>What counts as similar?<small></small></summary><div><p class="soft">Changes every Similarity score: the colours, the list and the comparison above, and the layout's stacked score.</p><div id="weights"></div></div></details>
-</div></details>
-<details id="s-chem"><summary>For chemists<small>Properties, shape, sources</small></summary><div>
-<details id="s-prop"><summary>Colour by a property<small></small></summary><div><p class="soft">Colours the ribbon by one property. Column, under the ribbon, goes back.</p><div id="props"></div></div></details>
+<details id="s-like"><summary>What is it like?<small></small></summary><div><div id="near"></div><div id="why"><div class="row whead"><label for="cmp"></label><select id="cmp"></select><button id="goto"></button></div><div id="vals"></div></div></div></details>
+<details id="s-chem"><summary>For chemists<small>Pettifor's line, shape, sources</small></summary><div>
 <details id="s-line"><summary>Pettifor's line<small></small></summary><div id="audit"></div></details>
 <details id="s-shape"><summary>Ribbon shape<small></small></summary><div><p class="soft">Changes the ribbon's proportions, and so how many tiles are readable.</p>
 <p class="soft" id="seen"><b id="count"></b> of 118 tiles are readable from here. <span id="rel"></span></p><p class="soft" id="chem"></p>
@@ -851,7 +893,7 @@ footer.links a {
 <div class="row" id="mode" role="group" aria-label="Pitch rule" style="margin-top:10px"></div><p class="soft" id="modenote" style="margin-top:8px"></p></div></details>
 <details id="s-src"><summary>Sources and data<small>Check the working</small></summary><div><p id="srctop"></p><ul id="srcs"></ul></div></details>
 </div></details>
-<details id="s-film"><summary>Save a video<small>MP4</small></summary><div><p class="soft" id="filmnote">Films the ribbon as it looks now, in this layout and these colours, though Column view is filmed without its highlight. The ride takes about 40 seconds and the whole show a minute and a half. Both loop, and fit under Discord's 20 MB limit.</p><div class="row" id="films" style="margin-top:10px"><button data-film="ride"></button><button data-film="show">Whole show</button></div></div></details>
+<details id="s-film"><summary>Save a video<small>MP4</small></summary><div><p class="soft" id="filmnote">Films the ribbon as it looks now, in this layout and these colours. Coloured by column, nothing fades. The ride takes about 40 seconds and the whole show a minute and a half. Both loop, and fit under Discord's 20 MB limit.</p><div class="row" id="films" style="margin-top:10px"><button data-film="ride"></button><button data-film="show">Whole show</button></div></div></details>
 </div></div>
 </div>
 <p id="said" role="status"></p>
@@ -935,7 +977,7 @@ footer.links a {
     cmp: 0,
     pair: 0,
     src: "xtal",
-    open: ["flat", "like"]
+    open: ["view", "flat", "like"]
   };
   var S = { ...D };
   var LAY = {
@@ -966,13 +1008,17 @@ footer.links a {
     ]
   };
   var VIEW = {
-    col: ["Column", ""],
+    col: ["Column", (n) => "Column of " + n, (n) => `The column of ${n} keeps its full colour, and the rest fade.`],
     sim: [
-      "Similarity",
-      "Stronger colour means more like the selected element. Hatched means too little data to compare."
+      "Similarity (pick an element)",
+      (n) => "Similarity to " + n,
+      (n) => `Stronger colour means more like ${n}. Hatched means too little data to compare.`
     ],
-    pet: ["Pettifor's line", "Stronger colour means closer to the selected element. Hatched means unranked."],
-    prop: ["Property", "Shaded by rank, so small differences still show. Hatched means no value."]
+    pet: [
+      "Pettifor's line (pick an element)",
+      (n) => `Closeness to ${n} (Pettifor)`,
+      (n) => `Stronger colour means closer to ${n}. Hatched means unranked. To see the line itself, open "Pettifor's line" under "For chemists".`
+    ]
   };
   var MODE = {
     block: ["Equal drop per block", "Each block drops H/4, so slopes stay shallow. Short periods take less than H."],
@@ -1485,6 +1531,14 @@ footer.links a {
       return [k, { v, o, r: v.map((x) => x == null ? null : (o.indexOf(x) + o.lastIndexOf(x)) / 2 / (o.length - 1)) }];
     })
   );
+  var colouring = () => S.view == "prop" ? S.prop : S.view;
+  var colourBy = (k) => {
+    if (Object.hasOwn(VIEW, k)) S.view = k;
+    if (Object.hasOwn(PROPS, k)) {
+      S.view = "prop";
+      S.prop = k;
+    }
+  };
   var colv = () => S.view == "col" || S.view == "prop";
   var fam = (t) => {
     const s = T[S.sel - 1];
@@ -1503,7 +1557,7 @@ footer.links a {
   };
   var emph = (t) => {
     if (S.view == "prop") return RANK[S.prop].r[t.Z - 1] ?? -1;
-    if (!S.sel) return 1;
+    if (!S.sel || t.Z == S.sel) return 1;
     if (S.view == "col") return fam(t) ? 1 : 0.38;
     const v = sim(S.sel, t.Z);
     return v == null ? -1 : v ** tone();
@@ -2008,21 +2062,21 @@ footer.links a {
     const v = face2(board[1][0] || board[-1][0]);
     return v ? Object.assign(() => seen(v), { span: 3, tiles: 0, flips: 0, q: q2 }) : null;
   }
-  var far = (az, el, ro2, ar) => {
+  var far = (az, el, ro, ar) => {
     let hh = 0;
     for (const [r, z] of hull) hh = Math.max(hh, (z + S.h / 2) * Math.cos(el) + r * Math.abs(Math.sin(el)));
     hh += 0.15;
-    const c = Math.cos(ro2), s = Math.sin(ro2), x = bw + 0.5;
+    const c = Math.cos(ro), s = Math.sin(ro), x = bw + 0.5;
     return {
       az,
       el,
-      ro: ro2,
+      ro,
       o: [cx0, cy0, -Zt / 2],
       ip: 0,
       hf: Math.max(Math.hypot(hh * c, x * s), Math.hypot(x * c, hh * s) / ar)
     };
   };
-  var fly = (e, az, el, ro2) => ({ az, el, ro: ro2, o: cam(az, el).d.map((q2, i) => e[i] - q2 * 4), ip: 0.25, hf: 2.8 });
+  var fly = (e, az, el, ro) => ({ az, el, ro, o: cam(az, el).d.map((q2, i) => e[i] - q2 * 4), ip: 0.25, hf: 2.8 });
 
   // src/model/tour.js
   var SHOTS = [
@@ -2106,7 +2160,10 @@ footer.links a {
   var lbl = () => {
     $("demo").textContent = show?.on ? "Stop" : S.sel ? "Ride from " + E[S.sel - 1][0] : "Take a ride";
     $("seen").style.visibility = show ? "hidden" : "";
-    if (show) $("lost").textContent = "";
+    if (show) {
+      $("lost").textContent = "";
+      $("mini").className = "away";
+    }
     $("who").textContent = S.sel && !show ? E[S.sel - 1][1] : "";
   };
   var show = null;
@@ -2254,11 +2311,11 @@ footer.links a {
     $(k).onpointerdown = () => was = S[k];
     $(k).onpointercancel = () => set(was);
   }
-  var setView = (v) => {
-    S.view = v;
+  $("view").onchange = (e) => {
+    colourBy(e.target.value);
     all();
   };
-  for (const i of ["mode", "loop", "view"])
+  for (const i of ["mode", "loop"])
     $(i).onclick = (e) => {
       const b = e.target.closest("button");
       if (b) {
@@ -2292,13 +2349,6 @@ footer.links a {
     if (!z) return;
     setCmp(+z);
     $("near").querySelector(`[data-z="${z}"]`).focus();
-  };
-  $("props").onclick = (e) => {
-    const p = e.target.closest("button")?.dataset.p;
-    if (!p) return;
-    S.prop = p;
-    setView("prop");
-    $("props").querySelector(`[data-p=${p}]`).focus();
   };
   $("cmp").onchange = (e) => setCmp(+e.target.value);
   $("goto").onclick = () => {
@@ -2378,9 +2428,8 @@ footer.links a {
   var setW = (w) => {
     S.w = w;
     all();
-    const z = S.sel && nearest(alike);
     say(
-      `${AX.map(([n], i) => `${n} ${$("w" + i).textContent}`).join(", ")}.` + (z ? ` Closest to ${E[S.sel - 1][1].toLowerCase()}: ${E[z - 1][1].toLowerCase()}.` : "")
+      `${AX.map(([n], i) => `${n} ${shares()[i]}%`).join(", ")}. Closest to ${E[S.sel - 1][1].toLowerCase()}: ${E[nearest(alike) - 1][1].toLowerCase()}.`
     );
   };
   {
@@ -2455,19 +2504,17 @@ footer.links a {
       (z) => z.f < 8 ? "" : `<text x="${z.X}" y="${z.Y}" data-z="${z.z}" style="font-size:${z.f}px">${E[z.z - 1][0]}</text>`
     ).join("") + out;
   }
-  function tri() {
-    const w = S.w, [x, y] = xy(w), p = w.map((v) => Math.round(v * 100));
+  var shares = () => {
+    const p = S.w.map((v) => Math.round(v * 100));
     p[p.indexOf(Math.max(...p))] += 100 - p[0] - p[1] - p[2];
-    p.forEach((v, i) => $("w" + i).textContent = v + "%");
+    return p;
+  };
+  function tri() {
+    const [x, y] = xy(S.w);
+    shares().forEach((v, i) => $("w" + i).textContent = v + "%");
     $("knob").setAttribute("transform", `translate(${x} ${y})`);
     drawZones();
-    const w1 = S.sel && zones.length ? nearest(alike) : 0;
-    $("knob").lastChild.textContent = w1 ? E[w1 - 1][0] : "";
-    if (!w1) {
-      $("trinote").textContent = S.sel ? `There is too little data on ${E[S.sel - 1][0]}.` : "Drag the dot towards what matters most. Select an element to see its closest match for each mix.";
-      return;
-    }
-    const A = E[S.sel - 1][0], now = E[w1 - 1][0], rest = zones.filter((z) => z.z != w1).sort((a, b) => b.area - a.area).map((z) => E[z.z - 1][0]);
+    const w1 = nearest(alike), A = E[S.sel - 1][0], now = E[w1 - 1][0], rest = zones.filter((z) => z.z != w1).sort((a, b) => b.area - a.area).map((z) => E[z.z - 1][0]);
     $("knob").lastChild.textContent = now;
     for (const t of $("zones").querySelectorAll("[data-z]")) t.style.display = t.dataset.z == w1 ? "none" : "";
     $("trinote").textContent = `Drag the dot towards what matters most. It shows the closest match to ${A} for that mix: ${now} here${rest.length ? `, and past the lines ${rest.join(", ")}` : ", and everywhere else too"}.`;
@@ -2514,13 +2561,9 @@ footer.links a {
 
   // src/page/address.js
   var restore = () => {
-    const q2 = new URLSearchParams(location.hash.slice(1)), lay = q2.get("layout"), c = q2.get("colours");
+    const q2 = new URLSearchParams(location.hash.slice(1)), lay = q2.get("layout");
     if (Object.hasOwn(LAY, lay)) S.lay = lay;
-    if (Object.hasOwn(VIEW, c)) S.view = c;
-    if (Object.hasOwn(PROPS, c)) {
-      S.view = "prop";
-      S.prop = c;
-    }
+    colourBy(q2.get("colours"));
     S.sel = E.findIndex((e) => e[0] == q2.get("element")) + 1;
   };
   var late;
@@ -2531,7 +2574,7 @@ footer.links a {
       const q2 = new URLSearchParams();
       if (S.lay != D.lay) q2.set("layout", S.lay);
       if (S.sel) q2.set("element", E[S.sel - 1][0]);
-      if (S.view != D.view) q2.set("colours", S.view == "prop" ? S.prop : S.view);
+      if (S.view != D.view) q2.set("colours", colouring());
       const to = location.href.split("#")[0] + (`${q2}` && "#" + q2);
       if (to != location.href) history.replaceState(null, "", to);
     }, 400);
@@ -2542,21 +2585,27 @@ footer.links a {
   function readout() {
     $("count").textContent = score(S.az, S.el);
     $("rel").textContent = S.sel ? `${E[S.sel - 1][0]} is ${T[S.sel - 1].vis ? "readable" : "hidden"}${rel.length ? `, with ${rel.filter((z) => T[z - 1].vis).length} of ${rel.length} ${colv() ? "others in its column" : "closest"}` : ""}.` : "";
-    $("lost").textContent = S.sel && !show && !T[S.sel - 1].vis ? `${E[S.sel - 1][1]} is out of sight from here.` : "";
+    const v = own(), { r, u } = cam(S.az, S.el), off = (p, a) => Math.abs(a.reduce((s, q2, i) => s + q2 * (p[i] - v.o[i]), 0)) * K, seen2 = (t) => t.vis && off(t.pts.c[0], r) < W / 2 && off(t.pts.c[0], u) < Hh / 2;
+    const m = $("mini"), every10 = (from2, size) => Array.from({ length: size / 10 + 1 }, (_, i) => from2 + i * 10), ys = every10(m.offsetTop, m.offsetHeight);
+    m.className = show || every10(m.offsetLeft, m.offsetWidth).some((x) => ys.some((y) => under(v, x, y))) ? "away" : "";
+    T.forEach((t, i) => dots[i].classList.toggle("on", seen2(t)));
+    $("lost").textContent = S.sel && !show && !seen2(T[S.sel - 1]) ? `${E[S.sel - 1][1]} is out of sight from here.` : "";
     const cz = partner(), near8 = kin(), bg = hexbg();
     T.forEach((t, i) => {
       const e = cells[i];
-      const pv = S.view == "prop", m = pv ? emph(t) < 0 ? -1 : 1 : S.view == "col" || !S.sel ? t.vis ? 1 : 0.22 : emph(t);
-      const c = pv ? rampRgb(emph(t)) : mixc(bg, col[L[t.b.l]], 0.08 + 0.92 * m);
-      e.style.background = m < 0 ? "repeating-linear-gradient(135deg,var(--line) 0 2px,transparent 2px 4px)" : css(c);
-      e.style.color = m < 0 ? "var(--soft)" : onTop(c);
+      const v2 = emph(t), c = S.view == "prop" ? rampRgb(v2) : mixc(bg, col[L[t.b.l]], 0.14 + 0.86 * v2);
+      e.style.background = v2 < 0 ? "repeating-linear-gradient(135deg,var(--line) 0 2px,transparent 2px 4px)" : css(c);
+      e.style.color = v2 < 0 ? "var(--soft)" : onTop(c);
       e.style.outline = S.sel == t.Z ? "2px solid var(--ink)" : cz == t.Z ? "2px dotted var(--ink)" : near8.has(t.Z) ? "1px solid var(--ink)" : "";
     });
   }
+  var area = ({ Z, q: q2, b }) => `grid-area:${b.per + (b.l == 3 ? 3 : 0)}/${Z == 2 ? 18 : [1, 13, 3, 3][b.l] + q2}`;
   $("map").innerHTML = T.map(
-    ({ Z, q: q2, b }) => `<i data-z="${Z}" title="${E[Z - 1][1]}" style="grid-area:${b.per + (b.l == 3 ? 3 : 0)}/${Z == 2 ? 18 : [1, 13, 3, 3][b.l] + q2}">${E[Z - 1][0]}</i>`
+    (t) => `<i data-z="${t.Z}" title="${E[t.Z - 1][1]}" style="${area(t)}">${E[t.Z - 1][0]}</i>`
   ).join("");
+  $("mini").firstChild.innerHTML = T.map((t) => `<i style="${area(t)}"></i>`).join("");
   var cells = [...$("map").children];
+  var dots = [...$("mini").firstChild.children];
   var options = (ts) => ts.map((t) => E[t.Z - 1].concat(t.Z)).sort((a, b) => a[1].localeCompare(b[1])).map(([y, n, z]) => `<option value="${z}">${n} (${y})</option>`).join("");
   $("find").innerHTML = '<option value="0">Choose by name</option>' + options(T);
   $("cmp").innerHTML = options(T.filter((t) => PD[t.Z - 1]));
@@ -2564,13 +2613,16 @@ footer.links a {
     if (e.was !== html) e.innerHTML = e.was = html;
   };
   var and = (a) => new Intl.ListFormat("en-GB").format(a);
+  var called = () => S.sel && E[S.sel - 1][1].toLowerCase();
+  var option = (k, n) => `<option value="${k}">${n}</option>`;
   function info() {
-    near();
-    const by = { pet: VIEW.pet[0], prop: PROPS[S.prop][0].toLowerCase() }[S.view];
+    const c = called(), view = (k) => option(k, c ? VIEW[k][1](c) : VIEW[k][0]);
     put(
-      $("viewnote"),
-      (by ? `Coloured by ${by}. ` : "") + (S.sel || colv() ? VIEW[S.view][1] : "Tap an element, or find one by name, and the ribbon shows how alike the others are.")
+      $("view"),
+      view("col") + view("sim") + `<optgroup label="For chemists">${view("pet")}${Object.entries(PROPS).map(([k, p]) => option(k, p[0])).join("")}</optgroup>`
     );
+    $("view").value = colouring();
+    near();
     $("msg").textContent = "";
     say("");
     keep();
@@ -2596,8 +2648,7 @@ footer.links a {
     rel = closest();
     const x = S.sel, A = x ? E[x - 1][0] : "", y = partner();
     sum("like", y ? `${E[x - 1][1]} and ${E[y - 1][1].toLowerCase()}` : "");
-    sum("prop", S.view == "prop" ? PROPS[S.prop][0] : "");
-    sum("mix", S.w.every((v) => Math.abs(v - 1 / 3) < 0.01) ? "Even" : S.w.map((v) => Math.round(v * 100)).join(" / "));
+    sum("view", $("view").selectedOptions[0].text);
     sum("line", SRC[S.src][0]);
     $("films").firstChild.textContent = x ? "Film the ride from " + A : "Surprise ride";
     sum("shape", S.h > S.H / 4 + 1e-6 ? "Turns overlap" : `H ${S.H.toFixed(1)}, height ${S.h.toFixed(2)}`);
@@ -2607,10 +2658,17 @@ footer.links a {
       if (y) why(x, y);
     }
     $("why").hidden = !y;
-    if (isOpen("prop")) legend();
-    if (isOpen("mix")) tri();
+    if (isOpen("view")) colours();
     if (isOpen("line")) audit();
-    $("cap").textContent = "The usual table. Tap an element to select it. " + (S.view == "prop" ? "Coloured as on the ribbon." : !colv() && x ? "Stronger colour means more similar, and the closest are outlined." : "Faint ones are out of sight on the ribbon.");
+  }
+  function colours() {
+    const c = called(), prop = S.view == "prop", none = c && !colv() && !nearest(sim);
+    $("viewnote").textContent = prop ? "Shaded by rank, so small differences still show. Hatched means no value." : none ? `There is too little data to compare ${c} with the others, so their tiles are hatched.` : c ? VIEW[S.view][2](c) : S.view == "col" ? "Each block has a colour. Pick an element, and its column stands out." : "Pick an element, and the ribbon shows how close the others are to it.";
+    $("key").hidden = prop;
+    $("props").hidden = !prop;
+    $("mix").hidden = S.view != "sim" || !c || none;
+    if (prop) legend();
+    if (!$("mix").hidden) tri();
   }
   var thin = (a) => {
     const n = tied(a), e = a[7][1], all2 = `${n} elements tie at ${pct(e)}, so`;
@@ -2620,19 +2678,19 @@ footer.links a {
     return ", and the others a thin one." + (n ? ` ${all2} they are all outlined.` : "");
   };
   function like(x, y) {
-    const n = x && E[x - 1][1].toLowerCase(), a = x ? ranked() : [], pet = S.view == "pet";
+    const n = called(), a = x ? ranked() : [], pet = S.view == "pet";
     put(
       $("near"),
       !x ? "Tap an element, or find one by name, to see what it is most like." : !a.length ? `There is too little data ${y ? "for a Similarity score for" : "to compare"} ${n}.` : `<p class="lead">Closest to ${n}${pet ? " on Pettifor’s line" : ""}</p><p class="soft">Tap one to compare it below. On the ribbon it gets a dashed outline${thin(a)}</p><div class="row">` + a.slice(0, 8).map(
         ([z, v]) => `<button data-z="${z}" class="chip" aria-pressed="${z == y}">${E[z - 1][1]} <small>${pct(v)}</small></button>`
-      ).join("") + `</div><p class="soft">${pct(a[0][1])} means ${pet ? "closer" : "more alike"} than ${pct(a[0][1])}% of all pairs.${pet ? "" : " Elements that usually carry different charges score lower, even close relatives such as gold and silver."}</p>`
+      ).join("") + `</div><p class="soft">${pct(a[0][1])} means ${pet ? "closer" : "more alike"} than ${pct(a[0][1])}% of all pairs.${pet ? "" : " Elements that usually carry different charges score lower, even close relatives such as gold and silver."}</p>` + (S.view == "sim" || S.w.every((v) => Math.abs(v - 1 / 3) < 0.01) ? "" : `<p class="soft">Similarity scores use your own mix: ${and(AX.map(([n2], i) => `${n2.toLowerCase()} ${shares()[i]}%`))}. To change it, colour the ribbon by Similarity.</p>`)
     );
   }
   var SRC = {
     xtal: ["Crystals", "swap most readily in real crystals, as ions of the same charge"],
     sim: ["Our score", "have the closest Similarity scores at the current balance"]
   };
-  $("audit").innerHTML = `<p class="soft">In 1984 David Pettifor put the elements in a single line, so that neighbours tend to form compounds with the same crystal structure. Here the line is bent into a ring, from helium round to hydrogen.</p><div class="row"><button data-v="pet">Colour the ribbon by it</button></div><p class="soft">Can one line keep all similar elements together? Each link joins two that are alike. A short link means the line keeps them close. A long, bold one means it pulls them apart.</p><p class="soft">Alike according to:</p><div class="row" id="src" role="group" aria-label="Alike according to">${Object.entries(
+  $("audit").innerHTML = `<p class="soft">In 1984 David Pettifor put the elements in a single line, so that neighbours tend to form compounds with the same crystal structure. Here the line is bent into a ring, from helium round to hydrogen. To colour the ribbon by it, choose it under "Colour by".</p><p class="soft">Can one line keep all similar elements together? Each link joins two that are alike. A short link means the line keeps them close. A long, bold one means it pulls them apart.</p><p class="soft">Alike according to:</p><div class="row" id="src" role="group" aria-label="Alike according to">${Object.entries(
     SRC
   ).map(([k, v]) => `<button data-src="${k}">${v[0]}</button>`).join(
     ""
@@ -2677,7 +2735,6 @@ footer.links a {
     }
     $("ring").innerHTML = g;
     for (const b of $("src").children) b.setAttribute("aria-pressed", b.dataset.src == S.src);
-    $("audit").querySelector("[data-v]").setAttribute("aria-pressed", S.view == "pet");
     const nf = own2.filter((l) => l[2] > LONG).length;
     $("ringnote").textContent = `These are the ${LK.length} pairs that ${SRC[S.src][1]}. The line keeps ${LK.length - far2.length} of them within ${LONG} steps of each other and separates ${far2.length || "none"}.${x ? own2.length ? ` ${E[x - 1][0]} is in ${own2.length} of them, and ${nf || "none"} ${nf == 1 ? "is" : "are"} far apart.` : ` ${E[x - 1][0]} is in none of them.` : ""}`;
     $("long").hidden = !far2.length;
@@ -2687,7 +2744,6 @@ footer.links a {
   }
   $("audit").onclick = (e) => {
     const b = e.target.closest("button");
-    if (b?.dataset.v) return setView("pet");
     if (b?.dataset.src) {
       S.src = b.dataset.src;
       S.pair = 0;
@@ -2711,12 +2767,11 @@ footer.links a {
     }
   };
   function legend() {
-    const { v, o, r } = RANK[S.prop], [n, , f, d] = PROPS[S.prop], on = S.view == "prop", q2 = [0, 0.25, 0.5, 0.75, 1], z = S.sel, x = z ? v[z - 1] : null, A = z ? E[z - 1][0] : "", u = z && S.prop == "grow" ? above(T[z - 1]) : 0, U2 = u ? E[u.Z - 1][0] : "";
+    const { v, o, r } = RANK[S.prop], [, , f, d] = PROPS[S.prop], q2 = [0, 0.25, 0.5, 0.75, 1], z = S.sel, x = z ? v[z - 1] : null, A = z ? E[z - 1][0] : "", u = z && S.prop == "grow" ? above(T[z - 1]) : 0, U2 = u ? E[u.Z - 1][0] : "";
     put(
       $("props"),
-      `<div class="row">` + Object.entries(PROPS).map(([k, p]) => `<button data-p="${k}" aria-pressed="${on && k == S.prop}">${p[0]}</button>`).join("") + "</div>" + (on ? `
- <div id="leg"><div style="background:linear-gradient(90deg,${[0, 0.25, 0.5, 0.75, 1].map(rampAt)})">${x == null ? "" : `<i style="left:${r[z - 1] * 100}%"></i>`}</div><p>${q2.map((k) => `<span>${f(o[Math.round(k * (o.length - 1))])}</span>`).join("")}</p></div>
- <p class="soft">${z ? x == null ? `No value for ${A}${S.prop != "grow" || !PD[z - 1] ? "" : u ? `, because it shares no common charge with ${U2} that has a radius` : ", because nothing is above it in its block"}. ` : `${A}: ${f(x)}${u ? " against " + U2 : ""}. ` : ""}${d}</p><p class="soft links">Source: ${FROM[S.prop == "grow" ? "rad" : S.prop][2]}</p>` : "")
+      `<div id="leg"><div style="background:linear-gradient(90deg,${[0, 0.25, 0.5, 0.75, 1].map(rampAt)})">${x == null ? "" : `<i style="left:${r[z - 1] * 100}%"></i>`}</div><p>${q2.map((k) => `<span>${f(o[Math.round(k * (o.length - 1))])}</span>`).join("")}</p></div>
+ <p class="soft">${z ? x == null ? `No value for ${A}${S.prop != "grow" || !PD[z - 1] ? "" : u ? `, because it shares no common charge with ${U2} that has a radius` : ", because nothing is above it in its block"}. ` : `${A}: ${f(x)}${u ? " against " + U2 : ""}. ` : ""}${d}</p><p class="soft links">Source: ${FROM[S.prop == "grow" ? "rad" : S.prop][2]}</p>`
     );
     tabs($("props"));
   }
@@ -2754,7 +2809,6 @@ footer.links a {
   }
   function ui() {
     $("chem").innerHTML = `Stacked neighbours are closer than <b>${pct(stacked())}%</b> of pairs on average (chance is 50%).`;
-    $("key").hidden = S.view == "prop";
     $("top").hidden = S.lay != "conc";
     $("H").value = S.H;
     $("h").value = S.h;
@@ -2767,13 +2821,11 @@ footer.links a {
     $("clash").style.color = bad ? "light-dark(#b3200f,#ff8a78)" : "";
     $("lay").value = S.lay;
     $("laynote").textContent = LAY[S.lay][1];
-    for (const [id, M, k, only = Object.keys(M)] of [
-      ["mode", MODE, "mode"],
-      ["loop", LOOPS, "loop"],
-      ["view", VIEW, "view", ["col", "sim"]]
-      // the others have buttons under For chemists
+    for (const [k, M] of [
+      ["mode", MODE],
+      ["loop", LOOPS]
     ])
-      $(id).innerHTML = only.map((x) => `<button data-k="${k}" data-v="${x}" aria-pressed="${S[k] == x}">${M[x][0]}</button>`).join("");
+      $(k).innerHTML = Object.keys(M).map((x) => `<button data-k="${k}" data-v="${x}" aria-pressed="${S[k] == x}">${M[x][0]}</button>`).join("");
     $("modenote").textContent = MODE[S.mode][1];
     $("loopnote").textContent = LOOPS[S.loop][1];
   }
@@ -2845,6 +2897,25 @@ footer.links a {
       ip: 0,
       hf: Hh / 2 / K
     };
+  };
+  var below = (p) => {
+    for (const g of G)
+      for (let i = 0; i < g.n; i++)
+        if (g.tiles[i])
+          for (let j = 0; j < 9; j++) {
+            const a = at(g, (i + (j + 0.5) / 9) / g.n);
+            if (Math.hypot(a[0] - p[0], a[1] - p[1]) < 0.2) return T[g.tiles[i] - 1];
+          }
+    return null;
+  };
+  var under = ({ az, el, ro, o, ip, hf }, x, y) => {
+    const c = cam(az, el), X2 = (x - W / 2) * hf * 2 / Hh, Y = (Hh / 2 - y) * hf * 2 / Hh, C = Math.cos(ro), Z = Math.sin(ro), off = [0, 1, 2].map((i) => c.r[i] * (X2 * C - Y * Z) + c.u[i] * (X2 * Z + Y * C)), p = off.map((q2, i) => q2 + o[i]);
+    return !ip && el > 1.5 ? below(p) : cast(
+      p,
+      c.d.map((q2, i) => q2 - off[i] * ip),
+      true,
+      ip ? 0.99 / ip : void 0
+    );
   };
   function draw() {
     if (!show) render(own());
@@ -3014,7 +3085,7 @@ footer.links a {
     };
     G.forEach(
       (g, k) => g.tiles.forEach((Z, i) => {
-        const t = Z && T[Z - 1], w = Z ? Z == S.sel ? (S.view == "prop" ? emph(t) : 1) + 10 : emph(t) + (Z == cz ? 20 : near8.has(Z) ? 30 : 0) : 1, ang = g.line ? 0 : Math.abs(g.shape[4]) / g.n, m = Math.max(1, Math.ceil(ang / (g.cv ? 0.11 : 0.18))), c = Z ? t.b.l + (ang > 1.6 && g.shape[2] < 0.5 ? 0.25 : 0) : 0, wd = (g.line ? Math.hypot(g.shape[2] - g.shape[0], g.shape[3] - g.shape[1]) : Math.abs(g.shape[4]) * g.shape[2]) / g.n;
+        const t = Z && T[Z - 1], w = Z ? Z == S.sel ? emph(t) + 10 : emph(t) + (Z == cz ? 20 : near8.has(Z) ? 30 : 0) : 1, ang = g.line ? 0 : Math.abs(g.shape[4]) / g.n, m = Math.max(1, Math.ceil(ang / (g.cv ? 0.11 : 0.18))), c = Z ? t.b.l + (ang > 1.6 && g.shape[2] < 0.5 ? 0.25 : 0) : 0, wd = (g.line ? Math.hypot(g.shape[2] - g.shape[0], g.shape[3] - g.shape[1]) : Math.abs(g.shape[4]) * g.shape[2]) / g.n;
         for (let j = 0; j < m; j++) {
           const a = (i + j / m) / g.n, b = (i + (j + 1) / m) / g.n, [n1, t1] = frame(g, a), [n2, t2] = frame(g, b);
           quad(at(g, a), at(g, b), n1, n2, t1, t2, j / m, (j + 1) / m, Z - 1, c, w, wd);
@@ -3255,25 +3326,6 @@ footer.links a {
   }
 
   // src/page/pointer.js
-  var below = (p) => {
-    for (const g of G)
-      for (let i = 0; i < g.n; i++)
-        if (g.tiles[i])
-          for (let j = 0; j < 9; j++) {
-            const a = at(g, (i + (j + 0.5) / 9) / g.n);
-            if (Math.hypot(a[0] - p[0], a[1] - p[1]) < 0.2) return T[g.tiles[i] - 1];
-          }
-    return null;
-  };
-  var under = ({ az, el, ro: ro2, o, ip, hf }, x, y) => {
-    const c = cam(az, el), X2 = (x - W / 2) * hf * 2 / Hh, Y = (Hh / 2 - y) * hf * 2 / Hh, C = Math.cos(ro2), Z = Math.sin(ro2), off = [0, 1, 2].map((i) => c.r[i] * (X2 * C - Y * Z) + c.u[i] * (X2 * Z + Y * C)), p = off.map((q2, i) => q2 + o[i]);
-    return !ip && el > 1.5 ? below(p) : cast(
-      p,
-      c.d.map((q2, i) => q2 - off[i] * ip),
-      true,
-      ip ? 0.99 / ip : void 0
-    );
-  };
   var near2 = (v, x, y) => {
     for (const r of [0, 7, 14])
       for (let a = 0; a < (r ? 8 : 1); a++) {
@@ -3388,11 +3440,7 @@ footer.links a {
   }, 45e3);
   for (const k of ["pointerdown", "keydown", "wheel"])
     addEventListener(k, () => clearTimeout(wait), { once: true, capture: true, passive: true });
-  var ro = new ResizeObserver(() => {
-    paint();
-    tri();
-  });
-  ro.observe(cv);
+  new ResizeObserver(() => paint()).observe(cv);
   matchMedia("(prefers-color-scheme:dark)").onchange = () => {
     near();
     paint();

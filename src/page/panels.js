@@ -21,14 +21,14 @@ import {
   gaps,
   stacked,
 } from '../model/similarity.js';
-import {colv, emph, PROPS, RANK, sgn} from '../model/colour.js';
+import {colv, colouring, emph, PROPS, RANK, sgn} from '../model/colour.js';
 import {S, VIEW, LAY, MODE, LOOPS} from '../model/state.js';
-import {score, kin, closest, ranked, tied} from '../model/visibility.js';
+import {cam, score, kin, closest, ranked, tied} from '../model/visibility.js';
 import {mesh, col} from './gl.js';
-import {rampAt, rampRgb, partner, paint, css, mixc, hexbg, onTop} from './view.js';
+import {W, Hh, K, own, under, rampAt, rampRgb, partner, nearest, paint, css, mixc, hexbg, onTop} from './view.js';
 import {FROM, tabs} from './sources.js';
-import {pickZ, setView} from './controls.js';
-import {tri} from './weights.js';
+import {pickZ} from './controls.js';
+import {tri, shares} from './weights.js';
 import {lbl, show} from './attract.js';
 import {keep} from './address.js';
 
@@ -37,17 +37,28 @@ export function readout() {
   $('rel').textContent = S.sel
     ? `${E[S.sel - 1][0]} is ${T[S.sel - 1].vis ? 'readable' : 'hidden'}${rel.length ? `, with ${rel.filter(z => T[z - 1].vis).length} of ${rel.length} ${colv() ? 'others in its column' : 'closest'}` : ''}.`
     : '';
-  $('lost').textContent = S.sel && !show && !T[S.sel - 1].vis ? `${E[S.sel - 1][1]} is out of sight from here.` : '';
+  // Turned towards us, not covered, and not zoomed or moved off the edge
+  const v = own(),
+    {r, u} = cam(S.az, S.el),
+    off = (p, a) => Math.abs(a.reduce((s, q, i) => s + q * (p[i] - v.o[i]), 0)) * K,
+    seen = t => t.vis && off(t.pts.c[0], r) < W / 2 && off(t.pts.c[0], u) < Hh / 2;
+  // The map of them gives way to the ribbon
+  const m = $('mini'),
+    every10 = (from, size) => Array.from({length: size / 10 + 1}, (_, i) => from + i * 10),
+    ys = every10(m.offsetTop, m.offsetHeight);
+  m.className = show || every10(m.offsetLeft, m.offsetWidth).some(x => ys.some(y => under(v, x, y))) ? 'away' : '';
+  T.forEach((t, i) => dots[i].classList.toggle('on', seen(t)));
+  $('lost').textContent = S.sel && !show && !seen(T[S.sel - 1]) ? `${E[S.sel - 1][1]} is out of sight from here.` : '';
   const cz = partner(),
     near8 = kin(),
     bg = hexbg();
   T.forEach((t, i) => {
     const e = cells[i];
-    const pv = S.view == 'prop',
-      m = pv ? (emph(t) < 0 ? -1 : 1) : S.view == 'col' || !S.sel ? (t.vis ? 1 : 0.22) : emph(t);
-    const c = pv ? rampRgb(emph(t)) : mixc(bg, col[L[t.b.l]], 0.08 + 0.92 * m);
-    e.style.background = m < 0 ? 'repeating-linear-gradient(135deg,var(--line) 0 2px,transparent 2px 4px)' : css(c);
-    e.style.color = m < 0 ? 'var(--soft)' : onTop(c);
+    // The ribbon's colours, faded as its shader does
+    const v = emph(t),
+      c = S.view == 'prop' ? rampRgb(v) : mixc(bg, col[L[t.b.l]], 0.14 + 0.86 * v);
+    e.style.background = v < 0 ? 'repeating-linear-gradient(135deg,var(--line) 0 2px,transparent 2px 4px)' : css(c);
+    e.style.color = v < 0 ? 'var(--soft)' : onTop(c);
     e.style.outline =
       S.sel == t.Z
         ? '2px solid var(--ink)'
@@ -59,11 +70,14 @@ export function readout() {
   });
 }
 // The school table: helium over neon, and the f block in two rows of its own
+const area = ({Z, q, b}) => `grid-area:${b.per + (b.l == 3 ? 3 : 0)}/${Z == 2 ? 18 : [1, 13, 3, 3][b.l] + q}`;
 $('map').innerHTML = T.map(
-  ({Z, q, b}) =>
-    `<i data-z="${Z}" title="${E[Z - 1][1]}" style="grid-area:${b.per + (b.l == 3 ? 3 : 0)}/${Z == 2 ? 18 : [1, 13, 3, 3][b.l] + q}">${E[Z - 1][0]}</i>`,
+  t => `<i data-z="${t.Z}" title="${E[t.Z - 1][1]}" style="${area(t)}">${E[t.Z - 1][0]}</i>`,
 ).join('');
-const cells = [...$('map').children];
+// The same table in miniature, on the ribbon's frame: which tiles are in sight
+$('mini').firstChild.innerHTML = T.map(t => `<i style="${area(t)}"></i>`).join('');
+const cells = [...$('map').children],
+  dots = [...$('mini').firstChild.children];
 // Element lists go by name, so that typing one finds it
 const options = ts =>
   ts
@@ -78,17 +92,21 @@ const put = (e, html) => {
     if (e.was !== html) e.innerHTML = e.was = html;
   },
   and = a => new Intl.ListFormat('en-GB').format(a);
+const called = () => S.sel && E[S.sel - 1][1].toLowerCase(),
+  option = (k, n) => `<option value="${k}">${n}</option>`;
 export function info() {
-  near();
-  // The two buttons above it can't show these
-  const by = {pet: VIEW.pet[0], prop: PROPS[S.prop][0].toLowerCase()}[S.view];
+  const c = called(),
+    view = k => option(k, c ? VIEW[k][1](c) : VIEW[k][0]);
   put(
-    $('viewnote'),
-    (by ? `Coloured by ${by}. ` : '') +
-      (S.sel || colv()
-        ? VIEW[S.view][1]
-        : 'Tap an element, or find one by name, and the ribbon shows how alike the others are.'),
+    $('view'),
+    view('col') +
+      view('sim') +
+      `<optgroup label="For chemists">${view('pet')}${Object.entries(PROPS)
+        .map(([k, p]) => option(k, p[0]))
+        .join('')}</optgroup>`,
   );
+  $('view').value = colouring();
+  near();
   $('msg').textContent = '';
   say('');
   keep();
@@ -127,8 +145,7 @@ export function near() {
     A = x ? E[x - 1][0] : '',
     y = partner();
   sum('like', y ? `${E[x - 1][1]} and ${E[y - 1][1].toLowerCase()}` : '');
-  sum('prop', S.view == 'prop' ? PROPS[S.prop][0] : '');
-  sum('mix', S.w.every(v => Math.abs(v - 1 / 3) < 0.01) ? 'Even' : S.w.map(v => Math.round(v * 100)).join(' / '));
+  sum('view', $('view').selectedOptions[0].text);
   sum('line', SRC[S.src][0]);
   $('films').firstChild.textContent = x ? 'Film the ride from ' + A : 'Surprise ride';
   sum('shape', S.h > S.H / 4 + 1e-6 ? 'Turns overlap' : `H ${S.H.toFixed(1)}, height ${S.h.toFixed(2)}`);
@@ -138,16 +155,28 @@ export function near() {
     if (y) why(x, y);
   }
   $('why').hidden = !y;
-  if (isOpen('prop')) legend();
-  if (isOpen('mix')) tri();
+  if (isOpen('view')) colours();
   if (isOpen('line')) audit();
-  $('cap').textContent =
-    'The usual table. Tap an element to select it. ' +
-    (S.view == 'prop'
-      ? 'Coloured as on the ribbon.'
-      : !colv() && x
-        ? 'Stronger colour means more similar, and the closest are outlined.'
-        : 'Faint ones are out of sight on the ribbon.');
+}
+// What the colouring means, and its settings. The mix is there only while changing it changes the colours
+function colours() {
+  const c = called(),
+    prop = S.view == 'prop',
+    none = c && !colv() && !nearest(sim);
+  $('viewnote').textContent = prop
+    ? 'Shaded by rank, so small differences still show. Hatched means no value.'
+    : none
+      ? `There is too little data to compare ${c} with the others, so their tiles are hatched.`
+      : c
+        ? VIEW[S.view][2](c)
+        : S.view == 'col'
+          ? 'Each block has a colour. Pick an element, and its column stands out.'
+          : 'Pick an element, and the ribbon shows how close the others are to it.';
+  $('key').hidden = prop;
+  $('props').hidden = !prop;
+  $('mix').hidden = S.view != 'sim' || !c || none;
+  if (prop) legend();
+  if (!$('mix').hidden) tri();
 }
 // Which of the closest are outlined on the ribbon, after the one compared with
 const thin = a => {
@@ -161,7 +190,7 @@ const thin = a => {
 };
 // The closest elements by Similarity, or along Pettifor's line when that colours the ribbon
 function like(x, y) {
-  const n = x && E[x - 1][1].toLowerCase(),
+  const n = called(),
     a = x ? ranked() : [],
     pet = S.view == 'pet';
   put(
@@ -178,7 +207,10 @@ function like(x, y) {
                 `<button data-z="${z}" class="chip" aria-pressed="${z == y}">${E[z - 1][1]} <small>${pct(v)}</small></button>`,
             )
             .join('') +
-          `</div><p class="soft">${pct(a[0][1])} means ${pet ? 'closer' : 'more alike'} than ${pct(a[0][1])}% of all pairs.${pet ? '' : ' Elements that usually carry different charges score lower, even close relatives such as gold and silver.'}</p>`,
+          `</div><p class="soft">${pct(a[0][1])} means ${pet ? 'closer' : 'more alike'} than ${pct(a[0][1])}% of all pairs.${pet ? '' : ' Elements that usually carry different charges score lower, even close relatives such as gold and silver.'}</p>` +
+          (S.view == 'sim' || S.w.every(v => Math.abs(v - 1 / 3) < 0.01)
+            ? ''
+            : `<p class="soft">Similarity scores use your own mix: ${and(AX.map(([n], i) => `${n.toLowerCase()} ${shares()[i]}%`))}. To change it, colour the ribbon by Similarity.</p>`),
   );
 }
 const SRC = {
@@ -186,7 +218,7 @@ const SRC = {
   sim: ['Our score', 'have the closest Similarity scores at the current balance'],
 };
 $('audit').innerHTML =
-  `<p class="soft">In 1984 David Pettifor put the elements in a single line, so that neighbours tend to form compounds with the same crystal structure. Here the line is bent into a ring, from helium round to hydrogen.</p><div class="row"><button data-v="pet">Colour the ribbon by it</button></div><p class="soft">Can one line keep all similar elements together? Each link joins two that are alike. A short link means the line keeps them close. A long, bold one means it pulls them apart.</p><p class="soft">Alike according to:</p><div class="row" id="src" role="group" aria-label="Alike according to">${Object.entries(
+  `<p class="soft">In 1984 David Pettifor put the elements in a single line, so that neighbours tend to form compounds with the same crystal structure. Here the line is bent into a ring, from helium round to hydrogen. To colour the ribbon by it, choose it under "Colour by".</p><p class="soft">Can one line keep all similar elements together? Each link joins two that are alike. A short link means the line keeps them close. A long, bold one means it pulls them apart.</p><p class="soft">Alike according to:</p><div class="row" id="src" role="group" aria-label="Alike according to">${Object.entries(
     SRC,
   )
     .map(([k, v]) => `<button data-src="${k}">${v[0]}</button>`)
@@ -254,9 +286,6 @@ function audit() {
   }
   $('ring').innerHTML = g;
   for (const b of $('src').children) b.setAttribute('aria-pressed', b.dataset.src == S.src);
-  $('audit')
-    .querySelector('[data-v]')
-    .setAttribute('aria-pressed', S.view == 'pet');
   const nf = own.filter(l => l[2] > LONG).length;
   $('ringnote').textContent =
     `These are the ${LK.length} pairs that ${SRC[S.src][1]}. The line keeps ${LK.length - far.length} of them within ${LONG} steps of each other and separates ${far.length || 'none'}.${x ? (own.length ? ` ${E[x - 1][0]} is in ${own.length} of them, and ${nf || 'none'} ${nf == 1 ? 'is' : 'are'} far apart.` : ` ${E[x - 1][0]} is in none of them.`) : ''}`;
@@ -270,7 +299,6 @@ function audit() {
 }
 $('audit').onclick = e => {
   const b = e.target.closest('button');
-  if (b?.dataset.v) return setView('pet');
   if (b?.dataset.src) {
     S.src = b.dataset.src;
     S.pair = 0;
@@ -298,8 +326,7 @@ $('audit').onclick = e => {
 // Legend for the property view: values sit at their rank, so the scale is even in elements, not in units
 function legend() {
   const {v, o, r} = RANK[S.prop],
-    [n, , f, d] = PROPS[S.prop],
-    on = S.view == 'prop',
+    [, , f, d] = PROPS[S.prop],
     q = [0, 0.25, 0.5, 0.75, 1],
     z = S.sel,
     x = z ? v[z - 1] : null,
@@ -308,16 +335,8 @@ function legend() {
     U = u ? E[u.Z - 1][0] : '';
   put(
     $('props'),
-    `<div class="row">` +
-      Object.entries(PROPS)
-        .map(([k, p]) => `<button data-p="${k}" aria-pressed="${on && k == S.prop}">${p[0]}</button>`)
-        .join('') +
-      '</div>' +
-      (on
-        ? `
- <div id="leg"><div style="background:linear-gradient(90deg,${[0, 0.25, 0.5, 0.75, 1].map(rampAt)})">${x == null ? '' : `<i style="left:${r[z - 1] * 100}%"></i>`}</div><p>${q.map(k => `<span>${f(o[Math.round(k * (o.length - 1))])}</span>`).join('')}</p></div>
- <p class="soft">${z ? (x == null ? `No value for ${A}${S.prop != 'grow' || !PD[z - 1] ? '' : u ? `, because it shares no common charge with ${U} that has a radius` : ', because nothing is above it in its block'}. ` : `${A}: ${f(x)}${u ? ' against ' + U : ''}. `) : ''}${d}</p><p class="soft links">Source: ${FROM[S.prop == 'grow' ? 'rad' : S.prop][2]}</p>`
-        : ''),
+    `<div id="leg"><div style="background:linear-gradient(90deg,${[0, 0.25, 0.5, 0.75, 1].map(rampAt)})">${x == null ? '' : `<i style="left:${r[z - 1] * 100}%"></i>`}</div><p>${q.map(k => `<span>${f(o[Math.round(k * (o.length - 1))])}</span>`).join('')}</p></div>
+ <p class="soft">${z ? (x == null ? `No value for ${A}${S.prop != 'grow' || !PD[z - 1] ? '' : u ? `, because it shares no common charge with ${U} that has a radius` : ', because nothing is above it in its block'}. ` : `${A}: ${f(x)}${u ? ' against ' + U : ''}. `) : ''}${d}</p><p class="soft links">Source: ${FROM[S.prop == 'grow' ? 'rad' : S.prop][2]}</p>`,
   );
   tabs($('props'));
 }
@@ -389,7 +408,6 @@ function why(x, y) {
 export function ui() {
   $('chem').innerHTML =
     `Stacked neighbours are closer than <b>${pct(stacked())}%</b> of pairs on average (chance is 50%).`;
-  $('key').hidden = S.view == 'prop';
   $('top').hidden = S.lay != 'conc';
   $('H').value = S.H;
   $('h').value = S.h;
@@ -404,12 +422,11 @@ export function ui() {
   $('clash').style.color = bad ? 'light-dark(#b3200f,#ff8a78)' : '';
   $('lay').value = S.lay;
   $('laynote').textContent = LAY[S.lay][1];
-  for (const [id, M, k, only = Object.keys(M)] of [
-    ['mode', MODE, 'mode'],
-    ['loop', LOOPS, 'loop'],
-    ['view', VIEW, 'view', ['col', 'sim']], // the others have buttons under For chemists
+  for (const [k, M] of [
+    ['mode', MODE],
+    ['loop', LOOPS],
   ])
-    $(id).innerHTML = only
+    $(k).innerHTML = Object.keys(M)
       .map(x => `<button data-k="${k}" data-v="${x}" aria-pressed="${S[k] == x}">${M[x][0]}</button>`)
       .join('');
   $('modenote').textContent = MODE[S.mode][1];

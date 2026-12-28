@@ -115,10 +115,38 @@ footer {
 #who {
   position: absolute;
   top: 8px;
-  left: 12px;
+  left: 8px;
   font-size: 20px;
   font-weight: 750;
   pointer-events: none;
+}
+/* Under the name, at the top, where most layouts are narrow */
+#mini {
+  position: absolute;
+  left: 8px;
+  top: 42px;
+  color: var(--soft);
+  font-size: 12px;
+  line-height: 1;
+  pointer-events: none;
+  /* Waits a little before it comes back, or it would flicker as the ribbon turns */
+  transition: opacity 0.3s 0.4s;
+}
+#mini.away {
+  opacity: 0;
+  transition-delay: 0s;
+}
+#mini div {
+  display: grid;
+  grid-template: repeat(7, 3px) 2px repeat(2, 3px) / repeat(18, 3px);
+  margin-bottom: 5px;
+}
+#mini i {
+  background: var(--ink);
+  opacity: 0.18;
+}
+#mini .on {
+  opacity: 1;
 }
 #zoom {
   position: absolute;
@@ -135,11 +163,14 @@ footer {
 }
 /* Sets the colours apart from the buttons that move the view: a gap, or a line of their own on a phone */
 #view {
+  /* Shrinks before the buttons after it wrap */
+  flex: 1 1 200px;
+  max-width: 340px;
   margin-right: 24px;
-}
-#viewh {
-  align-self: center;
   font-weight: 600;
+}
+#acts label {
+  align-self: center;
 }
 #help span:last-child {
   display: none;
@@ -207,7 +238,8 @@ footer {
   margin-bottom: 14px;
 }
 #pick label,
-#finder label {
+#finder label,
+#acts label {
   display: block;
   flex: none;
   font-weight: 600;
@@ -324,9 +356,6 @@ details details > summary {
 }
 #near .row {
   margin: 10px 0;
-}
-#viewnote:empty {
-  margin-top: -10px; /* takes back the gap */
 }
 #info {
   min-height: 92px;
@@ -505,6 +534,7 @@ thead th:last-child {
   font-variant-numeric: tabular-nums;
 }
 #weights {
+  margin-top: 12px;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
@@ -637,6 +667,7 @@ thead th:last-child {
   }
   #view {
     flex: 1 0 60%;
+    max-width: none;
     margin-right: 0;
   }
   #main .row button {
@@ -666,6 +697,10 @@ thead th:last-child {
   forced-color-adjust: none;
 }
 @media (forced-colors: active) {
+  #mini i {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
   button[aria-pressed='true'],
   .yes {
     /* Or a strip in the page's colour is painted behind the text, and hides it */
@@ -753,6 +788,13 @@ footer.links a {
 @media (min-width: 900px) {
   #who {
     display: none;
+  }
+  #mini {
+    top: 8px;
+  }
+  #mini div {
+    grid-template: repeat(7, 4px) 2px repeat(2, 4px) / repeat(18, 4px);
+    gap: 1px;
   }
   main {
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);

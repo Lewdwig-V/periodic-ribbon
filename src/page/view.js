@@ -1,9 +1,9 @@
-import {TAU} from '../model/elements.js';
+import {T, TAU} from '../model/elements.js';
 import {PD} from '../model/data.js';
 import {pettifor, alike} from '../model/similarity.js';
 import {S} from '../model/state.js';
-import {hull, bw, cx0, cy0, Zt} from '../model/layout.js';
-import {cam} from '../model/visibility.js';
+import {G, at, hull, bw, cx0, cy0, Zt} from '../model/layout.js';
+import {cam, cast} from '../model/visibility.js';
 import {cv, gl, U, prog, col, nv, nc} from './gl.js';
 import {readout} from './panels.js';
 import {show} from './attract.js';
@@ -90,6 +90,35 @@ export const own = () => {
     ip: 0,
     hf: Hh / 2 / K,
   };
+};
+// From straight above a ray slips between the walls, so take the uppermost tile whose edge is under the tap
+const below = p => {
+  for (const g of G)
+    for (let i = 0; i < g.n; i++)
+      if (g.tiles[i])
+        for (let j = 0; j < 9; j++) {
+          const a = at(g, (i + (j + 0.5) / 9) / g.n);
+          if (Math.hypot(a[0] - p[0], a[1] - p[1]) < 0.2) return T[g.tiles[i] - 1];
+        }
+  return null;
+};
+// The tile a camera shows at a point of the canvas. In flight the camera has perspective (ip), so rays meet at its eye
+export const under = ({az, el, ro, o, ip, hf}, x, y) => {
+  const c = cam(az, el),
+    X = ((x - W / 2) * hf * 2) / Hh,
+    Y = ((Hh / 2 - y) * hf * 2) / Hh,
+    C = Math.cos(ro),
+    Z = Math.sin(ro),
+    off = [0, 1, 2].map(i => c.r[i] * (X * C - Y * Z) + c.u[i] * (X * Z + Y * C)),
+    p = off.map((q, i) => q + o[i]);
+  return !ip && el > 1.5
+    ? below(p)
+    : cast(
+        p,
+        c.d.map((q, i) => q - off[i] * ip),
+        true,
+        ip ? 0.99 / ip : undefined,
+      );
 };
 export function draw() {
   if (!show) render(own());

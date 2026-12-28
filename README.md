@@ -14,13 +14,15 @@ Use the [live version](https://lewdwig-v.github.io/periodic-ribbon/), or downloa
 
 - **Path:** start at H, at the top, and follow the ribbon down in atomic-number order to Og.
 - **Layout:** pick one of the seven from the menu above the ribbon, or step through them with the arrows. Each is named by its shape, and its caption starts with what it shows best. "What is it like?" compares elements, and the specialist parts are together under "For chemists".
+- **Colours:** the "Colour by" menu under the ribbon is the only thing that changes how it is coloured. The "Colours" section says what the colours mean and holds their settings, if they have any. The flat table always has the ribbon's colours.
 - **Finding an element:** tap its tile, choose it by name, or tap it in the flat table, which is the usual 18-column one. If its tile is out of sight, the ribbon turns to show it.
+- **In sight:** the small map in the corner of the ribbon's frame is the flat table in miniature. Dark cells are the tiles you can see from here. The faint ones face away, or are covered or off the edge. The map fades out while the ribbon is behind it.
 - **Sharing:** the page's address keeps the layout, the selected element and the colours, so send it to show someone what you see. The mix, the ribbon's shape and the viewing angle aren't in it.
-- **Families:** with colours set to Column, tapping a tile highlights the elements stacked in line with it. Which elements those are depends on the layout.
-- **Colour:** red is the s block, blue is p, yellow is d and magenta is f. Darker tiles are the inside of the ribbon, seen on the far side of a loop.
-- **Shading:** in Similarity and Pettifor views, stronger colour means closer to the selected element. In Property view, one blue scale replaces the block colours. Hatched tiles have no usable data.
-- **Outlines:** a thick outline marks the selected element, and a dashed one the element it is being compared with. In Similarity and Pettifor views, a thin outline marks the rest of its eight closest relatives, because brightness alone is hard to judge. Matches under 30% aren't outlined, which at the default balance only affects helium and neon. With one weight turned right up, many elements can tie for eighth place. Then all of them are outlined, unless that is more than half the table: hydrogen has no ionic radius, so by size alone 92 elements tie for closest to it, and none of them is outlined.
-- **Brightness is not the raw score.** In Similarity view, for an element with a crowd of close relatives, such as lead, the score is cubed so the nearest stand out. For one with few, such as fluorine, the curve eases towards a straight line, or chlorine and bromine would all but vanish. So compare brightness within one selection, and percentages between selections. Pettifor's scale is evenly spaced, so there the score is always cubed. In dark mode, faded yellow tiles look brown, because that is what dark yellow is.
+- **Families:** coloured by column, as at the start, tapping a tile highlights the elements stacked in line with it. Which elements those are depends on the layout.
+- **Blocks:** red is the s block, blue is p, yellow is d and magenta is f. Darker tiles are the inside of the ribbon, seen on the far side of a loop.
+- **Shading:** coloured by similarity or by Pettifor's line, stronger colour means closer to the selected element. Coloured by a property, one blue scale replaces the block colours. Hatched tiles have no usable data.
+- **Outlines:** a thick outline marks the selected element, and a dashed one the element it is being compared with. Coloured by similarity or by Pettifor's line, a thin outline marks the rest of its eight closest relatives, because brightness alone is hard to judge. Matches under 30% aren't outlined, which at the default balance only affects helium and neon. With one weight turned right up, many elements can tie for eighth place. Then all of them are outlined, unless that is more than half the table: hydrogen has no ionic radius, so by size alone 92 elements tie for closest to it, and none of them is outlined.
+- **Brightness is not the raw score.** Coloured by similarity, for an element with a crowd of close relatives, such as lead, the score is cubed so the nearest stand out. For one with few, such as fluorine, the curve eases towards a straight line, or chlorine and bromine would all but vanish. So compare brightness within one selection, and percentages between selections. Pettifor's scale is evenly spaced, so there the score is always cubed. In dark mode, faded yellow tiles look brown, because that is what dark yellow is.
 - **Dot beside the atomic number:** the element's accepted ground state differs from idealised filling.
 - **Dotted outline:** ribbon that carries no element.
 
@@ -70,12 +72,12 @@ Six other layouts are included, five of them after historical designs. Tiles rea
 
 ## Highlighting
 
-"Column" and "Similarity" are under the ribbon. The other two are under "For chemists". While one of those is in use, the line under the buttons names it.
+The "Colour by" menu has ten choices: Column, Similarity, and for chemists Pettifor's line and seven properties. The first three are about the selected element, so the menu names it: "Similarity to gold". Selecting another element never changes the choice.
 
 - **Column:** same block, same position in it.
-- **Similarity:** distance over three axes, balanced by dragging a dot in a triangle, under "What counts as similar?". *Bonding* is valence (signed electron count from the nearest closed shell) and common oxidation states. *Electron hold* is Pauling electronegativity and first ionisation energy. *Size* is ionic radius, compared by ratio. The triangle works like a colour gamut chart: each corner is one axis, the white point is an even balance, and the dot shows the closest element for that mix. Lines mark where the closest element changes.
-- **Pettifor:** distance along [Pettifor's chemical scale](https://doi.org/10.1016/0038-1098(84)90765-8) (1984), elements 1 to 103. He ordered the elements empirically so that AB compounds with the same crystal structure group together.
-- **Property:** electronegativity, ionic radius, growth from above, ionisation energy, polarisability, s–p gap or highest common oxidation state, coloured by rank so that small trends stay visible.
+- **Similarity:** distance over three axes, balanced by dragging a dot in a triangle. That is in the "Colours" section, once the ribbon is coloured by similarity to an element that has scores. *Bonding* is valence (signed electron count from the nearest closed shell) and common oxidation states. *Electron hold* is Pauling electronegativity and first ionisation energy. *Size* is ionic radius, compared by ratio. The triangle works like a colour gamut chart: each corner is one axis, the white point is an even balance, and the dot shows the closest element for that mix. Lines mark where the closest element changes.
+- **Pettifor's line:** distance along [Pettifor's chemical scale](https://doi.org/10.1016/0038-1098(84)90765-8) (1984), elements 1 to 103. He ordered the elements empirically so that AB compounds with the same crystal structure group together.
+- **A property:** electronegativity, ionic radius, growth from above, ionisation energy, polarisability, s–p gap or highest common oxidation state, coloured by rank so that small trends stay visible.
 
 Similarity and Pettifor scores are percentiles: 88 means closer than 88% of all comparable pairs. Shading exaggerates the top of that scale so close matches stand out.
 
@@ -89,7 +91,7 @@ Concentric rings also has a "Top view", which looks straight down on its plan. O
 
 ## The lanthanide contraction
 
-*Growth from above*, one of the Property colours, compares each ion's radius with the element one period up in the same block, at the charges they share. The 5d row turns pale straight after the f loop, with nothing tuned to make it happen:
+*Growth from above*, one of the properties to colour by, compares each ion's radius with the element one period up in the same block, at the charges they share. The 5d row turns pale straight after the f loop, with nothing tuned to make it happen:
 
 | Step | Average growth | Without group 3 |
 |---|---|---|
