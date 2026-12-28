@@ -172,7 +172,7 @@ async function open(width, height, {motion = false, contrast = false, url = PAGE
       ),
     async drag([x, y], [X, Y], button = 'left', modifiers = 0) {
       const o = {button, modifiers, clickCount: 1},
-        buttons = {left: 1, right: 2}[button];
+        buttons = {left: 1, right: 2, middle: 4}[button];
       await mouse('mousePressed', x, y, {...o, buttons});
       for (let i = 1; i <= 4; i++)
         await mouse('mouseMoved', x + ((X - x) * i) / 4, y + ((Y - y) * i) / 4, {...o, buttons});
@@ -297,6 +297,26 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
             panes: [...document.querySelectorAll('#secs > div > details')].map(d => d.getBoundingClientRect().left),
             wide: document.documentElement.scrollWidth,
             view: document.documentElement.clientWidth,
+            key: box('#hues').height > 0,
+            // The label may not slide under the arrows
+            label:
+              document.querySelector('#pick label').scrollWidth <= document.querySelector('#pick label').clientWidth,
+            // Room left beside the longest name in the menu of layouts, less its arrow
+            spare: (() => {
+              const l = document.querySelector('#lay'),
+                s = getComputedStyle(l),
+                x = document.createElement('canvas').getContext('2d');
+              x.font = s.font;
+              return (
+                innerWidth - // a phone's scrollbar takes no room, but this one's does
+                document.documentElement.clientWidth +
+                l.clientWidth -
+                parseFloat(s.paddingLeft) -
+                parseFloat(s.paddingRight) -
+                20 -
+                Math.max(...[...l.options].map(o => x.measureText(o.text).width))
+              );
+            })(),
           };
         });
       await p.close();
@@ -304,8 +324,9 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
       assert.ok(r.wide <= r.view, `${w}: scrolls sideways`);
       return {...r, columns: new Set(r.panes).size};
     };
-    const [phone, enlarged, tablet, laptop, desk, ultra] = await Promise.all(
+    const [narrow, phone, enlarged, tablet, laptop, desk, ultra] = await Promise.all(
       [
+        [320, 600], // the narrowest, and a laptop at 400%
         [390, 844],
         [720, 390], // a 1440 by 780 window with the browser at 200%
         [820, 1180],
@@ -315,6 +336,10 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
       ].map(q => look(...q)),
     );
     for (const r of [phone, enlarged, tablet]) assert.ok(r.side.top > r.main.bottom && r.columns === 1);
+    for (const r of [narrow, phone, laptop]) assert.ok(r.label);
+    for (const r of [phone, tablet, laptop])
+      assert.ok(r.spare > 0, `${r.view}: a layout's name is cut off by ${-r.spare}`);
+    assert.deepEqual([phone.key, laptop.key], [true, false]);
     near(phone.stage.height, 0.6 * 844, 1);
     near(enlarged.stage.height, 0.9 * 390, 1);
     near(tablet.stage.height, 620, 1);
@@ -340,6 +365,16 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     near(b.az, a.az - 60 * 0.009);
     near(b.el, a.el - 30 * 0.007);
     assert.deepEqual([b.px, b.py], [0, 0]);
+    // The middle button turns it too, without the browser's own scrolling, which starts at the press
+    await p.run(() => {
+      self.presses = [];
+      addEventListener('mousedown', e => presses.push(e.defaultPrevented));
+    });
+    await p.drag(from, to, 'middle');
+    near((await p.state()).az, b.az - 60 * 0.009);
+    await p.drag(to, from);
+    assert.deepEqual(await p.run(() => self.presses), [true, false]);
+    b = await p.state();
     for (const [button, shift] of [
       ['right', 0],
       ['left', 8],
@@ -735,6 +770,16 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
         );
         assert.deepEqual(did, Array(2).fill(held === 'no key'), `${q}, ${held}`);
       }
+    // With Shift they move it instead, the way they point
+    const {az, el, px, py} = await p.state();
+    await p.run(() => {
+      for (const key of ['ArrowRight', 'ArrowRight', 'ArrowUp'])
+        document.querySelector('#c').dispatchEvent(new KeyboardEvent('keydown', {key, shiftKey: true}));
+    });
+    const b = await p.state();
+    assert.deepEqual([b.az, b.el], [az, el]);
+    near(b.px, px + 80);
+    near(b.py, py - 40);
     await p.close();
   });
 
@@ -978,6 +1023,21 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     assert.equal(await said(), 'Bonding 38%, Electron hold 31%, Size 31%. Closest to gold: copper.');
     await p.click('#map [data-z="80"]');
     assert.equal(await said(), ''); // the element's own card is read out instead
+    // With a property, its value too, but only when that is news
+    await p.choose('#view', 'en');
+    assert.equal(await said(), 'Electronegativity: 2.00.');
+    await p.click('#map [data-z="10"]');
+    assert.equal(await said(), 'Electronegativity: no value.');
+    await p.choose('#lay', 'cro');
+    assert.equal(await said(), '');
+    await p.click('#map [data-z="80"]');
+    // Both ride buttons
+    for (const q of ['#board', '#demo']) {
+      await p.click(q);
+      assert.equal(await said(), 'The ride has started. Press Escape to stop.');
+      await p.click('#demo');
+      assert.equal(await said(), 'The ride has stopped.');
+    }
     assert.deepEqual(await Promise.all(['#demo', '[data-film="ride"]'].map(p.text)), [
       'Ride from Hg',
       'Film the ride from Hg',
@@ -1271,6 +1331,11 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.click('#map [data-z="82"]');
     await p.until('the next train', () => document.querySelector('#demo').textContent === 'Stop');
     assert.equal((await p.state()).sel, 82);
+    // Escape in the Reset box shuts that, not the ride
+    await p.click('#reset');
+    await p.key('#ask', 'Escape');
+    assert.equal(await p.text('#demo'), 'Stop');
+    await p.click('#ask [value="no"]');
     await p.key('body', 'Escape');
     await p.until(
       'landing',
@@ -1355,6 +1420,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     assert.equal(await p.run(() => document.querySelector('#studio').open), true);
     assert.equal(await p.text('#studioh'), 'Ride from Au');
     assert.equal(await p.run(() => document.activeElement.id), 'studioc');
+    assert.equal(await p.run(() => document.querySelector('#mini').className), 'away');
     await sleep(300);
     await p.click('#studioc');
     await p.until('the dialog to shut', () => !document.querySelector('#studio').open);

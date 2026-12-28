@@ -15,6 +15,7 @@ Use the [live version](https://lewdwig-v.github.io/periodic-ribbon/), or downloa
 - **Path:** start at H, at the top, and follow the ribbon down in atomic-number order to Og.
 - **Layout:** pick one of the seven from the menu above the ribbon, or step through them with the arrows. Each is named by its shape, and its caption starts with what it shows best. "What is it like?" compares elements, and the specialist parts are together under "For chemists".
 - **Colours:** the "Colour by" menu under the ribbon is the only thing that changes how it is coloured. The "Colours" section says what the colours mean and holds their settings, if they have any. The flat table always has the ribbon's colours.
+- **Moving it:** drag or use the arrow keys to turn the ribbon. Hold Shift, or drag with the right button or two fingers, to move it. Scroll or pinch to zoom.
 - **Finding an element:** tap its tile, choose it by name, or tap it in the flat table, which is the usual 18-column one. If its tile is out of sight, the ribbon turns to show it.
 - **In sight:** the small map in the corner of the ribbon's frame is the flat table in miniature. Dark cells are the tiles you can see from here. The faint ones face away, or are covered or off the edge. A ring marks the selected element, filled only while it is in sight. The map fades out while the ribbon is behind it.
 - **Sharing:** the page's address keeps the layout, the selected element, the colours and the similarity mix, so send it to show someone what you see. The ribbon's shape and the viewing angle aren't in it.

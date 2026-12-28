@@ -194,6 +194,19 @@ footer {
     display: inline;
   }
 }
+/* A short key, for where the Colours section is far below the ribbon */
+#hues :is(i, b) {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-left: 8px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+#hues b {
+  width: 96px;
+  margin-right: 8px;
+}
 #key {
   display: flex;
   flex-wrap: wrap;
@@ -307,6 +320,11 @@ summary::before {
 }
 details[open] > summary::before {
   transform: rotate(45deg);
+}
+summary h2,
+summary h3 {
+  margin: 0;
+  font: inherit;
 }
 summary small {
   margin-left: auto;
@@ -662,19 +680,15 @@ thead th:last-child {
     flex-wrap: wrap;
   }
   #pick label {
-    flex: 1;
+    flex: 1 0 auto;
   }
   #reset {
     order: 1;
   }
   #lay {
     order: 2;
-    flex: 1 1 calc(100% - 104px);
+    flex-basis: 100%;
     padding-inline: 10px 4px;
-  }
-  #prev,
-  #next {
-    order: 3;
   }
   #main .row {
     gap: 6px;
@@ -707,6 +721,7 @@ thead th:last-child {
 .bar,
 #leg div,
 .ax i,
+#hues :is(i, b),
 #key li::before {
   forced-color-adjust: none;
 }
@@ -800,7 +815,8 @@ footer.links a {
   }
 }
 @media (min-width: 900px) {
-  #who {
+  #who,
+  #hues {
     display: none;
   }
   #mini {

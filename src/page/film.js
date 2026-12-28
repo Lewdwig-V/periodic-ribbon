@@ -5,6 +5,7 @@ import {clip} from '../model/tour.js';
 import {mp4} from '../model/mp4.js';
 import {cv, gl} from './gl.js';
 import {render, draw} from './view.js';
+import {readout} from './panels.js';
 import {stop, drop, an, nextDoor} from './attract.js';
 
 // Save a video. Each frame is drawn and encoded in turn, however long that takes, so none is dropped. The dialog is modal, so nothing can change meanwhile
@@ -97,6 +98,7 @@ async function film(kind) {
   $('studiob').value = 0;
   $('studio').showModal();
   cv.style.objectFit = 'contain';
+  readout(); // hides the map, which would show the view from before
   const me = (job = {
     tell: k => {
       $('studiob').value = k;
