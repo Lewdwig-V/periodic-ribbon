@@ -84,13 +84,20 @@ let job = null,
   url;
 const say = t => ($('studiop').textContent = t),
   part = (id, on) => ($(id).hidden = !on),
-  // The box that shows what is made
-  box = name => {
+  // The box that shows what is made. `shut` runs once it is closed. The browser can tell of that so late that the box is
+  // open again, so opening it finishes the time before first
+  box = (name, shut) => {
+    $('studio').onclose?.();
     $('studioh').textContent = name;
     for (const q of ['studiob', 'studiov', 'studioi', 'studios', 'studiod']) part(q);
     say('Getting ready…');
     $('studioc').textContent = 'Close';
     $('studio').showModal();
+    $('studio').onclose = () => {
+      if ($('studio').open) return;
+      if (url) URL.revokeObjectURL(url);
+      shut();
+    };
   },
   // Shows it, in an image or a video, and hands it over
   give = (blob, name, i) => {
@@ -115,14 +122,12 @@ async function picture() {
   render(v, size);
   const copy = new Promise(r => cv.toBlob(r)); // now, because the browser clears the drawing after this turn
   render(v);
-  box('Picture');
   let off;
-  $('studio').onclose = () => {
+  box('Picture', () => {
     off = true;
     $('studioi').removeAttribute('src');
-    if (url) URL.revokeObjectURL(url);
     draw(); // brings the map back
-  };
+  });
   const b = await copy;
   if (off) return;
   if (!b) return say('That didn’t work. The browser may be short of memory.');
@@ -135,7 +140,16 @@ async function film(kind) {
   cancelAnimationFrame(an);
   const from = S.sel || nextDoor(),
     name = kind == 'show' ? 'Whole show' : 'Ride from ' + E[from - 1][0];
-  box(name);
+  box(name, () => {
+    me.off = true;
+    $('studiov').removeAttribute('src');
+    $('studiov').load();
+    if (job == me) {
+      job = null;
+      cv.style.objectFit = '';
+      draw();
+    }
+  });
   $('studioc').textContent = 'Cancel';
   part('studiob', 1);
   $('studiob').value = 0;
@@ -149,17 +163,6 @@ async function film(kind) {
       if (t != $('studiop').textContent) say(t);
     },
   });
-  $('studio').onclose = () => {
-    me.off = true;
-    $('studiov').removeAttribute('src');
-    $('studiov').load();
-    if (url) URL.revokeObjectURL(url);
-    if (job == me) {
-      job = null;
-      cv.style.objectFit = '';
-      draw();
-    }
-  };
   await pause();
   let b,
     why = '';

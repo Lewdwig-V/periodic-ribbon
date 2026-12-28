@@ -3501,12 +3501,18 @@ footer.links a {
   var url;
   var say2 = (t) => $("studiop").textContent = t;
   var part = (id, on) => $(id).hidden = !on;
-  var box = (name) => {
+  var box = (name, shut) => {
+    $("studio").onclose?.();
     $("studioh").textContent = name;
     for (const q2 of ["studiob", "studiov", "studioi", "studios", "studiod"]) part(q2);
     say2("Getting ready…");
     $("studioc").textContent = "Close";
     $("studio").showModal();
+    $("studio").onclose = () => {
+      if ($("studio").open) return;
+      if (url) URL.revokeObjectURL(url);
+      shut();
+    };
   };
   var give = (blob, name, i) => {
     const { type } = blob, file = new File([blob], `periodic-ribbon-${name.toLowerCase().replace(/ /g, "-")}.${type.split("/")[1]}`, { type });
@@ -3527,14 +3533,12 @@ footer.links a {
     render(v, size);
     const copy = new Promise((r) => cv.toBlob(r));
     render(v);
-    box("Picture");
     let off;
-    $("studio").onclose = () => {
+    box("Picture", () => {
       off = true;
       $("studioi").removeAttribute("src");
-      if (url) URL.revokeObjectURL(url);
       draw();
-    };
+    });
     const b = await copy;
     if (off) return;
     if (!b) return say2("That didn’t work. The browser may be short of memory.");
@@ -3546,7 +3550,16 @@ footer.links a {
     drop();
     cancelAnimationFrame(an);
     const from2 = S.sel || nextDoor(), name = kind == "show" ? "Whole show" : "Ride from " + E[from2 - 1][0];
-    box(name);
+    box(name, () => {
+      me.off = true;
+      $("studiov").removeAttribute("src");
+      $("studiov").load();
+      if (job == me) {
+        job = null;
+        cv.style.objectFit = "";
+        draw();
+      }
+    });
     $("studioc").textContent = "Cancel";
     part("studiob", 1);
     $("studiob").value = 0;
@@ -3557,17 +3570,6 @@ footer.links a {
         $("studiob").value = k;
         const t = `Filming, ${Math.floor(k * 4) * 25}%. Keep this page in view.`;
         if (t != $("studiop").textContent) say2(t);
-      }
-    };
-    $("studio").onclose = () => {
-      me.off = true;
-      $("studiov").removeAttribute("src");
-      $("studiov").load();
-      if (url) URL.revokeObjectURL(url);
-      if (job == me) {
-        job = null;
-        cv.style.objectFit = "";
-        draw();
       }
     };
     await pause();

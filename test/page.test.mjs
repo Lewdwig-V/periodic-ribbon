@@ -1690,9 +1690,8 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await sleep(300);
     await p.click('#studioc');
     await p.until('the dialog to shut', () => !document.querySelector('#studio').open);
-    await sleep(300);
+    await p.until('the page', () => !document.querySelector('#c').style.objectFit); // a slow computer finishes its frame first
     assert.deepEqual(await p.state(), a);
-    assert.equal(await p.run(() => document.querySelector('#c').style.objectFit), '');
     await p.close();
   });
 
@@ -1723,8 +1722,14 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
         return n;
       });
       assert.equal(n > 300, grid, `${kind}: ${n} pixels of grid`);
-      await p.until('the page', () => !document.querySelector('#studio').open);
     }
+    // Closed and opened again before the browser has told of the closing, it films all the same
+    await p.run(() => {
+      for (const q of ['[data-film="ride"]', '#studioc', '[data-film="show"]']) document.querySelector(q).click();
+    });
+    await p.until('the second film', () => /enough/.test(document.querySelector('#studiop').textContent));
+    assert.equal(await p.text('#studioh'), 'Whole show');
+    assert.equal(await p.run(() => self.lines < 300), true);
     await p.close();
   });
 
