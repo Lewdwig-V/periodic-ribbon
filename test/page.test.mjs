@@ -560,7 +560,9 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     const p = await open(1366, 800),
       lit = async () => {
         await drawn(p);
-        return p.run(() => [...document.querySelectorAll('#mini i')].flatMap((e, i) => (e.className ? i + 1 : [])));
+        return p.run(() =>
+          [...document.querySelectorAll('#mini i')].flatMap((e, i) => (e.classList.contains('on') ? i + 1 : [])),
+        );
       },
       facing = () => p.run(() => (PT.score(PT.S.az, PT.S.el), PT.T.filter(t => t.vis).map(t => t.Z)));
     const all = await lit();
@@ -602,6 +604,18 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     assert.equal(await shown(), 0);
     await p.drag(mini, [x, y], 'right');
     assert.equal(await shown(), 1);
+    // It marks the selected element, and a tap on it isn't one on empty space, which would clear that
+    await p.click('#map [data-z="1"]');
+    await p.drag(mini, mini);
+    assert.equal((await p.state()).sel, 1);
+    const marked = () => p.run(() => [...document.querySelectorAll('#mini .sel')].map(e => e.classList.contains('on')));
+    assert.deepEqual(await marked(), [true]);
+    assert.match(await p.text('#rel'), /^H is in sight/);
+    await p.drag([x, y], [x, y - 200], 'right');
+    await drawn(p);
+    assert.deepEqual(await marked(), [false]);
+    assert.match(await p.text('#rel'), /^H is out of sight/);
+    await p.set({px: 0, py: 0});
     await p.click('#demo');
     assert.equal(await shown(), 0);
     await p.key('body', 'Escape');
@@ -820,6 +834,9 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
       await p.text('#vals'),
       /Neon and europium have no electronegativity value.*Noble gases form no simple ions/,
     );
+    await p.click('#map [data-z="83"]');
+    await p.choose('#cmp', '28');
+    assert.match(await p.text('#vals tbody tr'), /^Outer electrons3 short of full10$/);
     // The accepted electrons come first, then what the rule predicts
     await p.click('#map [data-z="79"]');
     assert.match(
@@ -1132,6 +1149,59 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.close();
   });
 
+  test('a new layout opens in the middle of its frame, where it can be read', async () => {
+    const p = await open(1366, 800);
+    await p.choose('#lay', 'conc');
+    await p.click('#top');
+    await p.until('the view from above', () => PT.S.el > 1.5);
+    await p.drag([400, 400], [900, 700], 'right');
+    assert.ok((await p.state()).px > 100);
+    await p.click('#next');
+    const {px, py, el} = await p.state();
+    assert.deepEqual([px, py, el], [0, 0, 0.3]);
+    // Any other angle is kept, to compare layouts from the same side
+    await p.drag([400, 400], [460, 440]);
+    const {az, el: tilted} = await p.state();
+    await p.click('#next');
+    assert.deepEqual((({az, el}) => [az, el])(await p.state()), [az, tilted]);
+    await p.close();
+    // A turn to the view from above doesn't carry on into the next layout
+    const q = await open(1366, 800, {motion: true});
+    await q.choose('#lay', 'conc');
+    await q.click('#top');
+    await sleep(200);
+    await q.click('#next');
+    const {el: then} = await q.state();
+    await sleep(700);
+    assert.equal((await q.state()).el, then);
+    assert.ok(then < 1.25);
+    await q.close();
+  });
+
+  test('without WebGL it says why, with nothing over the words, and the flat table works', async () => {
+    const p = await open(390, 760, {
+      first:
+        '{const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) {return k == "webgl" ? null : get.call(this, k, ...a);};}',
+    });
+    await p.click('#map [data-z="79"]');
+    const [words, over] = await p.run(() => {
+      const r = document.createRange();
+      r.selectNodeContents(document.querySelector('#stage').firstChild);
+      const a = r.getBoundingClientRect();
+      return [
+        r.toString(),
+        ['#who', '#mini', '#zoom'].filter(q => {
+          const b = document.querySelector(q).getBoundingClientRect();
+          return b.width && b.height && b.left < a.right && b.right > a.left && b.top < a.bottom && b.bottom > a.top;
+        }),
+      ];
+    });
+    assert.match(words, /needs WebGL/);
+    assert.deepEqual(over, []);
+    assert.match(await p.text('#info h2'), /gold/);
+    await p.close();
+  });
+
   test('ribbon shape: warns when turns overlap, and offers clothoids', async () => {
     const p = await open(1366, 800),
       slide = (q, v) =>
@@ -1284,6 +1354,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.click('#films [data-film="ride"]');
     assert.equal(await p.run(() => document.querySelector('#studio').open), true);
     assert.equal(await p.text('#studioh'), 'Ride from Au');
+    assert.equal(await p.run(() => document.activeElement.id), 'studioc');
     await sleep(300);
     await p.click('#studioc');
     await p.until('the dialog to shut', () => !document.querySelector('#studio').open);
@@ -1296,11 +1367,20 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
   test('films a whole ride, into a video that plays to its end', async () => {
     const p = await open(1366, 800);
     await p.click('#map [data-z="82"]');
+    await p.run(() => {
+      self.heard = [];
+      new MutationObserver(() => heard.push(document.querySelector('#studiop').textContent)).observe(
+        document.querySelector('#studiop'),
+        {childList: true},
+      );
+    });
     await p.click('#films [data-film="ride"]');
     await p.run(async () => {
       while (document.querySelector('#studioc').textContent !== 'Close') await new Promise(r => setTimeout(r, 250));
     });
-    assert.match(await p.text('#studiop'), /^\d+\.\d MB, 720p, 60 frames a second\.$/);
+    assert.match(await p.text('#studiop'), /^Your video is ready: \d+\.\d MB, 720p, 60 frames a second\.$/);
+    const heard = await p.run(() => self.heard);
+    assert.equal(heard.length, 6, heard.join(' ')); // getting ready, four quarters, and the result
     await p.until('the video to play', () => document.querySelector('#studiov').currentTime > 0);
     const v = await p.run(async () => {
       const v = document.querySelector('#studiov');

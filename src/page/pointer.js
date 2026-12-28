@@ -16,6 +16,12 @@ const near = (v, x, y) => {
       if (t) return t;
     }
 };
+// The map lets drags through to the ribbon, but a tap on it isn't a tap on empty space
+const onMap = e => {
+  const m = $('mini'),
+    b = m.getBoundingClientRect();
+  return !m.className && e.clientX > b.left && e.clientX < b.right && e.clientY > b.top && e.clientY < b.bottom;
+};
 const P = new Map();
 let moved = 0,
   from,
@@ -68,7 +74,7 @@ cv.onpointerup = e => {
   if (P.size == 1 && moved < 8) {
     // A tap in flight takes the tile that was passing, and lands where it shows
     const t = flew ? passing : near(own(), e.offsetX, e.offsetY);
-    if (t || !flew) pickZ(t ? t.Z : 0);
+    if (t || !(flew || onMap(e))) pickZ(t ? t.Z : 0);
     if (t && flew) face();
   }
   P.delete(e.pointerId);

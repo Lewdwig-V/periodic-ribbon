@@ -100,7 +100,9 @@ async function film(kind) {
   const me = (job = {
     tell: k => {
       $('studiob').value = k;
-      say(`Filming, ${Math.round(k * 100)}%. Keep this page in view.`);
+      // In quarters, because screen readers read out every change. The bar shows the rest
+      const t = `Filming, ${Math.floor(k * 4) * 25}%. Keep this page in view.`;
+      if (t != $('studiop').textContent) say(t);
     },
   });
   $('studio').onclose = () => {
@@ -143,7 +145,7 @@ async function film(kind) {
   v.src = url;
   part('studiov', 1);
   v.play().catch(() => {});
-  say(`${(b.size / 1e6).toFixed(1)} MB, 720p, 60 frames a second.`);
+  say(`Your video is ready: ${(b.size / 1e6).toFixed(1)} MB, 720p, 60 frames a second.`);
   $('studiod').href = url;
   $('studiod').download = file.name;
   part('studiod', 1);

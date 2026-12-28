@@ -24,7 +24,7 @@ export const LAY = {
   pair: ['Paired lobes', 'Shows the four blocks most clearly: s and d on one side of the spine, p and f on the other.'],
   three: [
     'Three lobes (Mazurs, 1974)',
-    'Shows the main groups as one loop of eight, so each noble gas runs straight into the next alkali metal, and H and He sit over F and Ne. The transition metals and the f block have a lobe each. After Edward Mazurs’ redrawing of Janet. Roy Alexander’s 3D table of 1965 loops out its d and f blocks in a similar way.',
+    'Shows the main groups as one loop of eight, so each noble gas runs straight into the next alkali metal, and H and He sit over F and Ne. The d and f blocks have a lobe each. After Edward Mazurs’ redrawing of Janet. Roy Alexander’s 3D table of 1965 loops out its d and f blocks in a similar way.',
   ],
   four: [
     'Four lobes (Janet, 1928)',
@@ -44,7 +44,7 @@ export const LAY = {
   ],
   cro: [
     'Figure of eight (Crookes, 1898)',
-    'Shows the most elements at once, with seven to a lobe. Noble gases and the iron, ruthenium and osmium triads sit at the crossing. He spaced heights by atomic weight; this uses equal steps. The lanthanides, actinides and blanks are our extension.',
+    'Shows the most elements at once, with seven to a lobe. Noble gases and the iron, ruthenium and osmium triads sit at the crossing. Crookes spaced heights by atomic weight; this uses equal steps. The lanthanides, actinides and blanks are our extension.',
   ],
 };
 // Its name in the menu, without an element and with one, then what the colours mean with one

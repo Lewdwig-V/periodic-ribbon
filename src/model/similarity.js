@@ -5,7 +5,7 @@ import {S} from './state.js';
 // Three axes. Electronegativity and ionisation energy are near-duplicates (r = 0.91), so they share one weight, as do valence and oxidation states
 // Colours are light primaries: they add up to neutral, so an even balance is the white point
 export const AX = [
-  ['Bonding', 'valence, oxidation states', [22, 160, 133]],
+  ['Bonding', 'outer electrons, oxidation states', [22, 160, 133]],
   ['Electron hold', 'electronegativity, ionisation energy', [224, 118, 26]],
   ['Size', 'ionic radius', [128, 103, 224]],
 ];

@@ -17,8 +17,12 @@ const GROUPS = [
 $('lay').innerHTML = GROUPS.map(
   ([n, k]) => `<optgroup label="${n}">${k.map(x => `<option value="${x}">${LAY[x][0]}</option>`).join('')}</optgroup>`,
 ).join('');
+// Opens in the middle of its frame, and not from straight above, where only Concentric rings makes sense
 const setLay = k => {
+    cancelAnimationFrame(an); // a turn made for the last layout
     S.lay = k;
+    S.px = S.py = 0;
+    if (S.el > 1.25 && k != 'conc') S.el = D.el;
     all();
   },
   // The menu speaks for itself, but its arrows don't

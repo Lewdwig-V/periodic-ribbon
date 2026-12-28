@@ -4,7 +4,14 @@
      Includes data from mendeleev and pymatgen, also MIT. Notices: https://github.com/Lewdwig-V/periodic-ribbon/blob/main/THIRD_PARTY_NOTICES.md -->
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ride the periodic table: 118 elements on one 3D ribbon</title>
-<meta name="description" content="Ride a roller coaster along the periodic table: all 118 elements on one unbroken 3D ribbon. Turn it, compare elements, and try seven layouts, five of them after historical designs.">
+<meta name="description" property="og:description" content="Ride a roller coaster along the periodic table: all 118 elements on one unbroken 3D ribbon. Turn it, compare elements, and try seven layouts, five of them after historical designs.">
+<meta property="og:title" content="Ride the periodic table">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lewdwig-v.github.io/periodic-ribbon/">
+<meta property="og:image" content="https://lewdwig-v.github.io/periodic-ribbon/docs/screenshot.png">
+<meta property="og:image:alt" content="The periodic table as a coiled 3D ribbon, coloured by similarity to neodymium">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke-width='5' stroke-linecap='round'%3E%3Cpath d='M26 5 6 12M26 14 6 21' stroke='%23888'/%3E%3Cpath d='M6 5h20' stroke='%23d93a26'/%3E%3Cpath d='M6 12l20 2' stroke='%23f5b81c'/%3E%3Cpath d='M6 21l20 2' stroke='%231d5fd1'/%3E%3C/svg%3E">
 <style>
 :root {
   color-scheme: light dark;
@@ -155,6 +162,17 @@ footer {
 }
 #mini .on {
   opacity: 1;
+}
+/* The selected element has a ring, filled only while it is in sight */
+#mini .sel {
+  z-index: 1;
+  opacity: 1;
+  box-shadow:
+    0 0 0 1px var(--bg),
+    0 0 0 3px var(--s);
+}
+#mini .sel:not(.on) {
+  background: var(--bg);
 }
 #zoom {
   position: absolute;
@@ -868,7 +886,7 @@ footer.links a {
 <header><h1>Ride the periodic table</h1><p>All 118 elements on one unbroken ribbon, coiled so that similar ones sit above each other. <button id="board">Take a ride</button> to see it from the front seat of a roller coaster.</p></header>
 <section id="main">
 <div id="pick"><label for="lay">Layout</label><select id="lay"></select><button id="prev" aria-label="Previous layout">‹</button><button id="next" aria-label="Next layout">›</button><button id="reset">Reset everything</button></div>
-<div id="stage"><canvas id="c" tabindex="0" aria-label="3D ribbon periodic table. Arrow keys rotate."></canvas><p id="who" aria-hidden="true"></p><div id="mini" aria-hidden="true"><div></div>In sight</div><div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div></div>
+<div id="stage"><canvas id="c" tabindex="0" aria-label="3D ribbon periodic table. Arrow keys rotate."></canvas><p id="who" aria-hidden="true"></p><div id="mini" aria-hidden="true"><div></div>Tiles in sight</div><div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div></div>
 <div class="row" id="acts"><label for="view">Colour by</label><select id="view"></select><button id="best">Best angle</button><button id="top">Top view</button><button id="demo">Take a ride</button></div>
 <p class="soft" id="help"><span>Drag or use the arrow keys to turn, scroll to zoom, right-drag or Shift-drag to move. Click a tile to select it.</span><span>Swipe sideways to turn, pinch to zoom, drag with two fingers to move. Tap a tile to select it.</span></p>
 <p id="msg" role="status"></p>
@@ -879,7 +897,7 @@ footer.links a {
 <div id="info" aria-live="polite"></div></section>
 <div id="secs"><div>
 <details id="s-view"><summary>Colours<small></small></summary><div><p class="soft" id="viewnote"></p>
-<ul id="key" class="soft"><li>s: groups 1 and 2, helium</li><li>p: groups 13 to 18</li><li>d: transition metals</li><li>f: lanthanides, actinides</li></ul>
+<ul id="key" class="soft"><li>s: groups 1 and 2, helium</li><li>p: groups 13 to 18</li><li>d: groups 3 to 12</li><li>f: lanthanides, actinides</li></ul>
 <div id="props"></div>
 <div id="mix"><p class="lead">What counts as similar?</p><p class="soft">Changes every Similarity score: the colours, the scores under "What is it like?", and the layout's stacked score.</p><div id="weights"></div></div></div></details>
 <details id="s-flat"><summary>Flat table<small></small></summary><div><p class="soft">The usual table, in the ribbon's colours. Tap an element to select it.</p><div id="map" aria-hidden="true"></div></div></details>
@@ -887,8 +905,8 @@ footer.links a {
 <details id="s-like"><summary>What is it like?<small></small></summary><div><div id="near"></div><div id="why"><div class="row whead"><label for="cmp"></label><select id="cmp"></select><button id="goto"></button></div><div id="vals"></div></div></div></details>
 <details id="s-chem"><summary>For chemists<small>Pettifor's line, shape, sources</small></summary><div>
 <details id="s-line"><summary>Pettifor's line<small></small></summary><div id="audit"></div></details>
-<details id="s-shape"><summary>Ribbon shape<small></small></summary><div><p class="soft">Changes the ribbon's proportions, and so how many tiles are readable.</p>
-<p class="soft" id="seen"><b id="count"></b> of 118 tiles are readable from here. <span id="rel"></span></p><p class="soft" id="chem"></p>
+<details id="s-shape"><summary>Ribbon shape<small></small></summary><div><p class="soft">Changes the ribbon's proportions, and so how many tiles hide behind others.</p>
+<p class="soft" id="seen"><b id="count"></b> of 118 tiles face you with nothing in front. <span id="rel"></span></p><p class="soft" id="chem"></p>
 <label for="H">Period pitch H <output id="Ho"></output><input id="H" type="range" min="1.2" max="6" step=".1"></label>
 <label for="h">Ribbon height <output id="ho"></output><input id="h" type="range" min=".2" max="1.2" step=".05"></label>
 <p id="clash" style="font-weight:600"></p>
@@ -902,7 +920,7 @@ footer.links a {
 <p id="said" role="status"></p>
 </main>
 <footer class="soft links">Free to use, change and share under the <a href="https://github.com/Lewdwig-V/periodic-ribbon/blob/main/LICENSE">MIT licence</a>. <a href="https://github.com/Lewdwig-V/periodic-ribbon">Source code on GitHub</a></footer>
-<dialog id="studio" aria-labelledby="studioh"><h2 id="studioh"></h2><p id="studiop" role="status"></p><progress id="studiob" max="1" value="0"></progress><video id="studiov" controls loop muted playsinline hidden></video><div class="row"><button id="studioc"></button><button id="studios" class="yes" hidden>Share</button><a id="studiod" class="yes" hidden>Download</a></div></dialog>
+<dialog id="studio" aria-labelledby="studioh"><h2 id="studioh"></h2><p id="studiop" role="status"></p><progress id="studiob" max="1" value="0"></progress><video id="studiov" aria-label="Your video" controls loop muted playsinline hidden></video><div class="row"><button id="studioc" autofocus></button><button id="studios" class="yes" hidden>Share</button><a id="studiod" class="yes" hidden>Download</a></div></dialog>
 <dialog id="ask" aria-labelledby="askh" aria-describedby="askp"><h2 id="askh">Reset everything?</h2><p id="askp"></p><form method="dialog" class="row"><button value="no" autofocus>Cancel</button><button value="yes" class="yes">Reset everything</button></form></dialog>
 <script>
 (() => {
@@ -988,7 +1006,7 @@ footer.links a {
     pair: ["Paired lobes", "Shows the four blocks most clearly: s and d on one side of the spine, p and f on the other."],
     three: [
       "Three lobes (Mazurs, 1974)",
-      "Shows the main groups as one loop of eight, so each noble gas runs straight into the next alkali metal, and H and He sit over F and Ne. The transition metals and the f block have a lobe each. After Edward Mazurs’ redrawing of Janet. Roy Alexander’s 3D table of 1965 loops out its d and f blocks in a similar way."
+      "Shows the main groups as one loop of eight, so each noble gas runs straight into the next alkali metal, and H and He sit over F and Ne. The d and f blocks have a lobe each. After Edward Mazurs’ redrawing of Janet. Roy Alexander’s 3D table of 1965 loops out its d and f blocks in a similar way."
     ],
     four: [
       "Four lobes (Janet, 1928)",
@@ -1008,7 +1026,7 @@ footer.links a {
     ],
     cro: [
       "Figure of eight (Crookes, 1898)",
-      "Shows the most elements at once, with seven to a lobe. Noble gases and the iron, ruthenium and osmium triads sit at the crossing. He spaced heights by atomic weight; this uses equal steps. The lanthanides, actinides and blanks are our extension."
+      "Shows the most elements at once, with seven to a lobe. Noble gases and the iron, ruthenium and osmium triads sit at the crossing. Crookes spaced heights by atomic weight; this uses equal steps. The lanthanides, actinides and blanks are our extension."
     ]
   };
   var VIEW = {
@@ -1329,7 +1347,7 @@ footer.links a {
 
   // src/model/similarity.js
   var AX = [
-    ["Bonding", "valence, oxidation states", [22, 160, 133]],
+    ["Bonding", "outer electrons, oxidation states", [22, 160, 133]],
     ["Electron hold", "electronegativity, ionisation energy", [224, 118, 26]],
     ["Size", "ionic radius", [128, 103, 224]]
   ];
@@ -1526,7 +1544,12 @@ footer.links a {
       (v) => v.toFixed(1) + " eV",
       "Between the valence s and p levels, calculated. Only the p block fills both."
     ],
-    ox: ["Highest state", (r) => Math.max(...r[4]), (v) => sgn(v), "Highest common oxidation state."]
+    ox: [
+      "Highest common oxidation state",
+      (r) => Math.max(...r[4]),
+      (v) => sgn(v),
+      "Some elements go higher in a few compounds."
+    ]
   };
   var sgn = (v) => v > 0 ? "+" + v : v < 0 ? "−" + -v : "0";
   var RANK = Object.fromEntries(
@@ -2295,7 +2318,10 @@ footer.links a {
     ([n, k]) => `<optgroup label="${n}">${k.map((x) => `<option value="${x}">${LAY[x][0]}</option>`).join("")}</optgroup>`
   ).join("");
   var setLay = (k) => {
+    cancelAnimationFrame(an);
     S.lay = k;
+    S.px = S.py = 0;
+    if (S.el > 1.25 && k != "conc") S.el = D.el;
     all();
   };
   var turn2 = (d) => {
@@ -2595,11 +2621,14 @@ footer.links a {
   // src/page/panels.js
   function readout() {
     $("count").textContent = score(S.az, S.el);
-    $("rel").textContent = S.sel ? `${E[S.sel - 1][0]} is ${T[S.sel - 1].vis ? "readable" : "hidden"}${rel.length ? `, with ${rel.filter((z) => T[z - 1].vis).length} of ${rel.length} ${colv() ? "others in its column" : "closest"}` : ""}.` : "";
     const v = own(), { r, u } = cam(S.az, S.el), off = (p, a) => Math.abs(a.reduce((s, q2, i) => s + q2 * (p[i] - v.o[i]), 0)) * K, seen2 = (t) => t.vis && off(t.pts.c[0], r) < W / 2 && off(t.pts.c[0], u) < Hh / 2;
+    $("rel").textContent = S.sel ? `${E[S.sel - 1][0]} is ${seen2(T[S.sel - 1]) ? "in" : "out of"} sight${rel.length ? `, with ${rel.filter((z) => seen2(T[z - 1])).length} of ${rel.length} ${colv() ? "others in its column" : "closest"} in sight` : ""}.` : "";
     const m = $("mini"), every10 = (from2, size) => Array.from({ length: size / 10 + 1 }, (_, i) => from2 + i * 10), ys = every10(m.offsetTop, m.offsetHeight);
     m.className = show || every10(m.offsetLeft, m.offsetWidth).some((x) => ys.some((y) => under(v, x, y))) ? "away" : "";
-    T.forEach((t, i) => dots[i].classList.toggle("on", seen2(t)));
+    T.forEach((t, i) => {
+      dots[i].classList.toggle("on", seen2(t));
+      dots[i].classList.toggle("sel", t.Z == S.sel);
+    });
     $("lost").textContent = S.sel && !show && !seen2(T[S.sel - 1]) ? `${E[S.sel - 1][1]} is out of sight from here.` : "";
     const cz = partner(), near8 = kin(), bg = hexbg();
     T.forEach((t, i) => {
@@ -2648,8 +2677,9 @@ footer.links a {
     const [y, n] = E[S.sel - 1], l = t.b.l, g = l == 0 ? t.q + 1 : l == 2 ? t.q + 3 : l == 1 ? t.q + 13 : 0, f = T.filter((x) => x != t && x.col == t.col).map((x) => E[x.Z - 1][1].toLowerCase());
     const [core, ...rule] = conf(t).split(" ");
     const note = X[t.Z] ? `${t.Z == 103 ? "That is calculated, not measured. " : ""}The simple filling rule predicts ${sup(rule.join(" "))}. The dot on its tile marks the 20 elements that break the rule.` : t.Z == 2 && t.col == T[3].col ? "Chemically group 18. The s loop puts it over beryllium." : t.Z > 103 ? "Configuration is predicted, not measured." : "";
+    const la = " Some tables put lanthanum in group 3 instead of lutetium.", ac = " Some tables put actinium in group 3 instead of lawrencium.";
     $("info").innerHTML = `<h2>${t.Z} ${y}, ${n.toLowerCase()}</h2>${f.length ? `<p>In line with ${and(f)}.</p>` : ""}
- <p class="soft">Period ${t.b.per}, ${L[l]} block${g ? t.Z == 2 ? "" : ", group " + g : ""}. Electrons: ${sup(X[t.Z] ? core + " " + X[t.Z] : conf(t))}. ${note}</p>`;
+ <p class="soft">Period ${t.b.per}, ${L[l]} block${g ? t.Z == 2 ? "" : ", group " + g : ""}. Electrons: ${sup(X[t.Z] ? core + " " + X[t.Z] : conf(t))}. ${note}${{ 57: la, 71: la, 89: ac, 103: ac }[t.Z] || ""}</p>`;
   }
   var rel = [];
   var isOpen = (k) => !$("s-" + k).closest("details:not([open])");
@@ -2779,11 +2809,11 @@ footer.links a {
     }
   };
   function legend() {
-    const { v, o, r } = RANK[S.prop], [, , f, d] = PROPS[S.prop], q2 = [0, 0.25, 0.5, 0.75, 1], z = S.sel, x = z ? v[z - 1] : null, A = z ? E[z - 1][0] : "", u = z && S.prop == "grow" ? above(T[z - 1]) : 0, U2 = u ? E[u.Z - 1][0] : "";
+    const { v, o, r } = RANK[S.prop], [, , f, d] = PROPS[S.prop], q2 = [0, 0.25, 0.5, 0.75, 1], z = S.sel, x = z ? v[z - 1] : null, A = z ? E[z - 1][0] : "", u = z && S.prop == "grow" ? above(T[z - 1]) : 0, U2 = u ? E[u.Z - 1][0] : "", c = S.prop == "rad" && x != null ? PD[z - 1][2] : 0, ion = c ? `<sup>${Math.abs(c) > 1 ? Math.abs(c) : ""}${c > 0 ? "+" : "−"}</sup>` : "";
     put(
       $("props"),
       `<div id="leg"><div style="background:linear-gradient(90deg,${[0, 0.25, 0.5, 0.75, 1].map(rampAt)})">${x == null ? "" : `<i style="left:${r[z - 1] * 100}%"></i>`}</div><p>${q2.map((k) => `<span>${f(o[Math.round(k * (o.length - 1))])}</span>`).join("")}</p></div>
- <p class="soft">${z ? x == null ? `No value for ${A}${S.prop != "grow" || !PD[z - 1] ? "" : u ? `, because it shares no common charge with ${U2} that has a radius` : ", because nothing is above it in its block"}. ` : `${A}: ${f(x)}${u ? " against " + U2 : ""}. ` : ""}${d}</p><p class="soft links">Source: ${FROM[S.prop == "grow" ? "rad" : S.prop][2]}</p>`
+ <p class="soft">${z ? x == null ? `No value for ${A}${S.prop != "grow" || !PD[z - 1] ? "" : u ? `, because it shares no common charge with ${U2} that has a radius` : ", because nothing is above it in its block"}. ` : `${A}${ion}: ${f(x)}${u ? " against " + U2 : ""}. ` : ""}${d}</p><p class="soft links">Source: ${FROM[S.prop == "grow" ? "rad" : S.prop][2]}</p>`
     );
     tabs($("props"));
   }
@@ -2806,7 +2836,7 @@ footer.links a {
       $("vals").innerHTML = scores() + tab(last);
       return;
     }
-    const none = '<span class="soft">none</span>', num = (q2, f) => q2 == null ? none : f(q2), d = g.map(Math.sqrt), k = shared(a, b), st = (r) => r[4].map(sgn).join(", "), val2 = (r) => sgn(r[9]);
+    const none = '<span class="soft">none</span>', num = (q2, f) => q2 == null ? none : f(q2), d = g.map(Math.sqrt), k = shared(a, b), st = (r) => r[4].map(sgn).join(", "), val2 = (r) => r[9] < 0 ? -r[9] + " short of full" : r[9] || "full shell";
     const rad = (r) => r[4][0] === 0 ? none : k.length ? k.map((c) => r[6][c].toFixed(2)).join(", ") : r[1] == null ? none : `${r[1].toFixed(2)} at ${sgn(r[2])}`;
     const G3 = gaps(x, y), part = G3.map((q2, i) => q2 * S.w[i]), t = part[0] + part[1] + part[2], top2 = part.indexOf(Math.max(...part));
     const lack = (i, what, instead) => {
@@ -2820,7 +2850,7 @@ footer.links a {
         size
       ].filter(Boolean).join(" ")
     ) + tab(
-      row("Valence", val2(a), val2(b), d[0], 1) + row("Oxidation states", st(a), st(b), d[1], 1) + row(
+      row("Outer electrons", val2(a), val2(b), d[0], 1) + row("Oxidation states", st(a), st(b), d[1], 1) + row(
         "Electronegativity",
         num(a[0], (q2) => q2.toFixed(2)),
         num(b[0], (q2) => q2.toFixed(2)),
@@ -2831,7 +2861,7 @@ footer.links a {
     );
   }
   function ui() {
-    $("chem").innerHTML = `Stacked neighbours are closer than <b>${pct(stacked())}%</b> of pairs on average (chance is 50%).`;
+    $("chem").innerHTML = `Stacked neighbours are more alike than <b>${pct(stacked())}%</b> of pairs on average (chance is 50%).`;
     $("top").hidden = S.lay != "conc";
     $("H").value = S.H;
     $("h").value = S.h;
@@ -2984,7 +3014,7 @@ footer.links a {
   var gl = cv.getContext("webgl", { antialias: true });
   if (!gl) {
     cv.replaceWith("This view needs WebGL, which this browser has turned off. The flat table still works.");
-    $("zoom").hidden = true;
+    for (const i of ["who", "mini", "zoom"]) $(i).hidden = true;
   }
   var col = {
     s: [0.851, 0.227, 0.149],
@@ -3282,7 +3312,8 @@ footer.links a {
     const me = job = {
       tell: (k) => {
         $("studiob").value = k;
-        say2(`Filming, ${Math.round(k * 100)}%. Keep this page in view.`);
+        const t = `Filming, ${Math.floor(k * 4) * 25}%. Keep this page in view.`;
+        if (t != $("studiop").textContent) say2(t);
       }
     };
     $("studio").onclose = () => {
@@ -3320,7 +3351,7 @@ footer.links a {
     part("studiov", 1);
     v.play().catch(() => {
     });
-    say2(`${(b.size / 1e6).toFixed(1)} MB, 720p, 60 frames a second.`);
+    say2(`Your video is ready: ${(b.size / 1e6).toFixed(1)} MB, 720p, 60 frames a second.`);
     $("studiod").href = url;
     $("studiod").download = file.name;
     part("studiod", 1);
@@ -3347,6 +3378,10 @@ footer.links a {
         const t = under(v, x + r * Math.cos(a * TAU / 8), y + r * Math.sin(a * TAU / 8));
         if (t) return t;
       }
+  };
+  var onMap = (e) => {
+    const m = $("mini"), b = m.getBoundingClientRect();
+    return !m.className && e.clientX > b.left && e.clientX < b.right && e.clientY > b.top && e.clientY < b.bottom;
   };
   var P = /* @__PURE__ */ new Map();
   var moved = 0;
@@ -3392,7 +3427,7 @@ footer.links a {
   cv.onpointerup = (e) => {
     if (P.size == 1 && moved < 8) {
       const t = flew ? passing : near2(own(), e.offsetX, e.offsetY);
-      if (t || !flew) pickZ(t ? t.Z : 0);
+      if (t || !(flew || onMap(e))) pickZ(t ? t.Z : 0);
       if (t && flew) face();
     }
     P.delete(e.pointerId);
