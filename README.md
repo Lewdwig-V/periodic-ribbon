@@ -41,9 +41,9 @@ The smoother kind began as a joke that got out of hand. Each loop is a stalled d
 - **Teardrops** in Paired lobes, where the ribbon runs straight across the spine at 35° from a loop on one side to a loop on the other, like a figure of eight. We worked the shape out as if the ribbon were track and everything were pulled towards the axis, equally hard at any distance. What the riders feel climbs from nothing to 2.2 g in the pull-up, then lets go, and over the top quarter of the loop they are in free fall.
 - **Arches** in Nested loops, where everything is on the same side, so the loops have to lie along the spine. A teardrop can't: a loop that leaves and comes back along the same line has to be as tight in its bottom half as in its top half, whatever the gravity. So the arch has a clothoid pull-up, an upright leg and a round top with a parabola across it, and it's a little taller than it is wide. The price is a pair of bends at the base about 2.4 times as tight as the circle's.
 
-Paired lobes has one snag. s and d share a side, so at three of its 18 joins (1s to 2s, 4s to 3d and 5s to 4d) there's nothing to cross over to. There the little s loop hooks round at the end and sets off again on its own side. It strays from the other s loops by an eighth of a tile, and in return every p, d and f loop is the same teardrop, so their columns line up exactly.
+Paired lobes has one snag. s and d share a side, so at three of its 18 joins (1s to 2s, 4s to 3d and 5s to 4d) there's nothing to cross over to. There the ribbon rounds the corner instead, a twentieth of a tile short of the spine. Everywhere else those loops follow the same teardrop as the rest of their block, so the middle of every tile is within about a fiftieth of a tile of the ones above and below it.
 
-On the ride, the train slows as it climbs a loop and is fastest through the spine, and you hang upside down around the top. The chemistry scores stay the same. The best angle in Paired lobes shows 102 readable tiles, against 89 with circles, because one loop's flat side runs on into the next. In Nested loops it shows 74, against 68.
+On the ride, the train slows as it climbs a loop and is fastest through the spine, and you hang upside down around the top. The chemistry scores stay the same. The best angle in Paired lobes shows 103 readable tiles, against 89 with circles, because one loop's flat side runs on into the next. In Nested loops it shows 74, against 68.
 
 Paired lobes, the layout you start with, curls s and d one way and p and f the other, so at most two loops nest. The price is that the two sides read in opposite directions. Concentric rings centres the loops instead, so distance from the axis tells you the block. Each block holds four more elements than the last, which spaces the rings evenly, 2*w*/π apart. But they never touch, so the ribbon has to jump between them, and the outer ones hide the inner ones.
 
@@ -51,7 +51,7 @@ The other five follow historical designs. Here is how many of the 118 tiles you 
 
 | Layout | Best angle | Average over a turn, camera 26° up | Stacked similarity | Same, without Bonding |
 |---|---|---|---|---|
-| Paired lobes | 102 | 74 | 85 | 79 |
+| Paired lobes | 103 | 74 | 85 | 79 |
 | Concentric rings | 80 | 67 | 85 | 79 |
 | Figure of eight (Crookes, 1898) | 104 | 76 | 67 | 63 |
 | Family coils (Schaltenbrand, 1920) | 80 | 62 | 86 | 80 |

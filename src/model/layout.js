@@ -7,8 +7,8 @@ export let Zt,
   bw,
   hull = [],
   G = [];
-// Stalled dive loops, all of length 1. A track is a list of [along the spine, out from it, heading] at even steps, BN of them to a loop. Every shape leaves the spine
-// with no curvature and comes back with none, so nothing jumps where one meets another
+// Stalled dive loops, all of length 1. A track is a list of [along the spine, out from it, heading] at even steps, BN of them to a loop. Where one meets another
+// they head the same way and curve the same, so nothing jumps
 export const BN = 512;
 // Follows a track of curvature k(distance, x, y, heading) for n steps, starting at the origin with heading h
 const trace = (h, n, k) => {
@@ -74,24 +74,40 @@ const RAMP = 0.08,
     return [mirror(close(run(...v), Math.PI)), ...v];
   })();
 export {LEAVE, PULL};
-// The hook, for an s loop with another loop after it on the same side, which has to come back heading the way it left. It is a teardrop that turns a little less,
-// so that it passes the spine, and then hooks round to it over the last stretch. How much less and how long a stretch are whatever makes it close. The s loops are
-// the ones to do this because they are so small: it strays from the other s loops by an eighth of a tile, and every loop of the other blocks can be the same teardrop
-const HOOK = (() => {
-  const curve = u => {
-      const i = Math.min(BN - 1, Math.max(1, Math.floor(u * BN))),
-        k = i => (i < BN ? ((TEAR[i + 1][2] - TEAR[i - 1][2]) * BN) / 2 : 0);
-      return k(i) + (k(i + 1) - k(i)) * Math.min(1, Math.max(0, u * BN - i));
-    },
-    run = (tail, turn) => {
-      const body = 1 - tail,
-        most = (2 * (TAU - turn * (TAU - 2 * LEAVE))) / tail;
-      return trace(LEAVE, BN, s =>
-        s < body ? (turn * curve(s / body)) / body : most * (1 - Math.abs((2 * (s - body)) / tail - 1)),
-      );
-    };
-  return close(run(...solve([0.16, 0.88], (a, b) => run(a, b)[BN])), TAU + LEAVE, 0);
-})();
+// The same teardrop for n tiles, but with the next loop on the same side. There is nothing to cross over to, so it rounds the corner at the spine: it leaves the teardrop
+// for the last stretch and ends INSIDE tiles short of the spine, heading along it, half way round a bend of curvature BEND (in tiles). The next loop takes the bend
+// from there, by reflection. How long the stretch is, and how much bigger the teardrop, are whatever makes the two ends meet
+const INSIDE = 0.05,
+  BEND = 4.5,
+  corner = n => {
+    const at = (u, j) => {
+        const i = Math.min(BN - 1, Math.max(0, Math.floor(u * BN)));
+        return TEAR[i][j] + (TEAR[i + 1][j] - TEAR[i][j]) * Math.min(1, Math.max(0, u * BN - i));
+      },
+      curve = u => ((at(u + 1 / BN, 2) - at(u - 1 / BN, 2)) * BN) / 2,
+      run = (size, reach) => {
+        const from = 1 - reach / n,
+          a = curve(from / size) / size,
+          b = BEND * n,
+          // Whatever turning is left to do, spread over the stretch on top of a steady change from a to b
+          more = 6 * (((TAU - at(from / size, 2)) * n) / reach - (a + b) / 2);
+        return trace(LEAVE, BN, s => {
+          const k = (s - from) / (1 - from);
+          return k < 0 ? curve(s / size) / size : a + (b - a) * k + more * k * (1 - k);
+        });
+      };
+    return close(
+      run(
+        ...solve([1 + 0.02 / n, 0.18], (size, reach) => {
+          const e = run(size, reach)[BN];
+          return [e[0], e[1] - INSIDE / n];
+        }),
+      ),
+      TAU,
+      INSIDE / n,
+    );
+  },
+  back = rows => rows.map(([x, y, h]) => [-x, y, TAU - h]).reverse();
 // The arch, for Nested loops, where they are all on the same side and have to lie along the spine: a round top, legs near enough upright, and a little taller than it
 // is wide. Both ends meet, so the base has to fit under the dome, which makes the pull-up the tightest part. The parabola over the top covers slopes up to STEEP,
 // and its curvature there is held until the leg, easing off over EASE. FOOT is the length of the pull-up, a clothoid whose curvature climbs from 0 at the spine
@@ -138,7 +154,14 @@ const path = rows => {
   const c = Math.max(...rows.map(p => p[1])) / 2;
   return {rows, c, r: Math.max(...rows.map(p => Math.hypot(p[0], p[1] - c)))};
 };
-export const PATHS = {tear: path(TEAR), hook: path(HOOK), arch: path(ARCH)};
+const S2 = corner(2);
+export const PATHS = {
+  tear: path(TEAR),
+  arch: path(ARCH),
+  // Before another loop on the same side, and after one, by number of tiles. Only s loops come before one
+  before: {2: path(S2)},
+  after: {2: path(back(S2)), 10: path(back(corner(10)))},
+};
 // How far each row of a loop curling to side cv lies to one side of a line along d, and which rows lie least and most. The loop is convex, so between those two
 // the distance only rises or only falls. Every ray in a view points the same way, so this is kept until the direction changes
 let ED = [],
@@ -409,9 +432,17 @@ export function geom() {
       };
       g.d0 = j(G[i - 1]);
       g.d1 = j(G[i + 1]);
-      // In Nested loops everything is on one side. In Paired lobes most joins change sides, and where one doesn't, the s loop before it hooks round.
-      // Every loop of 6, 10 or 14 is then the same shape as the others above and below it
-      g.path = PATHS[S.lay == 'nest' ? 'arch' : G[i + 1]?.cv == g.cv ? 'hook' : 'tear'];
+      // In Nested loops everything is on one side. In Paired lobes most joins change sides, and where one doesn't, the corner is rounded. Either way every loop
+      // of a block is as good as the same shape as the others above and below it
+      const same = o => o?.cv == g.cv;
+      g.path =
+        S.lay == 'nest'
+          ? PATHS.arch
+          : same(G[i + 1])
+            ? PATHS.before[g.n]
+            : same(G[i - 1])
+              ? PATHS.after[g.n]
+              : PATHS.tear;
     }
   });
   for (const g of G) {

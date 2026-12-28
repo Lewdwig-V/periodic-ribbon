@@ -1258,20 +1258,31 @@ footer.links a {
     });
     return [mirror(close(run(...v), Math.PI)), ...v];
   })();
-  var HOOK = (() => {
-    const curve = (u) => {
-      const i = Math.min(BN - 1, Math.max(1, Math.floor(u * BN))), k = (i2) => i2 < BN ? (TEAR[i2 + 1][2] - TEAR[i2 - 1][2]) * BN / 2 : 0;
-      return k(i) + (k(i + 1) - k(i)) * Math.min(1, Math.max(0, u * BN - i));
-    }, run = (tail, turn3) => {
-      const body = 1 - tail, most = 2 * (TAU - turn3 * (TAU - 2 * LEAVE)) / tail;
-      return trace(
-        LEAVE,
-        BN,
-        (s) => s < body ? turn3 * curve(s / body) / body : most * (1 - Math.abs(2 * (s - body) / tail - 1))
-      );
+  var INSIDE = 0.05;
+  var BEND = 4.5;
+  var corner = (n) => {
+    const at2 = (u, j) => {
+      const i = Math.min(BN - 1, Math.max(0, Math.floor(u * BN)));
+      return TEAR[i][j] + (TEAR[i + 1][j] - TEAR[i][j]) * Math.min(1, Math.max(0, u * BN - i));
+    }, curve = (u) => (at2(u + 1 / BN, 2) - at2(u - 1 / BN, 2)) * BN / 2, run = (size, reach) => {
+      const from2 = 1 - reach / n, a = curve(from2 / size) / size, b = BEND * n, more = 6 * ((TAU - at2(from2 / size, 2)) * n / reach - (a + b) / 2);
+      return trace(LEAVE, BN, (s) => {
+        const k = (s - from2) / (1 - from2);
+        return k < 0 ? curve(s / size) / size : a + (b - a) * k + more * k * (1 - k);
+      });
     };
-    return close(run(...solve([0.16, 0.88], (a, b) => run(a, b)[BN])), TAU + LEAVE, 0);
-  })();
+    return close(
+      run(
+        ...solve([1 + 0.02 / n, 0.18], (size, reach) => {
+          const e = run(size, reach)[BN];
+          return [e[0], e[1] - INSIDE / n];
+        })
+      ),
+      TAU,
+      INSIDE / n
+    );
+  };
+  var back = (rows) => rows.map(([x, y, h]) => [-x, y, TAU - h]).reverse();
   var STEEP = Math.PI / 6;
   var EASE = 0.05;
   var FOOT = 0.21;
@@ -1298,7 +1309,14 @@ footer.links a {
     const c = Math.max(...rows.map((p) => p[1])) / 2;
     return { rows, c, r: Math.max(...rows.map((p) => Math.hypot(p[0], p[1] - c))) };
   };
-  var PATHS = { tear: path(TEAR), hook: path(HOOK), arch: path(ARCH) };
+  var S2 = corner(2);
+  var PATHS = {
+    tear: path(TEAR),
+    arch: path(ARCH),
+    // Before another loop on the same side, and after one, by number of tiles. Only s loops come before one
+    before: { 2: path(S2) },
+    after: { 2: path(back(S2)), 10: path(back(corner(10))) }
+  };
   var ED = [];
   var EU = /* @__PURE__ */ new Map();
   var aside = (path2, d, cv2) => {
@@ -1366,7 +1384,7 @@ footer.links a {
     const g = [], put2 = (shape, tiles, drop2, id, first = 0) => g.push({ shape, line: shape.length == 4, tiles, n: tiles.length, drop: drop2, id, first });
     const run = (z, n) => Array.from({ length: n }, (_, i) => z + i);
     if (S.lay == "sch") {
-      const b = 6 / TAU, a = loop(2, 2 * b - 2 / TAU, 0), out = loop(6, b, 0, -Math.PI), back = loop(6, b, Math.PI, -Math.PI), c = loop(10, 10 / TAU, Math.PI), d = loop(14, 14 / TAU, Math.PI);
+      const b = 6 / TAU, a = loop(2, 2 * b - 2 / TAU, 0), out = loop(6, b, 0, -Math.PI), back2 = loop(6, b, Math.PI, -Math.PI), c = loop(10, 10 / TAU, Math.PI), d = loop(14, 14 / TAU, Math.PI);
       let z = 1;
       [[], [], [], [c], [c], [d, c], [d, c]].forEach((mid, p) => {
         const q2 = S.mode == "block" ? S.H / 4 : S.H / (1 + (p > 0) + mid.length), add = (sh, n, k, id) => {
@@ -1375,7 +1393,7 @@ footer.links a {
         };
         if (p) add(out, 3, 0.5, "b1");
         for (const m of mid) add(m, m == c ? 10 : 14, 1, m == c ? "c" : "d");
-        if (p) add(back, 3, 0.5, "b2");
+        if (p) add(back2, 3, 0.5, "b2");
         add(a, 2, 1, "a");
       });
       return g;
@@ -1518,7 +1536,8 @@ footer.links a {
         };
         g.d0 = j(G[i - 1]);
         g.d1 = j(G[i + 1]);
-        g.path = PATHS[S.lay == "nest" ? "arch" : G[i + 1]?.cv == g.cv ? "hook" : "tear"];
+        const same = (o) => o?.cv == g.cv;
+        g.path = S.lay == "nest" ? PATHS.arch : same(G[i + 1]) ? PATHS.before[g.n] : same(G[i - 1]) ? PATHS.after[g.n] : PATHS.tear;
       }
     });
     for (const g of G) {
@@ -2280,11 +2299,11 @@ footer.links a {
         }
         for (const d of dt) if (ts.at(-1) < RIDE - 2.2) ts.push(ts.at(-1) + d);
         xs.length = ts.length;
-        for (let i = xs.length - 1, left = 10, back = 4; i > 12 && left; i -= back) {
+        for (let i = xs.length - 1, left = 10, back2 = 4; i > 12 && left; i -= back2) {
           const r2 = rider(xs[i], side, flips), v2 = Math.abs(r2.m) > 0.97 && lines(xs[i], Math.sign(r2.m), 2, 1)[0];
           if (!v2) continue;
           left--;
-          back += 3;
+          back2 += 3;
           const off = { i, v: v2 };
           const total = ts[off.i], B2 = face2(off.v);
           for (const [on, away] of [2, 4].flatMap((s) => board[side].map((on2) => [on2, s]))) {
@@ -3483,7 +3502,7 @@ footer.links a {
     };
     G.forEach(
       (g, k) => g.tiles.forEach((Z, i) => {
-        const t = Z && T[Z - 1], w = Z ? Z == S.sel ? emph(t) + 10 : emph(t) + (Z == cz ? 20 : near8.has(Z) ? 30 : 0) : 1, ang = g.line ? 0 : Math.abs(g.shape[4]) / g.n, m = Math.max(1, Math.ceil(ang / (g.n == 2 && g.cv ? 0.06 : g.cv ? 0.11 : 0.18))), c = Z ? t.b.l + (ang > 1.6 && g.shape[2] < 0.5 ? 0.25 : 0) : 0, wd = (g.line ? Math.hypot(g.shape[2] - g.shape[0], g.shape[3] - g.shape[1]) : Math.abs(g.shape[4]) * g.shape[2]) / g.n;
+        const t = Z && T[Z - 1], w = Z ? Z == S.sel ? emph(t) + 10 : emph(t) + (Z == cz ? 20 : near8.has(Z) ? 30 : 0) : 1, ang = g.line ? 0 : Math.abs(g.shape[4]) / g.n, round = g.cv && (!i && g.path.rows[0][1] > 1e-3 || i == g.n - 1 && g.path.rows.at(-1)[1] > 1e-3), m = Math.max(round ? 40 : 1, Math.ceil(ang / (g.cv ? 0.11 : 0.18))), c = Z ? t.b.l + (ang > 1.6 && g.shape[2] < 0.5 ? 0.25 : 0) : 0, wd = (g.line ? Math.hypot(g.shape[2] - g.shape[0], g.shape[3] - g.shape[1]) : Math.abs(g.shape[4]) * g.shape[2]) / g.n;
         for (let j = 0; j < m; j++) {
           const a = (i + j / m) / g.n, b = (i + (j + 1) / m) / g.n, [n1, t1] = frame(g, a), [n2, t2] = frame(g, b);
           quad(at(g, a), at(g, b), n1, n2, t1, t2, j / m, (j + 1) / m, Z - 1, c, w, wd);

@@ -549,21 +549,21 @@ test('stalled dive loops that cross the spine are the track of a train pulled to
 test('stalled dive loops cross the spine in Paired lobes, where each block lines up from period to period, and lie along it in Nested loops', () => {
   const angle = g => Math.abs(Math.asin(frame(g, 0)[1][0])) / (Math.PI / 180); // from the spine, which lies along y
   reset({loop: 'cloth'});
-  for (const x of track()) assert.ok(Math.abs(angle(x) - 35.3) < 0.1, `${x.tiles[0]} at ${angle(x)}`);
-  const first = {};
-  for (const x of track())
-    for (let i = 0; i <= 40; i++) {
-      const p = at(x, i / 40),
-        f = (first[x.n] ??= track().findLast(g => g.n == x.n)),
-        // The s loops before another s or a d hook round at the end, so they get a little room: the nearest point, not the same one
-        off =
-          x.n == 2
-            ? Math.min(
-                ...Array.from({length: 401}, (_, j) => at(f, j / 400)).map(q => Math.hypot(p[0] - q[0], p[1] - q[1])),
-              )
-            : Math.hypot(p[0] - at(f, i / 40)[0], p[1] - at(f, i / 40)[1]);
-      assert.ok(off < (x.n == 2 ? 0.14 : 1e-9), `${x.tiles[0]} is ${off} tiles out of line`);
-    }
+  // Where the next loop is on the same side it rounds the corner instead, heading along the spine half way
+  const g = track(),
+    round = g.filter(x => angle(x) < 0.01).map(x => x.tiles[0]);
+  assert.deepEqual(round, [3, 21, 39]);
+  for (const x of g)
+    assert.ok(round.includes(x.tiles[0]) || Math.abs(angle(x) - 35.3) < 0.1, `${x.tiles[0]} at ${angle(x)}`);
+  const last = Object.fromEntries(g.map(x => [x.n, x])),
+    off = (x, u) => Math.hypot(...[0, 1].map(j => at(x, u)[j] - at(last[x.n], u)[j]));
+  for (const x of g) {
+    for (let i = 0; i <= 200; i++)
+      assert.ok(off(x, i / 200) < 0.051, `${x.tiles[0]} is ${off(x, i / 200)} tiles out of line`);
+    x.tiles.forEach((Z, i) =>
+      assert.ok(off(x, (i + 0.5) / x.n) < 0.022, `${Z} is ${off(x, (i + 0.5) / x.n)} tiles out of line`),
+    );
+  }
   reset({lay: 'nest', loop: 'cloth'});
   for (const x of track()) assert.ok(angle(x) < 0.01);
 });

@@ -170,7 +170,9 @@ export function mesh() {
       const t = Z && T[Z - 1],
         w = Z ? (Z == S.sel ? emph(t) + 10 : emph(t) + (Z == cz ? 20 : near8.has(Z) ? 30 : 0)) : 1,
         ang = g.line ? 0 : Math.abs(g.shape[4]) / g.n,
-        m = Math.max(1, Math.ceil(ang / (g.n == 2 && g.cv ? 0.06 : g.cv ? 0.11 : 0.18))),
+        // A tile that rounds a corner needs finer steps
+        round = g.cv && ((!i && g.path.rows[0][1] > 0.001) || (i == g.n - 1 && g.path.rows.at(-1)[1] > 0.001)),
+        m = Math.max(round ? 40 : 1, Math.ceil(ang / (g.cv ? 0.11 : 0.18))),
         c = Z ? t.b.l + (ang > 1.6 && g.shape[2] < 0.5 ? 0.25 : 0) : 0,
         wd =
           (g.line ? Math.hypot(g.shape[2] - g.shape[0], g.shape[3] - g.shape[1]) : Math.abs(g.shape[4]) * g.shape[2]) /
