@@ -15,6 +15,7 @@ Use the [live version](https://lewdwig-v.github.io/periodic-ribbon/), or downloa
 - **Path:** start at H, at the top, and follow the ribbon down in atomic-number order to Og.
 - **Layout:** pick one of the seven from the menu above the ribbon, or step through them with the arrows. Each is named by its shape, and its caption starts with what it shows best. "What is it like?" compares elements, and the specialist parts are together under "For chemists".
 - **Finding an element:** tap its tile, choose it by name, or tap it in the flat table, which is the usual 18-column one. If its tile is out of sight, the ribbon turns to show it.
+- **Sharing:** the page's address keeps the layout, the selected element and the colours, so send it to show someone what you see. The mix, the ribbon's shape and the viewing angle aren't in it.
 - **Families:** with colours set to Column, tapping a tile highlights the elements stacked in line with it. Which elements those are depends on the layout.
 - **Colour:** red is the s block, blue is p, yellow is d and magenta is f. Darker tiles are the inside of the ribbon, seen on the far side of a loop.
 - **Shading:** in Similarity and Pettifor views, stronger colour means closer to the selected element. In Property view, one blue scale replaces the block colours. Hatched tiles have no usable data.

@@ -1,4 +1,4 @@
-import {$} from './dom.js';
+import {$, say} from './dom.js';
 import {E} from '../model/elements.js';
 import {AX, regions, alike} from '../model/similarity.js';
 import {S} from '../model/state.js';
@@ -9,7 +9,7 @@ $('weights').innerHTML =
   `<div id="tri" tabindex="0" role="group" aria-label="Mix of properties that count as similar. Arrow keys move the balance."><canvas width="400" height="346"></canvas><svg viewBox="0 0 200 173.2" aria-hidden="true"><path d="M100 0L0 173.2H200Z" class="rim"></path><g id="zones"></g><g id="knob"><circle r="16" class="grip"></circle><circle r="12.5"></circle><text></text></g></svg></div>` +
   AX.map(
     ([n, d, c], i) =>
-      `<button class="ax" data-i="${i}" title="Mostly ${n.toLowerCase()}"><b><i style="background:rgb(${c})"></i>${n}</b><small><output id="w${i}"></output> ${d}</small></button>`,
+      `<button class="ax" data-i="${i}" title="Mostly ${n.toLowerCase()}"><b><i style="background:rgb(${c})"></i>${n}</b><small><span id="w${i}"></span> ${d}</small></button>`,
   ).join('') +
   '<button id="even">Even balance</button><p class="soft" id="trinote"></p>';
 const VX = [
@@ -27,6 +27,11 @@ const bary = (x, y) => {
 const setW = w => {
   S.w = w;
   all();
+  const z = S.sel && nearest(alike);
+  say(
+    `${AX.map(([n], i) => `${n} ${$('w' + i).textContent}`).join(', ')}.` +
+      (z ? ` Closest to ${E[S.sel - 1][1].toLowerCase()}: ${E[z - 1][1].toLowerCase()}.` : ''),
+  );
 };
 // Mixing field, like an RGB gamut chart: corners are pure, the middle is white
 {

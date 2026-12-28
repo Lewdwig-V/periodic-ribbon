@@ -1,4 +1,4 @@
-import {$} from './dom.js';
+import {$, say} from './dom.js';
 import {E, T, L, X, sup, conf} from '../model/elements.js';
 import {PD} from '../model/data.js';
 import {
@@ -30,6 +30,7 @@ import {FROM, tabs} from './sources.js';
 import {pickZ, setView} from './controls.js';
 import {tri} from './weights.js';
 import {lbl, show} from './attract.js';
+import {keep} from './address.js';
 
 export function readout() {
   $('count').textContent = score(S.az, S.el);
@@ -86,6 +87,8 @@ export function info() {
       : 'Tap an element, or find one by name, and the ribbon shows how alike the others are.',
   );
   $('msg').textContent = '';
+  say('');
+  keep();
   $('best').textContent = S.sel ? 'Best angle for ' + E[S.sel - 1][0] : 'Best angle';
   lbl();
   $('find').value = S.sel;
@@ -124,7 +127,7 @@ export function near() {
   sum('prop', S.view == 'prop' ? PROPS[S.prop][0] : '');
   sum('mix', S.w.every(v => Math.abs(v - 1 / 3) < 0.01) ? 'Even' : S.w.map(v => Math.round(v * 100)).join(' / '));
   sum('line', SRC[S.src][0]);
-  $('films').firstChild.textContent = x ? 'Ride from ' + A : 'Surprise ride';
+  $('films').firstChild.textContent = x ? 'Film the ride from ' + A : 'Surprise ride';
   sum('shape', S.h > S.H / 4 + 1e-6 ? 'Turns overlap' : `H ${S.H.toFixed(1)}, height ${S.h.toFixed(2)}`);
   sum('flat', x ? A + ' selected' : '');
   if (isOpen('like')) {
@@ -334,9 +337,11 @@ function why(x, y) {
     `<p class="lead both"><span>Similarity <b>${s1 == null ? 'no data' : pct(s1)}</b></span><span>Second opinion, Pettifor <b>${pct(s2)}</b></span></p>` +
     `<p class="soft" style="margin-bottom:6px">${m} ${note}</p>`;
   const tab = rows =>
-    `<table><thead><tr><th></th><th>${A[0]}</th><th>${Bn[0]}</th><th>Gap</th></tr></thead><tbody>${rows}</tbody></table>`;
-  const row = (n, p, q, d, c) =>
-    `<tr><th>${n}</th><td>${p}</td><td>${q}</td><td><b class="bar"><i style="width:${Math.min(100, d * 50)}%${c ? `;background:rgb(${AX[c - 1][2]})` : ''}"></i></b></td></tr>`;
+    `<table><thead><tr><td></td><th>${A[0]}</th><th>${Bn[0]}</th><th>Gap</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const row = (n, p, q, d, c) => {
+    const w = Math.min(100, d * 50);
+    return `<tr><th>${n}</th><td>${p}</td><td>${q}</td><td><b class="bar" role="img" aria-label="${Math.round(w)} out of 100"><i style="width:${w}%${c ? `;background:rgb(${AX[c - 1][2]})` : ''}"></i></b></td></tr>`;
+  };
   const last = row('Pettifor rank', a[5], b[5], steps(x, y) / 51);
   const g = parts(x, y);
   if (!g) {

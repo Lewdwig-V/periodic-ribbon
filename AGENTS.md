@@ -86,4 +86,5 @@ A view is `{az,el,ro,o,ip,hf}`, and `tour(t,...)` and `clip()` are pure function
 
 - **New layout:** `track()`, `LAY`, `GROUPS`, the `hidden` conditions in `ui()`, `LAYOUTS` in the tests, and the README's table and counts.
 - **New Property colour:** `PROPS`, its source in `FROM` (`legend()` looks it up by the same key), and the README's property list and source table.
+- **The keys of `LAY`, `VIEW` and `PROPS`** are in links people have shared (`address.js`), so don't rename them.
 - **Scoring, geometry or readability:** README quotes the results (readable tiles, stacked similarity, benchmark correlations, individual pair scores). Only some are tested, so recompute the ones affected.

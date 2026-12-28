@@ -380,7 +380,7 @@ td {
   vertical-align: top;
   font-weight: 400;
 }
-thead th {
+thead * {
   border: 0;
   font-weight: 600;
 }
@@ -591,7 +591,7 @@ thead th:last-child {
   grid-column: 1/-1;
   justify-self: center;
 }
-.ax output {
+.ax small span {
   color: var(--ink);
   font-weight: 600;
 }
@@ -636,6 +636,33 @@ thead th:last-child {
   #main > :not(#stage) {
     width: 860px;
     justify-self: center;
+  }
+}
+/* For screen readers only */
+#said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* High contrast mode replaces colours, but here the colour is the content */
+#map,
+.bar,
+#leg div,
+.ax i,
+#key li::before {
+  forced-color-adjust: none;
+}
+@media (forced-colors: active) {
+  button[aria-pressed='true'],
+  .yes {
+    /* Or a strip in the page's colour is painted behind the text, and hides it */
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+    outline-color: CanvasText;
   }
 }
 dialog {
@@ -808,6 +835,7 @@ footer.links a {
 <details id="s-film"><summary>Save a video<small>MP4</small></summary><div><p class="soft" id="filmnote">Films the ribbon as it looks now, in this layout and these colours, though Column view is filmed without its highlight. The ride takes about 40 seconds and the whole show a minute and a half. Both loop, and fit under Discord's 20 MB limit.</p><div class="row" id="films" style="margin-top:10px"><button data-film="ride"></button><button data-film="show">Whole show</button></div></div></details>
 </div></div>
 </div>
+<p id="said" role="status"></p>
 </main>
 <footer class="soft links">Free to use, change and share under the <a href="https://github.com/Lewdwig-V/periodic-ribbon/blob/main/LICENSE">MIT licence</a>. <a href="https://github.com/Lewdwig-V/periodic-ribbon">Source code on GitHub</a></footer>
 <dialog id="studio" aria-labelledby="studioh"><h2 id="studioh"></h2><p id="studiop" role="status"></p><progress id="studiob" max="1" value="0"></progress><video id="studiov" controls loop muted playsinline hidden></video><div class="row"><button id="studioc"></button><button id="studios" class="yes" hidden>Share</button><a id="studiod" class="yes" hidden>Download</a></div></dialog>
@@ -1618,6 +1646,7 @@ footer.links a {
 
   // src/page/dom.js
   var $ = (i) => document.getElementById(i);
+  var say = (t) => $("said").textContent = t;
 
   // src/page/sources.js
   var GH = "https://github.com/Lewdwig-V/periodic-ribbon/";
@@ -1939,9 +1968,9 @@ footer.links a {
               const a = ease(k / 2.2), b = ease((k - span + 2.2) / 2.2), to = (P2, Q, k2) => ({ e: mix(P2.e, Q.e, k2), f: mix(P2.f, Q.f, k2), up: unit(mix(P2.up, Q.up, k2)) });
               return seen(to(to(A, r3, a), B2, b));
             };
-            let clear2 = true, late = 0;
+            let clear2 = true, late2 = 0;
             for (let k = 0, gap; k <= span && clear2; k += Math.min(0.1, Math.max(0.01, gap / 8))) {
-              late = k < 2.3;
+              late2 = k < 2.3;
               const v3 = pose(k), d = cam(v3.az, v3.el).d;
               gap = room(v3.o.map((c, i2) => c + 4 * d[i2])) - SQUEEZE * tight2;
               clear2 = gap > 0;
@@ -1953,7 +1982,7 @@ footer.links a {
                 flips: flips.filter((c) => !c.gap && q2 * (xs[off.i] - c.x) > 0).length,
                 q: q2
               });
-            if (clear2 === false && !late) break;
+            if (clear2 === false && !late2) break;
           }
         }
       }
@@ -2172,7 +2201,10 @@ footer.links a {
     S.lay = k;
     all();
   };
-  var turn2 = (d) => setLay(ORDER[(ORDER.indexOf(S.lay) + d + ORDER.length) % ORDER.length]);
+  var turn2 = (d) => {
+    setLay(ORDER[(ORDER.indexOf(S.lay) + d + ORDER.length) % ORDER.length]);
+    say(`Layout: ${LAY[S.lay][0]}.`);
+  };
   $("lay").onchange = (e) => setLay(e.target.value);
   $("prev").onclick = () => turn2(-1);
   $("next").onclick = () => turn2(1);
@@ -2221,6 +2253,10 @@ footer.links a {
     near();
     mesh();
     paint();
+    const s = alike(S.sel, z);
+    say(
+      `${E[S.sel - 1][1]} and ${E[z - 1][1].toLowerCase()}: ${s == null ? "too little data for a similarity score" : "similarity " + pct(s)}.`
+    );
   };
   $("near").onclick = (e) => {
     const z = e.target.closest("button")?.dataset.z;
@@ -2297,7 +2333,7 @@ footer.links a {
 
   // src/page/weights.js
   $("weights").innerHTML = `<div id="tri" tabindex="0" role="group" aria-label="Mix of properties that count as similar. Arrow keys move the balance."><canvas width="400" height="346"></canvas><svg viewBox="0 0 200 173.2" aria-hidden="true"><path d="M100 0L0 173.2H200Z" class="rim"></path><g id="zones"></g><g id="knob"><circle r="16" class="grip"></circle><circle r="12.5"></circle><text></text></g></svg></div>` + AX.map(
-    ([n, d, c], i) => `<button class="ax" data-i="${i}" title="Mostly ${n.toLowerCase()}"><b><i style="background:rgb(${c})"></i>${n}</b><small><output id="w${i}"></output> ${d}</small></button>`
+    ([n, d, c], i) => `<button class="ax" data-i="${i}" title="Mostly ${n.toLowerCase()}"><b><i style="background:rgb(${c})"></i>${n}</b><small><span id="w${i}"></span> ${d}</small></button>`
   ).join("") + '<button id="even">Even balance</button><p class="soft" id="trinote"></p>';
   var VX = [
     [100, 0],
@@ -2313,6 +2349,10 @@ footer.links a {
   var setW = (w) => {
     S.w = w;
     all();
+    const z = S.sel && nearest(alike);
+    say(
+      `${AX.map(([n], i) => `${n} ${$("w" + i).textContent}`).join(", ")}.` + (z ? ` Closest to ${E[S.sel - 1][1].toLowerCase()}: ${E[z - 1][1].toLowerCase()}.` : "")
+    );
   };
   {
     const c = $("tri").querySelector("canvas"), x = c.getContext("2d"), w = c.width, h = c.height, im = x.createImageData(w, h);
@@ -2443,6 +2483,32 @@ footer.links a {
     };
   }
 
+  // src/page/address.js
+  var restore = () => {
+    const q2 = new URLSearchParams(location.hash.slice(1)), lay = q2.get("layout"), c = q2.get("colours");
+    if (Object.hasOwn(LAY, lay)) S.lay = lay;
+    if (Object.hasOwn(VIEW, c)) S.view = c;
+    if (Object.hasOwn(PROPS, c)) {
+      S.view = "prop";
+      S.prop = c;
+    }
+    S.sel = E.findIndex((e) => e[0] == q2.get("element")) + 1;
+  };
+  var late;
+  var keep = () => {
+    if (self !== top) return;
+    clearTimeout(late);
+    late = setTimeout(() => {
+      const q2 = new URLSearchParams();
+      if (S.lay != D.lay) q2.set("layout", S.lay);
+      if (S.sel) q2.set("element", E[S.sel - 1][0]);
+      if (S.view != D.view) q2.set("colours", S.view == "prop" ? S.prop : S.view);
+      const to = location.href.split("#")[0] + (`${q2}` && "#" + q2);
+      if (to != location.href) history.replaceState(null, "", to);
+    }, 400);
+  };
+  addEventListener("hashchange", () => location.reload());
+
   // src/page/panels.js
   function readout() {
     $("count").textContent = score(S.az, S.el);
@@ -2476,6 +2542,8 @@ footer.links a {
       S.sel || colv() ? VIEW[S.view][1] : "Tap an element, or find one by name, and the ribbon shows how alike the others are."
     );
     $("msg").textContent = "";
+    say("");
+    keep();
     $("best").textContent = S.sel ? "Best angle for " + E[S.sel - 1][0] : "Best angle";
     lbl();
     $("find").value = S.sel;
@@ -2501,7 +2569,7 @@ footer.links a {
     sum("prop", S.view == "prop" ? PROPS[S.prop][0] : "");
     sum("mix", S.w.every((v) => Math.abs(v - 1 / 3) < 0.01) ? "Even" : S.w.map((v) => Math.round(v * 100)).join(" / "));
     sum("line", SRC[S.src][0]);
-    $("films").firstChild.textContent = x ? "Ride from " + A : "Surprise ride";
+    $("films").firstChild.textContent = x ? "Film the ride from " + A : "Surprise ride";
     sum("shape", S.h > S.H / 4 + 1e-6 ? "Turns overlap" : `H ${S.H.toFixed(1)}, height ${S.h.toFixed(2)}`);
     sum("flat", x ? A + " selected" : "");
     if (isOpen("like")) {
@@ -2630,8 +2698,11 @@ footer.links a {
     $("goto").textContent = "Select " + Bn[0];
     const s1 = alike(x, y), s2 = pettifor(x, y), note = (split(x, y) ? "These differ because they ask different questions. " : "") + "Similarity compares the atoms themselves; Pettifor compares the compounds they form.";
     const scores = (m = "") => `<p class="lead both"><span>Similarity <b>${s1 == null ? "no data" : pct(s1)}</b></span><span>Second opinion, Pettifor <b>${pct(s2)}</b></span></p><p class="soft" style="margin-bottom:6px">${m} ${note}</p>`;
-    const tab = (rows) => `<table><thead><tr><th></th><th>${A[0]}</th><th>${Bn[0]}</th><th>Gap</th></tr></thead><tbody>${rows}</tbody></table>`;
-    const row = (n, p, q2, d2, c) => `<tr><th>${n}</th><td>${p}</td><td>${q2}</td><td><b class="bar"><i style="width:${Math.min(100, d2 * 50)}%${c ? `;background:rgb(${AX[c - 1][2]})` : ""}"></i></b></td></tr>`;
+    const tab = (rows) => `<table><thead><tr><td></td><th>${A[0]}</th><th>${Bn[0]}</th><th>Gap</th></tr></thead><tbody>${rows}</tbody></table>`;
+    const row = (n, p, q2, d2, c) => {
+      const w = Math.min(100, d2 * 50);
+      return `<tr><th>${n}</th><td>${p}</td><td>${q2}</td><td><b class="bar" role="img" aria-label="${Math.round(w)} out of 100"><i style="width:${w}%${c ? `;background:rgb(${AX[c - 1][2]})` : ""}"></i></b></td></tr>`;
+    };
     const last = row("Pettifor rank", a[5], b[5], steps(x, y) / 51);
     const g = parts(x, y);
     if (!g) {
@@ -2948,7 +3019,7 @@ footer.links a {
       }
       return o;
     };
-    const M = u32(65536, 0, 0, 0, 65536, 0, 0, 0, 1073741824), late = Math.max(0, ...frames.map((f, i) => i - f.at)), keys = frames.flatMap((f, i) => f.key ? [i + 1] : []);
+    const M = u32(65536, 0, 0, 0, 65536, 0, 0, 0, 1073741824), late2 = Math.max(0, ...frames.map((f, i) => i - f.at)), keys = frames.flatMap((f, i) => f.key ? [i + 1] : []);
     const avc1 = box(
       "avc1",
       u32(0, 1, 0, 0, 0, 0),
@@ -2972,7 +3043,7 @@ footer.links a {
       box(
         "trak",
         box("tkhd", u32(3, 0, 0, 1, 0, end), z(16), M, u32(w << 16, h << 16)),
-        ...late ? [box("edts", box("elst", u32(0, 1, end, late * U2, 65536)))] : [],
+        ...late2 ? [box("edts", box("elst", u32(0, 1, end, late2 * U2, 65536)))] : [],
         box(
           "mdia",
           box("mdhd", u32(0, 0, 0, fps * U2, end, 1438908416)),
@@ -2986,7 +3057,7 @@ footer.links a {
               box("stsd", u32(0, 1), avc1),
               box("stts", u32(0, 1, n, U2)),
               box("stss", u32(0, keys.length, ...keys)),
-              ...late ? [box("ctts", u32(0, n, ...frames.flatMap((f, i) => [1, (f.at - i + late) * U2])))] : [],
+              ...late2 ? [box("ctts", u32(0, n, ...frames.flatMap((f, i) => [1, (f.at - i + late2) * U2])))] : [],
               box("stsc", u32(0, 1, 1, n, 1)),
               box("stsz", u32(0, 0, n, ...frames.map((f) => f.data.length))),
               box("stco", u32(0, 1, at2))
@@ -3074,20 +3145,20 @@ footer.links a {
     stop();
     drop();
     cancelAnimationFrame(an);
-    const from2 = S.sel || nextDoor(), name = kind == "show" ? "Whole show" : "Ride from " + E[from2 - 1][0], say = (t) => $("studiop").textContent = t, part = (id, on) => $(id).hidden = !on;
+    const from2 = S.sel || nextDoor(), name = kind == "show" ? "Whole show" : "Ride from " + E[from2 - 1][0], say2 = (t) => $("studiop").textContent = t, part = (id, on) => $(id).hidden = !on;
     let url;
     $("studioh").textContent = name;
     $("studioc").textContent = "Cancel";
     part("studiob", 1);
     for (const q2 of ["studiov", "studios", "studiod"]) part(q2);
-    say("Getting ready…");
+    say2("Getting ready…");
     $("studiob").value = 0;
     $("studio").showModal();
     cv.style.objectFit = "contain";
     const me = job = {
       tell: (k) => {
         $("studiob").value = k;
-        say(`Filming, ${Math.round(k * 100)}%. Keep this page in view.`);
+        say2(`Filming, ${Math.round(k * 100)}%. Keep this page in view.`);
       }
     };
     $("studio").onclose = () => {
@@ -3124,7 +3195,7 @@ footer.links a {
     part("studiob");
     $("studioc").textContent = "Close";
     if (!b)
-      return say(
+      return say2(
         b === null ? "This browser can’t make an MP4. Chrome, Edge and Safari 16.4 or later can." : b === 0 ? "The ribbon is packed too tightly to ride. Raise H or lower the height under For chemists, Ribbon shape." : "That didn’t work. " + why2
       );
     const file = new File([b], `periodic-ribbon-${name.toLowerCase().replace(/ /g, "-")}.mp4`, { type: "video/mp4" }), v = $("studiov");
@@ -3133,7 +3204,7 @@ footer.links a {
     part("studiov", 1);
     v.play().catch(() => {
     });
-    say(`${(b.size / 1e6).toFixed(1)} MB, 720p, 60 frames a second.`);
+    say2(`${(b.size / 1e6).toFixed(1)} MB, 720p, 60 frames a second.`);
     $("studiod").href = url;
     $("studiod").download = file.name;
     part("studiod", 1);
@@ -3270,7 +3341,9 @@ footer.links a {
   self.PT = { S, T, at, cam, score, sim, track: () => G, flight: () => show?.v };
   for (const q2 of SECS) q2.open = S.open.includes(q2.id.slice(2));
   atlas();
+  restore();
   all();
+  if (S.sel) face();
   var font = document.createElement("link");
   font.rel = "stylesheet";
   font.href = "https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;750&display=swap";
