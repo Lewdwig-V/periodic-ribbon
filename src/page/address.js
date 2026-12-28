@@ -1,12 +1,12 @@
 import {$} from './dom.js';
 import {E, TAU} from '../model/elements.js';
 import {colouring, colourBy} from '../model/colour.js';
-import {S, D, LAY, SKY} from '../model/state.js';
+import {S, D, LAY, SKY, bends} from '../model/state.js';
 import {show} from './attract.js';
 
 export const LIVE = 'https://lewdwig-v.github.io/periodic-ribbon/';
 
-// The layout, element, colours, background and similarity mix are kept in the address, after the #, so that a link or a reload brings them back.
+// The layout, element, colours, background, similarity mix and stalled dive loops are kept in the address, after the #, so that a link or a reload brings them back.
 // Anything unknown is ignored. A link from the Share button can also have an angle, or ask for a ride: then this returns true
 export const restore = () => {
   const q = new URLSearchParams(location.hash.slice(1)),
@@ -14,6 +14,7 @@ export const restore = () => {
     sky = q.get('background');
   if (Object.hasOwn(LAY, lay)) S.lay = lay;
   if (Object.hasOwn(SKY, sky)) S.sky = sky;
+  if (q.get('loops') == 'stalled') S.loop = 'cloth';
   colourBy(q.get('colours'));
   S.sel = E.findIndex(e => e[0] == q.get('element')) + 1;
   const w = (q.get('mix') || '').split('-').map(Number),
@@ -30,6 +31,7 @@ const mix = w => w.map(v => +(v * 100).toFixed(2)).join('-');
 const hash = more => {
   const q = new URLSearchParams();
   if (S.lay != D.lay) q.set('layout', S.lay);
+  if (bends()) q.set('loops', 'stalled');
   if (S.sel) q.set('element', E[S.sel - 1][0]);
   if (S.view != D.view) q.set('colours', colouring());
   if (S.sky != D.sky) q.set('background', S.sky);

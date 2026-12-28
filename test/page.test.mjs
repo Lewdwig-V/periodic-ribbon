@@ -1401,7 +1401,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.close();
   });
 
-  test('ribbon shape: warns when turns overlap, and offers clothoids', async () => {
+  test('ribbon shape: warns when turns overlap, and offers stalled dive loops', async () => {
     const p = await open(1366, 800),
       slide = (q, v) =>
         p.run(
@@ -1421,7 +1421,14 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     assert.match(await p.text('#clash'), /^Clear/);
     await p.click('#loop [data-v="cloth"]');
     assert.equal(await p.run(() => PT.S.loop), 'cloth');
+    // A link takes them along, but only to a layout that has them
+    await p.until('the address', () => location.hash == '#loops=stalled');
+    await p.click('#next');
+    await p.until('the address', () => location.hash && !/loops/.test(location.hash));
     await p.close();
+    const q = await open(1366, 800, {url: PAGE.href + '#layout=nest&loops=stalled'});
+    assert.deepEqual(await q.run(() => [PT.S.lay, PT.S.loop]), ['nest', 'cloth']);
+    await q.close();
   });
 
   test('backgrounds: text on them can be read, their grids stay quiet, and they need not match the page', async () => {

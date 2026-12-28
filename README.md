@@ -18,7 +18,7 @@ Drag to turn it, and scroll or pinch to zoom. To move it, hold Shift, or drag wi
 
 There are seven layouts, each named for its shape, and the caption says what each one does best. "Colour by" is the only thing that changes the colours. It starts on Column: tap a tile, and whatever is stacked in line with it lights up.
 
-The buttons in the ribbon's frame also change the background, fill the screen (on an iPhone just the browser's window, because Safari there allows no more) and share. Share gives you a link to what you see, angle included, but not the zoom, the position or the ribbon's shape. Press it during a ride and the link starts a ride.
+The buttons in the ribbon's frame also change the background, fill the screen (on an iPhone just the browser's window, because Safari there allows no more) and share. Share gives you a link to what you see, angle included, but not the zoom, the position or the ribbon's proportions. Press it during a ride and the link starts a ride.
 
 ## The ride
 
@@ -34,7 +34,9 @@ Then the show goes on: an orbit, a look straight down, a dolly zoom that stretch
 
 Each s, p, d and f block is a loop, and every loop touches the same vertical spine. That keeps the atomic numbers in one run and stacks the groups vertically. All tiles are equally wide, so a loop is as big as its block: 2(2l+1) tiles of width *w* make a radius of (2l+1)w/π, in the ratios 1:3:5:7. By default each block drops a quarter of the period pitch H, and the ribbon has to be shorter than that, or its turns collide.
 
-The loops all meet the spine heading the same way, so any block can follow any other without a kink. It isn't perfectly smooth, though: the curvature jumps where loop sizes change, and the slope can too. If that bothers you, Paired lobes and Nested loops can swap their circles for clothoids, the easement curves of railways and roller coasters. Look under "For chemists", "Ribbon shape". A smooth closed curve needs at least four curvature extremes (the four-vertex theorem), so the loops come out apple-shaped, with their tightest bends 44% tighter than the circle's. The chemistry scores stay the same, but the best angle in Paired lobes drops from 89 readable tiles to 81.
+The loops all meet the spine heading the same way, so any block can follow any other without a kink. It isn't perfectly smooth, though: the curvature jumps where loop sizes change, and the slope can too. If that bothers you, Paired lobes and Nested loops can swap their circles for something smoother. Look under "For chemists", "Ribbon shape".
+
+The swap is a joke that got out of hand: each loop becomes a stalled dive loop, after the one on [Hyperia](https://rcdb.com/20652.htm) at Thorpe Park. A clothoid, the easement curve of railways and roller coasters, pulls up from the spine with its curvature climbing from zero. A stretched parabola takes over for the top third of the loop, and a second clothoid pulls out. It's a better excuse than it sounds, because a smooth closed curve needs at least four curvature extremes (the four-vertex theorem), so any such loop has to ease off at the far side. The price is a pair of bends twice as tight as the circle's. On the ride, you hang upside down across the whole parabola. The chemistry scores stay the same, but the best angle in Paired lobes drops from 89 readable tiles to 80.
 
 Paired lobes, the layout you start with, curls s and d one way and p and f the other, so at most two loops nest. The price is that the two sides read in opposite directions. Concentric rings centres the loops instead, so distance from the axis tells you the block. Each block holds four more elements than the last, which spaces the rings evenly, 2*w*/π apart. But they never touch, so the ribbon has to jump between them, and the outer ones hide the inner ones.
 

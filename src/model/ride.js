@@ -104,7 +104,7 @@ export function air() {
 // The on-ribbon ride, boarding at tile Z0. It flies in along a clear line of sight to that tile, swings onto the ribbon and follows it for RIDE seconds,
 // with the ribbon's face as the track bed, then leaves along another clear line. Loops too small to ride inside are taken on the outside.
 // At the far side of a big loop, where there is room, it rolls under the bottom edge to the other face and hangs there upside down:
-// a zero-g stall, in looks at least. There is no such room at the joins, where walls are stacked almost touching. Returns null if nothing fits
+// a zero-g stall, in looks at least. On a stalled dive loop it snaps over, hangs there across the whole parabola while the train crawls, and snaps back. There is no such room at the joins, where walls are stacked almost touching. Returns null if nothing fits
 export const RIDE = 36,
   SEAT = 0.35,
   SQUEEZE = 0.1,
@@ -189,6 +189,7 @@ function course(Z0, other) {
     tight: !g.line && g.shape[2] < 0.5,
     big: !g.line && g.id != 'ring' && g.n > 5 && Math.abs(g.shape[4]) > 3.2,
     w: 0.27 * g.n,
+    stall: !!g.cv,
   }));
   // The rider at x: side is 1 for the ribbon's left face, -1 for its right, flips the crossings made so far
   const rider = (x, side, flips) => {
@@ -199,7 +200,9 @@ function course(Z0, other) {
       turned = (c, y) =>
         c.gap
           ? Math.PI * ease((y + 1) / 2)
-          : Math.PI * (0.36 * ease((y + 1) / 0.6) + 0.28 * ease((y + 0.7) / 1.4) + 0.36 * ease((y - 0.4) / 0.6));
+          : c.stall
+            ? Math.PI * (0.47 * ease((y + 1) / 0.45) + 0.06 * ease((y + 0.55) / 1.1) + 0.47 * ease((y - 0.55) / 0.45))
+            : Math.PI * (0.36 * ease((y + 1) / 0.6) + 0.28 * ease((y + 0.7) / 1.4) + 0.36 * ease((y - 0.4) / 0.6));
     // Across a gap there is no edge to go under, so it rolls upright and stays level
     let th = 0,
       over = false;
@@ -305,10 +308,16 @@ function course(Z0, other) {
       let r = rider(x0, side, flips);
       while (ts.at(-1) < RIDE - 2.2 && q * (xs.at(-1) - x0) < far - 0.2) {
         const x = xs.at(-1) + q * 0.1,
-          n = rider(x, side, flips);
+          n = rider(x, side, flips),
+          // A stall takes the train over the top at little more than half speed
+          slow = 1 + Math.max(0, ...flips.map(c => (c.stall ? 0.8 * ease(1.3 - Math.abs(x - c.x) / c.w) : 0)));
         ts.push(
           ts.at(-1) +
-            Math.max(Math.hypot(...n.e.map((c, i) => c - r.e[i])) / 2, swing(r.f, n.f) / 2.6, swing(r.up, n.up) / 3.5),
+            Math.max(
+              (Math.hypot(...n.e.map((c, i) => c - r.e[i])) * slow) / 2,
+              swing(r.f, n.f) / 2.6,
+              swing(r.up, n.up) / 3.5,
+            ),
         );
         xs.push(x);
         r = n;

@@ -7,44 +7,54 @@ export let Zt,
   bw,
   hull = [],
   G = [];
-// One clothoid loop of length 1, leaving the origin along x and curling towards y. Curvature is linear in distance: up from 0 over the first 12%,
-// down to a dip at the far side, then the mirror image. A single hump could never close: a smooth closed curve needs four curvature extremes.
-// The depth of the dip is whatever makes the loop close. Rows are [x, y, heading], evenly spaced along the loop
+// One stalled dive loop of length 1, leaving the origin along x and curling towards y: a clothoid pull-up, a stretched parabola upside down over the top,
+// and a clothoid pull-out. Curvature climbs from 0 over the pull-up, eases down to meet the parabola's, follows that over the far side, and then mirrors itself.
+// The parabola is as long as makes the loop close. (A closed loop has to ease off at the far side: it needs four curvature extremes.)
+// The clothoids meet it where it slopes at STEEP, and the pull-up takes PULL of what is left. Rows are [x, y, heading], evenly spaced along the loop
 const BN = 512,
+  STEEP = Math.PI / 4,
+  PULL = 0.7,
   BEND = (() => {
-    const kap = (u, m) => {
-      const v = Math.min(u, 1 - u);
-      return v < 0.12 ? v / 0.12 : 1 + ((m - 1) * (v - 0.12)) / 0.38;
-    };
-    const walk = m => {
-      const A = 0.12 + 0.38 * (1 + m),
-        c = TAU / A,
+    // Half a loop, outwards from the top: [x, distance below the top, heading], for a parabola reaching p to each side
+    const walk = p => {
+      const t = Math.tan(STEEP),
+        top = (t / Math.cos(STEEP) + Math.asinh(t)) / 2 / p,
+        meet = top * Math.cos(STEEP) ** 3,
+        up = (0.5 - p) * PULL,
+        off = 0.5 - p - up,
+        most = (2 * (Math.PI - STEEP) - meet * off) / (0.5 - p),
+        kap = (s, h) =>
+          s < p
+            ? top * Math.cos(h) ** 3
+            : s < p + off
+              ? meet + ((most - meet) * (s - p)) / off
+              : (most * (0.5 - s)) / up,
         o = [[0, 0, 0]];
-      let x = 0,
-        y = 0,
-        h = 0;
-      for (let i = 0; i < BN; i++) {
-        const k = (c * (kap(i / BN, m) + kap((i + 1) / BN, m))) / 2 / BN,
-          a = h + k / 2;
+      for (let i = 0, x = 0, y = 0, h = 0; i < BN / 2; i++) {
+        const a = h + kap(i / BN, h) / 2 / BN;
+        h += kap((i + 0.5) / BN, a) / BN;
         x += Math.cos(a) / BN;
         y += Math.sin(a) / BN;
-        h += k;
         o.push([x, y, h]);
       }
       return o;
     };
-    let lo = 0.2,
-      hi = 0.9;
-    const end = m => walk(m)[BN][0],
-      up = end(hi) > end(lo);
+    let lo = 0.05,
+      hi = 0.4;
     for (let i = 0; i < 40; i++) {
-      const m = (lo + hi) / 2;
-      if (end(m) > 0 == up) hi = m;
-      else lo = m;
+      const p = (lo + hi) / 2;
+      if (walk(p)[BN / 2][0] > 0) hi = p;
+      else lo = p;
     }
     const o = walk(lo),
-      e = o[BN];
-    return o.map(([x, y, h], i) => [x - (e[0] * i) / BN, y - (e[1] * i) / BN, (h * TAU) / e[2]]);
+      e = o[BN / 2];
+    // The last trace of rounding is spread along the loop, so that it closes exactly
+    return Array.from({length: BN + 1}, (_, i) => {
+      const k = Math.abs(i - BN / 2),
+        w = Math.sign(i - BN / 2),
+        [x, y, h] = o[k];
+      return [-w * (x - (e[0] * k * 2) / BN), e[1] - y, Math.PI + (w * h * Math.PI) / e[2]];
+    });
   })();
 export const BC = Math.max(...BEND.map(b => b[1])) / 2,
   BR = Math.max(...BEND.map(b => Math.hypot(b[0], b[1] - BC)));
@@ -255,7 +265,7 @@ function track() {
   }
   return g;
 }
-// Height lost by u. On clothoid loops this is a quintic: slopes d0 and d1 at the ends are shared with the neighbours, and the vertical curvature there is 0
+// Height lost by u. On stalled dive loops this is a quintic: slopes d0 and d1 at the ends are shared with the neighbours, and the vertical curvature there is 0
 export const fall = (g, u) => {
   if (!g.cv) return g.drop * u;
   const a = u * u * u,

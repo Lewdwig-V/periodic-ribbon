@@ -1,7 +1,7 @@
 // Runs the page's own script without a DOM: geometry, visibility and similarity only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {B, T, X, conf} from '../src/model/elements.js';
+import {B, T, TAU, X, conf} from '../src/model/elements.js';
 import {
   LONG,
   above,
@@ -448,7 +448,7 @@ test('any element can be boarded: a clear way in, a ride of three dozen tiles, a
   }
 });
 
-test('clothoid loops: no jump in position, heading, curvature or slope, and the same columns', () => {
+test('stalled dive loops: no jump in position, heading, curvature or slope, and the same columns', () => {
   const e = 1e-4;
   const kap = (g, u) => {
     const a = frame(g, Math.max(0, u - e))[1],
@@ -483,7 +483,65 @@ test('clothoid loops: no jump in position, heading, curvature or slope, and the 
     }
 });
 
-test('clothoid lines of sight agree with brute force', () => {
+test('stalled dive loops: clothoid up, parabola over the top, clothoid out, and convex all the way', () => {
+  reset({loop: 'cloth'});
+  const f = track().find(g => g.n === 14),
+    M = 4000,
+    e = 1e-3,
+    turn = u => {
+      const [a, b] = [u - e, u + e].map(v => frame(f, v)[1]);
+      return Math.abs(Math.asin(a[0] * b[1] - a[1] * b[0])) / 2 / e / TAU; // 1 for a circle
+    },
+    k = Array.from({length: 99}, (_, i) => turn((i + 1) / 100)),
+    most = Math.max(...k);
+  // Curvature is a straight line in distance on the pull-up, peaks at the shoulders, and is least over the top. The two halves match
+  for (let i = 1; i < 21; i++)
+    assert.ok(Math.abs(k[i] - k[i - 1] - (k[1] - k[0])) < 0.02, `not a clothoid at ${i + 1}%`);
+  assert.ok(
+    most > 2 && most < 2.2 && k.indexOf(most) >= 20 && k.indexOf(most) <= 26,
+    `${most} at ${k.indexOf(most) + 1}%`,
+  );
+  k.forEach((v, i) => assert.ok(v > 0 && Math.abs(v - k[98 - i]) < 0.02));
+  // Seen from the top of the loop, the middle third is y = c x²
+  const top = at(f, 0.5),
+    c = [0.35, 0.4, 0.45, 0.55, 0.6, 0.65].map(u => {
+      const p = at(f, u);
+      return Math.abs(p[0] - top[0]) / (p[1] - top[1]) ** 2;
+    });
+  c.forEach(v => assert.ok(Math.abs(v / c[0] - 1) < 0.01, `not a parabola: ${c}`));
+  // As long as the circle it replaces, or its tiles would be another width
+  let long = 0;
+  for (let i = 0; i < M; i++) {
+    const [a, b] = [at(f, i / M), at(f, (i + 1) / M)];
+    long += Math.hypot(b[0] - a[0], b[1] - a[1]);
+  }
+  assert.ok(Math.abs(long - 14) < 0.001, `${long} tiles round`);
+});
+
+test('the ride hangs upside down over the top of a stalled dive loop', () => {
+  for (const lay of ['pair', 'nest']) {
+    const hang = loop => {
+      reset({lay, loop});
+      return DOORS.map(Z => {
+        const r = air().ride(Z);
+        let run = 0,
+          most = 0;
+        for (let k = 0; k < r.span; k += 0.05) {
+          const v = r(k);
+          run = Math.cos(v.ro) * cam(v.az, v.el).u[2] < -0.85 ? run + 0.05 : 0; // within about 30 degrees of straight down
+          most = Math.max(most, run);
+        }
+        return most;
+      });
+    };
+    const circle = hang('arc'),
+      stall = hang('cloth');
+    stall.forEach((s, i) => assert.ok(s > 3, `${lay} from ${DOORS[i]}: ${s.toFixed(1)} s`));
+    assert.ok(Math.max(...stall) > 1.8 * Math.max(...circle), `${lay}: ${stall} against ${circle}`);
+  }
+});
+
+test('stalled dive loop lines of sight agree with brute force', () => {
   let seed = 7,
     off = 0;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
@@ -644,22 +702,24 @@ test('the closest elements are outlined, unless they are poor matches', () => {
 });
 
 test('readable count matches a screenshot read by eye', () => {
-  reset({loop: 'cloth'}); // Paired lobes, clothoid, at 240 and 15 degrees: 76 symbols legible, plus Hg and Cn three quarters in view
-  score(4.187, 0.26);
+  reset({}); // Paired lobes at 69 and 20 degrees: 64 symbols clearly legible, and five more that can be made out though partly covered
+  score(1.2, 0.35);
   const seen = T.filter(t => t.vis).map(t => t.Z),
-    eye = [
-      1, 2, 4, 5, 6, 8, 9, 12, 13, 14, 16, 17, 20, 21, 24, 25, 27, 28, 29, 30, 31, 32, 34, 35, 38, 39, 42, 43, 45, 46,
-      47, 48, 49, 50, 52, 53, 56, 57, 58, 59, 60, 61, 63, 64, 65, 66, 67, 68, 71, 74, 75, 77, 78, 79, 84, 85, 88, 89,
-      90, 91, 92, 93, 95, 96, 97, 98, 99, 100, 103, 106, 107, 109, 110, 111, 116, 117,
-    ];
-  assert.equal(eye.length, 76);
+    clear = [
+      1, 3, 5, 6, 11, 13, 14, 19, 22, 23, 24, 25, 28, 29, 31, 32, 37, 40, 41, 42, 43, 46, 47, 49, 50, 55, 57, 58, 59,
+      60, 61, 62, 64, 65, 66, 67, 68, 72, 73, 74, 75, 78, 79, 81, 82, 87, 89, 90, 91, 92, 93, 94, 96, 97, 98, 99, 104,
+      105, 106, 107, 110, 111, 113, 114,
+    ],
+    half = [27, 45, 77, 100, 109];
+  assert.equal(clear.length, 64);
+  // Sm and Pu are turned a third of a degree too far for the rule, though they can just be read
   assert.deepEqual(
-    eye.filter(z => !seen.includes(z)),
-    [],
+    clear.filter(z => !seen.includes(z)),
+    [62, 94],
   );
   assert.deepEqual(
-    seen.filter(z => !eye.includes(z)),
-    [80, 112],
+    seen.filter(z => !clear.includes(z) && !half.includes(z)),
+    [],
   );
 });
 
@@ -687,7 +747,7 @@ test('mp4: boxes nest, and the index points at the frames, in order or not', () 
   const join = async p => new Uint8Array(await new Blob(p).arrayBuffer());
   const walk = (b, from = 0, to = b.length, path = '', out = {}) => {
     const d = new DataView(b.buffer);
-    for (let i = from; i < to; ) {
+    for (let i = from; i < to;) {
       const n = d.getUint32(i),
         t = String.fromCharCode(...b.subarray(i + 4, i + 8));
       assert.ok(n >= 8 && i + n <= to, `${path}${t} overruns`);
@@ -734,13 +794,18 @@ test('hand-picked boarding points give a full ride in every layout, and are take
   for (const [lay, loop] of [...LAYOUTS.map(l => [l, 'arc']), ['pair', 'cloth'], ['nest', 'cloth']]) {
     reset({lay, loop});
     for (const Z of DOORS) {
-      const r = air().ride(Z);
-      assert.ok(r.span > RIDE - 3 && r.tiles > 40, `${lay} ${loop} ${Z}: ${r.span.toFixed(1)} s, ${r.tiles} tiles`);
+      const r = air().ride(Z),
+        slow = loop === 'cloth' ? 2 : 0; // stalls cover less ground
+      assert.ok(
+        r.span > RIDE - 3 - slow && r.tiles > 40 - slow,
+        `${lay} ${loop} ${Z}: ${r.span.toFixed(1)} s, ${r.tiles} tiles`,
+      );
     }
     assert.deepEqual(new Set(DOORS.map(Z => air().ride(Z).q)), new Set([1, -1])); // some down the ribbon, some up
   }
   reset({});
   for (const n of [0, 1, 6])
-    for (const t of [LOOP - 10, LOOP + CUT - 0.01]) // the tail of a ride fades out over the start of the next loop
+    for (const t of [LOOP - 10, LOOP + CUT - 0.01])
+      // the tail of a ride fades out over the start of the next loop
       assert.deepEqual(tour(n * LOOP + t, 0, 1, DOORS), tour(n * LOOP + t, 0, 1, DOORS[n % DOORS.length]));
 });

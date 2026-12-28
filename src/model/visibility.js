@@ -40,7 +40,7 @@ export function cast(p, d, pick, eye = 1e9) {
       if (test(g, (wx * ey - wy * ex) / D, (wx * d[1] - wy * d[0]) / D) && !pick) return true;
       continue;
     }
-    // Clothoid loop. Skip it if the ray is above or below it all the way across its bounding circle. It is convex, so distance from
+    // Stalled dive loop. Skip it if the ray is above or below it all the way across its bounding circle. It is convex, so distance from
     // the ray's line peaks at the two points (e) whose heading is parallel to the ray, and changes sign once between them on each side
     if (g.cv) {
       const n = g.n,

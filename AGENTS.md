@@ -62,7 +62,7 @@ GitHub runs `node --test` and the data check on every pull request and on `main`
 
 ### Geometry
 
-`track()` turns the layout into segments: arcs `[cx,cy,R,start,sweep]`, lines `[x0,y0,x1,y1]`, or clothoid loops (`g.cv` set, only in `pair` and `nest`). Each holds equal slots, with 0 for a blank. `at(g,u)` gives position and `frame(g,u)` gives normal and heading. `cast()` is the exact ray test against all three kinds, and everything about visibility rests on it: readable count, Best angle, picking and planning the ride. A new kind of segment needs all of `at`, `frame`, `cast` and `mesh`.
+`track()` turns the layout into segments: arcs `[cx,cy,R,start,sweep]`, lines `[x0,y0,x1,y1]`, or stalled dive loops (`g.cv` set, only in `pair` and `nest`, when `S.loop` is `cloth`). Each holds equal slots, with 0 for a blank. `at(g,u)` gives position and `frame(g,u)` gives normal and heading. `cast()` is the exact ray test against all three kinds, and everything about visibility rests on it: readable count, Best angle, picking and planning the ride. A new kind of segment needs all of `at`, `frame`, `cast` and `mesh`.
 
 `t.col` defines a tile's column. Column highlighting and the stacked similarity score both come from it.
 
@@ -89,6 +89,6 @@ A view is `{az,el,ro,o,ip,hf}`, and `tour(t,...)` and `clip()` are pure function
 - **Touch on the ribbon:** a one-finger drag turns it, up and down as well. For a while up and down scrolled the page instead, and it felt broken. Only on a phone held sideways, where the ribbon fills nearly the whole height, does it still scroll.
 - **New Property colour:** `PROPS`, its source in `FROM` (`legend()` looks it up by the same key), and the README's property list and source table.
 - **A visible change:** `docs/screenshot.png` is in the README, and is also the picture that shared links show. Retake it if it looks out of date.
-- **The keys of `LAY`, `VIEW`, `PROPS` and `SKY`** are in links people have shared (`address.js`), so don't rename them. The same goes for `turn`, `tilt` and `ride`, which only links from the Share button have.
+- **The keys of `LAY`, `VIEW`, `PROPS` and `SKY`** are in links people have shared (`address.js`), so don't rename them. The same goes for `loops=stalled`, and for `turn`, `tilt` and `ride`, which only links from the Share button have.
 - **Video quality:** every video is held to 17 MB, so anything thin that moves across the whole frame costs the ribbon its sharpness. That is why the whole show is filmed without the grid.
 - **Scoring, geometry or readability:** README quotes the results (readable tiles, stacked similarity, benchmark correlations, individual pair scores). Only some are tested, so recompute the ones affected.

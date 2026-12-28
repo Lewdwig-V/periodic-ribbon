@@ -1197,8 +1197,8 @@ footer.links a {
   var LOOPS = {
     arc: ["Circles", "Radius follows block capacity, 1:3:5:7. Curvature jumps at every join."],
     cloth: [
-      "Clothoids",
-      "Curvature climbs from zero and returns to zero on every loop, and the slope eases too, so nothing jumps at the joins. Tiles keep their width and their column."
+      "Stalled dive loops",
+      "A clothoid pull-up, a stretched parabola over the top and a clothoid pull-out, after Hyperia at Thorpe Park. Curvature climbs from zero and returns to zero on every loop, and the slope eases too, so nothing jumps at the joins. Tiles keep their width and their column. Take the ride, and hang on."
     ]
   };
   var bends = () => S.loop == "cloth" && (S.lay == "pair" || S.lay == "nest");
@@ -1211,32 +1211,31 @@ footer.links a {
   var hull = [];
   var G = [];
   var BN = 512;
+  var STEEP = Math.PI / 4;
+  var PULL = 0.7;
   var BEND = (() => {
-    const kap = (u, m) => {
-      const v = Math.min(u, 1 - u);
-      return v < 0.12 ? v / 0.12 : 1 + (m - 1) * (v - 0.12) / 0.38;
-    };
-    const walk = (m) => {
-      const A = 0.12 + 0.38 * (1 + m), c = TAU / A, o2 = [[0, 0, 0]];
-      let x = 0, y = 0, h = 0;
-      for (let i = 0; i < BN; i++) {
-        const k = c * (kap(i / BN, m) + kap((i + 1) / BN, m)) / 2 / BN, a = h + k / 2;
+    const walk = (p) => {
+      const t = Math.tan(STEEP), top2 = (t / Math.cos(STEEP) + Math.asinh(t)) / 2 / p, meet = top2 * Math.cos(STEEP) ** 3, up = (0.5 - p) * PULL, off = 0.5 - p - up, most = (2 * (Math.PI - STEEP) - meet * off) / (0.5 - p), kap = (s, h) => s < p ? top2 * Math.cos(h) ** 3 : s < p + off ? meet + (most - meet) * (s - p) / off : most * (0.5 - s) / up, o2 = [[0, 0, 0]];
+      for (let i = 0, x = 0, y = 0, h = 0; i < BN / 2; i++) {
+        const a = h + kap(i / BN, h) / 2 / BN;
+        h += kap((i + 0.5) / BN, a) / BN;
         x += Math.cos(a) / BN;
         y += Math.sin(a) / BN;
-        h += k;
         o2.push([x, y, h]);
       }
       return o2;
     };
-    let lo = 0.2, hi = 0.9;
-    const end = (m) => walk(m)[BN][0], up = end(hi) > end(lo);
+    let lo = 0.05, hi = 0.4;
     for (let i = 0; i < 40; i++) {
-      const m = (lo + hi) / 2;
-      if (end(m) > 0 == up) hi = m;
-      else lo = m;
+      const p = (lo + hi) / 2;
+      if (walk(p)[BN / 2][0] > 0) hi = p;
+      else lo = p;
     }
-    const o = walk(lo), e = o[BN];
-    return o.map(([x, y, h], i) => [x - e[0] * i / BN, y - e[1] * i / BN, h * TAU / e[2]]);
+    const o = walk(lo), e = o[BN / 2];
+    return Array.from({ length: BN + 1 }, (_, i) => {
+      const k = Math.abs(i - BN / 2), w = Math.sign(i - BN / 2), [x, y, h] = o[k];
+      return [-w * (x - e[0] * k * 2 / BN), e[1] - y, Math.PI + w * h * Math.PI / e[2]];
+    });
   })();
   var BC = Math.max(...BEND.map((b) => b[1])) / 2;
   var BR = Math.max(...BEND.map((b) => Math.hypot(b[0], b[1] - BC)));
@@ -2105,10 +2104,11 @@ footer.links a {
       curl: g.line ? 0 : Math.sign(g.shape[4]),
       tight: !g.line && g.shape[2] < 0.5,
       big: !g.line && g.id != "ring" && g.n > 5 && Math.abs(g.shape[4]) > 3.2,
-      w: 0.27 * g.n
+      w: 0.27 * g.n,
+      stall: !!g.cv
     }));
     const rider = (x, side, flips) => {
-      const p = spot(x), t = way(x), l = Math.hypot(t[0], t[1]), n = [-t[1] / l, t[0] / l, 0], turned = (c, y) => c.gap ? Math.PI * ease((y + 1) / 2) : Math.PI * (0.36 * ease((y + 1) / 0.6) + 0.28 * ease((y + 0.7) / 1.4) + 0.36 * ease((y - 0.4) / 0.6));
+      const p = spot(x), t = way(x), l = Math.hypot(t[0], t[1]), n = [-t[1] / l, t[0] / l, 0], turned = (c, y) => c.gap ? Math.PI * ease((y + 1) / 2) : c.stall ? Math.PI * (0.47 * ease((y + 1) / 0.45) + 0.06 * ease((y + 0.55) / 1.1) + 0.47 * ease((y - 0.55) / 0.45)) : Math.PI * (0.36 * ease((y + 1) / 0.6) + 0.28 * ease((y + 0.7) / 1.4) + 0.36 * ease((y - 0.4) / 0.6));
       let th = 0, over = false;
       for (const c of flips) {
         const y = q2 * (x - c.x) / c.w;
@@ -2184,9 +2184,13 @@ footer.links a {
         const xs = [x0], ts = [0], swing = (a, b) => Math.acos(Math.min(1, dot(a, b)));
         let r = rider(x0, side, flips);
         while (ts.at(-1) < RIDE - 2.2 && q2 * (xs.at(-1) - x0) < far2 - 0.2) {
-          const x = xs.at(-1) + q2 * 0.1, n = rider(x, side, flips);
+          const x = xs.at(-1) + q2 * 0.1, n = rider(x, side, flips), slow = 1 + Math.max(0, ...flips.map((c) => c.stall ? 0.8 * ease(1.3 - Math.abs(x - c.x) / c.w) : 0));
           ts.push(
-            ts.at(-1) + Math.max(Math.hypot(...n.e.map((c, i) => c - r.e[i])) / 2, swing(r.f, n.f) / 2.6, swing(r.up, n.up) / 3.5)
+            ts.at(-1) + Math.max(
+              Math.hypot(...n.e.map((c, i) => c - r.e[i])) * slow / 2,
+              swing(r.f, n.f) / 2.6,
+              swing(r.up, n.up) / 3.5
+            )
           );
           xs.push(x);
           r = n;
@@ -2775,6 +2779,7 @@ footer.links a {
     const q2 = new URLSearchParams(location.hash.slice(1)), lay = q2.get("layout"), sky = q2.get("background");
     if (Object.hasOwn(LAY, lay)) S.lay = lay;
     if (Object.hasOwn(SKY, sky)) S.sky = sky;
+    if (q2.get("loops") == "stalled") S.loop = "cloth";
     colourBy(q2.get("colours"));
     S.sel = E.findIndex((e) => e[0] == q2.get("element")) + 1;
     const w = (q2.get("mix") || "").split("-").map(Number), sum2 = w[0] + w[1] + w[2];
@@ -2790,6 +2795,7 @@ footer.links a {
   var hash = (more) => {
     const q2 = new URLSearchParams();
     if (S.lay != D.lay) q2.set("layout", S.lay);
+    if (bends()) q2.set("loops", "stalled");
     if (S.sel) q2.set("element", E[S.sel - 1][0]);
     if (S.view != D.view) q2.set("colours", colouring());
     if (S.sky != D.sky) q2.set("background", S.sky);
