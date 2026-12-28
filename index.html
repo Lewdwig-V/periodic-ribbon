@@ -224,7 +224,9 @@ footer {
   fill: none;
   stroke: currentColor;
 }
-#fly {
+#fly,
+/* Its message is under the frame */
+#stage:fullscreen #share {
   display: none;
 }
 #stage:fullscreen,
@@ -793,6 +795,10 @@ thead th:last-child {
     justify-self: center;
   }
 }
+/* It can hold a link */
+#msg {
+  overflow-wrap: anywhere;
+}
 /* For screen readers only */
 #said {
   position: absolute;
@@ -845,6 +851,7 @@ dialog .row {
   justify-content: flex-end;
 }
 #studio progress,
+#studio img,
 #studio video {
   display: block;
   width: 100%;
@@ -854,6 +861,10 @@ dialog .row {
 #studio video {
   background: #000;
   border-radius: 6px;
+}
+#studio img {
+  max-height: 55svh;
+  object-fit: contain;
 }
 #studio [hidden] {
   display: none;
@@ -976,7 +987,7 @@ footer.links a {
 <header><h1>Ride the periodic table</h1><p>All 118 elements on one unbroken ribbon, coiled so that similar ones sit above each other. <button id="board">Take a ride</button> to see it from the front seat of a roller coaster.</p></header>
 <section id="main">
 <div id="pick"><label for="lay">Layout</label><select id="lay"></select><button id="prev" aria-label="Previous layout">‹</button><button id="next" aria-label="Next layout">›</button><button id="reset">Reset everything</button></div>
-<div id="stage"><canvas id="c" tabindex="0" aria-label="3D ribbon periodic table. Arrow keys turn it, and with Shift they move it."></canvas><p id="who" aria-hidden="true"></p><div id="mini" aria-hidden="true"><div></div>Tiles in sight</div><div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="full" title="Full screen"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M1 6V1h5M12 1h5v5M17 12v5h-5M6 17H1v-5"/></svg></button><label title="Background"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M1 1h16v16H1zM1 6.3h16M1 11.7h16M6.3 1v16M11.7 1v16"/></svg><select id="sky" aria-label="Background"></select></label></div><button id="fly"></button></div>
+<div id="stage"><canvas id="c" tabindex="0" aria-label="3D ribbon periodic table. Arrow keys turn it, and with Shift they move it."></canvas><p id="who" aria-hidden="true"></p><div id="mini" aria-hidden="true"><div></div>Tiles in sight</div><div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="full" title="Full screen"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M1 6V1h5M12 1h5v5M17 12v5h-5M6 17H1v-5"/></svg></button><label title="Background"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M1 1h16v16H1zM1 6.3h16M1 11.7h16M6.3 1v16M11.7 1v16"/></svg><select id="sky" aria-label="Background"></select></label><button id="share" title="Share"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 12V1M5 5l4-4 4 4M6 8H2v9h14V8h-4"/></svg></button></div><button id="fly"></button></div>
 <div class="row" id="acts"><label for="view">Colour by</label><select id="view"></select><button id="best">Best angle</button><button id="top">Top view</button><button id="demo">Take a ride</button></div>
 <p class="soft" id="hues" aria-hidden="true"></p>
 <p class="soft" id="help"><span>Drag or use the arrow keys to turn it. Hold Shift, or drag with the right button, to move it. Scroll to zoom. Click a tile to select it.</span><span>Swipe sideways to turn, pinch to zoom, drag with two fingers to move. Tap a tile to select it.</span></p>
@@ -1005,13 +1016,13 @@ footer.links a {
 <div class="row" id="mode" role="group" aria-label="Pitch rule" style="margin-top:10px"></div><p class="soft" id="modenote" style="margin-top:8px"></p></div></details>
 <details id="s-src"><summary><h3>Sources and data</h3><small>Check the working</small></summary><div><p id="srctop"></p><ul id="srcs"></ul></div></details>
 </div></details>
-<details id="s-film"><summary><h2>Save a video</h2><small>MP4</small></summary><div><p class="soft" id="filmnote">Films the ribbon as it looks now, in this layout and these colours. The whole show leaves out the background's grid, to stay sharp. The ride takes about 40 seconds and the whole show a minute and a half. Both loop, and fit under Discord's 20 MB limit.</p><div class="row" id="films" style="margin-top:10px"><button data-film="ride"></button><button data-film="show">Whole show</button></div></div></details>
+<details id="s-film"><summary><h2>Save a picture or video</h2><small>PNG, MP4</small></summary><div><p class="soft" id="filmnote">The picture is what the ribbon's frame shows now. The videos film this layout in these colours, and the whole show leaves out the background's grid, to stay sharp. The ride takes about 40 seconds and the whole show a minute and a half. Both loop, and fit under Discord's 20 MB limit.</p><div class="row" id="films" style="margin-top:10px"><button data-film="picture">Picture</button><button data-film="ride"></button><button data-film="show">Whole show</button></div></div></details>
 </div></div>
 </div>
 <p id="said" role="status"></p>
 </main>
 <footer class="soft links">Free to use, change and share under the <a href="https://github.com/Lewdwig-V/periodic-ribbon/blob/main/LICENSE">MIT licence</a>. <a href="https://github.com/Lewdwig-V/periodic-ribbon">Source code on GitHub</a></footer>
-<dialog id="studio" aria-labelledby="studioh"><h2 id="studioh"></h2><p id="studiop" role="status"></p><progress id="studiob" max="1" value="0"></progress><video id="studiov" aria-label="Your video" controls loop muted playsinline hidden></video><div class="row"><button id="studioc" autofocus></button><button id="studios" class="yes" hidden>Share</button><a id="studiod" class="yes" hidden>Download</a></div></dialog>
+<dialog id="studio" aria-labelledby="studioh"><h2 id="studioh"></h2><p id="studiop" role="status"></p><progress id="studiob" max="1" value="0"></progress><video id="studiov" aria-label="Your video" controls loop muted playsinline hidden></video><img id="studioi" alt="Your picture" hidden><div class="row"><button id="studioc" autofocus></button><button id="studios" class="yes" hidden>Share</button><a id="studiod" class="yes" hidden>Download</a></div></dialog>
 <dialog id="ask" aria-labelledby="askh" aria-describedby="askp"><h2 id="askh">Reset everything?</h2><p id="askp"></p><form method="dialog" class="row"><button value="no" autofocus>Cancel</button><button value="yes" class="yes">Reset everything</button></form></dialog>
 <script>
 (() => {
@@ -2719,6 +2730,7 @@ footer.links a {
   }
 
   // src/page/address.js
+  var LIVE = "https://lewdwig-v.github.io/periodic-ribbon/";
   var restore = () => {
     const q2 = new URLSearchParams(location.hash.slice(1)), lay = q2.get("layout"), sky = q2.get("background");
     if (Object.hasOwn(LAY, lay)) S.lay = lay;
@@ -2727,22 +2739,48 @@ footer.links a {
     S.sel = E.findIndex((e) => e[0] == q2.get("element")) + 1;
     const w = (q2.get("mix") || "").split("-").map(Number), sum2 = w[0] + w[1] + w[2];
     if (w.length == 3 && sum2 > 0 && sum2 < Infinity) S.w = w.map((v) => v / sum2);
+    const [turn3, tilt] = ["turn", "tilt"].map((k) => parseInt(q2.get(k)) % 360);
+    if (!isNaN(turn3 + tilt)) {
+      S.az = turn3 * TAU / 360;
+      S.el = Math.max(-1.5, Math.min(TAU / 4, tilt * TAU / 360));
+    }
+    return q2.get("ride") == "1";
   };
   var mix2 = (w) => w.map((v) => +(v * 100).toFixed(2)).join("-");
+  var hash = (more) => {
+    const q2 = new URLSearchParams();
+    if (S.lay != D.lay) q2.set("layout", S.lay);
+    if (S.sel) q2.set("element", E[S.sel - 1][0]);
+    if (S.view != D.view) q2.set("colours", colouring());
+    if (S.sky != D.sky) q2.set("background", S.sky);
+    if (mix2(S.w) != mix2(D.w)) q2.set("mix", mix2(S.w));
+    for (const k in more) q2.set(k, more[k]);
+    return `${q2}` && "#" + q2;
+  };
   var late;
   var keep = () => {
     if (self !== top) return;
     clearTimeout(late);
     late = setTimeout(() => {
-      const q2 = new URLSearchParams();
-      if (S.lay != D.lay) q2.set("layout", S.lay);
-      if (S.sel) q2.set("element", E[S.sel - 1][0]);
-      if (S.view != D.view) q2.set("colours", colouring());
-      if (S.sky != D.sky) q2.set("background", S.sky);
-      if (mix2(S.w) != mix2(D.w)) q2.set("mix", mix2(S.w));
-      const to = location.href.split("#")[0] + (`${q2}` && "#" + q2);
+      const to = location.href.split("#")[0] + hash();
       if (to != location.href) history.replaceState(null, "", to);
     }, 400);
+  };
+  var degrees = (v) => Math.round(v * 360 / TAU) % 360;
+  $("share").onclick = async () => {
+    const ride3 = show?.on, turned = S.az != D.az || S.el != D.el, url2 = (self === top && /^http/.test(location.protocol) ? location.href.split("#")[0] : LIVE) + hash(ride3 ? { ride: 1 } : turned ? { turn: (degrees(S.az) + 360) % 360, tilt: degrees(S.el) } : {});
+    if (navigator.share && matchMedia("(pointer: coarse)").matches)
+      try {
+        return await navigator.share({ title: document.title, url: url2 });
+      } catch (e) {
+        if (e.name == "AbortError") return;
+      }
+    try {
+      await navigator.clipboard.writeText(url2);
+      $("msg").textContent = ride3 ? "Link copied. It starts with a ride." : "Link copied. It opens the ribbon as you see it now.";
+    } catch {
+      $("msg").textContent = "Copy this link: " + url2;
+    }
   };
   addEventListener("hashchange", () => {
     clearTimeout(late);
@@ -2825,7 +2863,7 @@ footer.links a {
     sum("like", y ? `${E[x - 1][1]} and ${E[y - 1][1].toLowerCase()}` : "");
     sum("view", $("view").selectedOptions[0].text);
     sum("line", SRC[S.src][0]);
-    $("films").firstChild.textContent = x ? "Film the ride from " + A : "Surprise ride";
+    $("films").querySelector("[data-film=ride]").textContent = x ? "Film the ride from " + A : "Surprise ride";
     sum("shape", S.h > S.H / 4 + 1e-6 ? "Turns overlap" : `H ${S.H.toFixed(1)}, height ${S.h.toFixed(2)}`);
     sum("flat", x ? A + " selected" : "");
     if (isOpen("like")) {
@@ -2977,14 +3015,14 @@ footer.links a {
     }
     const none = '<span class="soft">none</span>', num = (q2, f) => q2 == null ? none : f(q2), d = g.map(Math.sqrt), k = shared(a, b), st = (r) => r[4].map(sgn).join(", "), val2 = (r) => r[9] < 0 ? -r[9] + " short of full" : r[9] || "full shell";
     const rad = (r) => r[4][0] === 0 ? none : k.length ? k.map((c) => r[6][c].toFixed(2)).join(", ") : r[1] == null ? none : `${r[1].toFixed(2)} at ${sgn(r[2])}`;
-    const G3 = gaps(x, y), part = G3.map((q2, i) => q2 * S.w[i]), t = part[0] + part[1] + part[2], top2 = part.indexOf(Math.max(...part));
+    const G3 = gaps(x, y), part2 = G3.map((q2, i) => q2 * S.w[i]), t = part2[0] + part2[1] + part2[2], top2 = part2.indexOf(Math.max(...part2));
     const lack = (i, what, instead) => {
       const n = [A, Bn].filter((_, j) => [a, b][j][i] == null).map((e, j) => j ? e[1].toLowerCase() : e[1]);
       return n.length ? `${n.join(" and ")} ${n.length > 1 ? "have" : "has"} no ${what}, so ${instead} stands in (hatched).` : "";
     }, inert = [a, b].filter((r) => r[4][0] === 0).length, hold = lack(0, "electronegativity value", "the gap in ionisation energy"), size = inert == 1 ? "Noble gases form no simple ions, so their size counts as far from everyone else’s (hatched)." : inert || k.length ? "" : lack(1, "ionic radius", "a typical gap");
     $("vals").innerHTML = scores(
       [
-        t > 1e-6 && !["", hold, size][top2] ? `${AX[top2][0]} makes up ${Math.round(part[top2] / t * 100)}% of the gap.` : "",
+        t > 1e-6 && !["", hold, size][top2] ? `${AX[top2][0]} makes up ${Math.round(part2[top2] / t * 100)}% of the gap.` : "",
         hold,
         size
       ].filter(Boolean).join(" ")
@@ -3148,7 +3186,7 @@ footer.links a {
       gl.uniform3fv(gl.getUniformLocation(prog, "C"), [...col.s, ...col.p, ...col.d, ...col.f]);
       const cw = 0.07 * Math.min(1, Math.max(0, (v.el - 1.3) / (TAU / 4 - 1.3)));
       gl.uniform1f(U.cw, cw);
-      gl.uniform1f(U.px, size ? 3 / h : 2 / Hh);
+      gl.uniform1f(U.px, 2 / (size ? 480 : Hh));
       const line = rgb(getComputedStyle(cv).color);
       gl.uniform3fv(U.net, S.sky == "page" ? mixc(bg, line, 0.6) : line);
       const from2 = !bare && !forced.matches && (S.sky == "page" || SKY[S.sky][3]) ? 0 : GRIDV;
@@ -3329,7 +3367,7 @@ footer.links a {
   // src/model/mp4.js
   function mp4(frames, desc, w, h, fps, colour) {
     const U2 = 256, n = frames.length, end = n * U2, flat = (a) => Uint8Array.from(a.flat(9)), u32 = (...v) => v.map((x) => [x >>> 24, x >>> 16 & 255, x >>> 8 & 255, x & 255]), z = (k) => Array(k).fill(0), str = (t) => [...t].map((c) => c.charCodeAt(0));
-    const box = (t, ...p) => {
+    const box2 = (t, ...p) => {
       const b = p.map((q2) => q2 instanceof Uint8Array ? q2 : flat([q2])), o = new Uint8Array(b.reduce((m, q2) => m + q2.length, 8));
       o.set(flat([u32(o.length), str(t)]));
       let i = 8;
@@ -3340,16 +3378,16 @@ footer.links a {
       return o;
     };
     const M = u32(65536, 0, 0, 0, 65536, 0, 0, 0, 1073741824), late2 = Math.max(0, ...frames.map((f, i) => i - f.at)), keys = frames.flatMap((f, i) => f.key ? [i + 1] : []);
-    const avc1 = box(
+    const avc1 = box2(
       "avc1",
       u32(0, 1, 0, 0, 0, 0),
       u32(w << 16 | h, 4718592, 4718592, 0),
       [0, 1],
       z(32),
       [0, 24, 255, 255],
-      box("avcC", desc),
+      box2("avcC", desc),
       ...colour ? [
-        box(
+        box2(
           "colr",
           str("nclx"),
           colour.slice(0, 3).map((c) => [0, c]),
@@ -3357,41 +3395,40 @@ footer.links a {
         )
       ] : []
     );
-    const moov = (at2) => box(
+    const moov = (at2) => box2(
       "moov",
-      box("mvhd", u32(0, 0, 0, fps * U2, end, 65536), [1, 0], z(10), M, z(24), u32(2)),
-      box(
+      box2("mvhd", u32(0, 0, 0, fps * U2, end, 65536), [1, 0], z(10), M, z(24), u32(2)),
+      box2(
         "trak",
-        box("tkhd", u32(3, 0, 0, 1, 0, end), z(16), M, u32(w << 16, h << 16)),
-        ...late2 ? [box("edts", box("elst", u32(0, 1, end, late2 * U2, 65536)))] : [],
-        box(
+        box2("tkhd", u32(3, 0, 0, 1, 0, end), z(16), M, u32(w << 16, h << 16)),
+        ...late2 ? [box2("edts", box2("elst", u32(0, 1, end, late2 * U2, 65536)))] : [],
+        box2(
           "mdia",
-          box("mdhd", u32(0, 0, 0, fps * U2, end, 1438908416)),
-          box("hdlr", u32(0, 0), str("vide"), z(12), str("Video"), [0]),
-          box(
+          box2("mdhd", u32(0, 0, 0, fps * U2, end, 1438908416)),
+          box2("hdlr", u32(0, 0), str("vide"), z(12), str("Video"), [0]),
+          box2(
             "minf",
-            box("vmhd", u32(1, 0, 0)),
-            box("dinf", box("dref", u32(0, 1), box("url ", u32(1)))),
-            box(
+            box2("vmhd", u32(1, 0, 0)),
+            box2("dinf", box2("dref", u32(0, 1), box2("url ", u32(1)))),
+            box2(
               "stbl",
-              box("stsd", u32(0, 1), avc1),
-              box("stts", u32(0, 1, n, U2)),
-              box("stss", u32(0, keys.length, ...keys)),
-              ...late2 ? [box("ctts", u32(0, n, ...frames.flatMap((f, i) => [1, (f.at - i + late2) * U2])))] : [],
-              box("stsc", u32(0, 1, 1, n, 1)),
-              box("stsz", u32(0, 0, n, ...frames.map((f) => f.data.length))),
-              box("stco", u32(0, 1, at2))
+              box2("stsd", u32(0, 1), avc1),
+              box2("stts", u32(0, 1, n, U2)),
+              box2("stss", u32(0, keys.length, ...keys)),
+              ...late2 ? [box2("ctts", u32(0, n, ...frames.flatMap((f, i) => [1, (f.at - i + late2) * U2])))] : [],
+              box2("stsc", u32(0, 1, 1, n, 1)),
+              box2("stsz", u32(0, 0, n, ...frames.map((f) => f.data.length))),
+              box2("stco", u32(0, 1, at2))
             )
           )
         )
       )
     );
-    const head = box("ftyp", str("isom"), u32(512), str("isomiso2avc1mp41")), total = frames.reduce((m, f) => m + f.data.length, 8);
+    const head = box2("ftyp", str("isom"), u32(512), str("isomiso2avc1mp41")), total = frames.reduce((m, f) => m + f.data.length, 8);
     return [head, moov(head.length + moov(0).length + 8), flat([u32(total), str("mdat")]), ...frames.map((f) => f.data)];
   }
 
   // src/page/film.js
-  var LIVE = "https://lewdwig-v.github.io/periodic-ribbon/";
   var FW = 1280;
   var FH = 720;
   var FPS = 60;
@@ -3461,19 +3498,58 @@ footer.links a {
     });
   }
   var job = null;
+  var url;
+  var say2 = (t) => $("studiop").textContent = t;
+  var part = (id, on) => $(id).hidden = !on;
+  var box = (name) => {
+    $("studioh").textContent = name;
+    for (const q2 of ["studiob", "studiov", "studioi", "studios", "studiod"]) part(q2);
+    say2("Getting ready…");
+    $("studioc").textContent = "Close";
+    $("studio").showModal();
+  };
+  var give = (blob, name, i) => {
+    const { type } = blob, file = new File([blob], `periodic-ribbon-${name.toLowerCase().replace(/ /g, "-")}.${type.split("/")[1]}`, { type });
+    url = URL.createObjectURL(file);
+    $(i).src = url;
+    part(i, 1);
+    $("studiod").href = url;
+    $("studiod").download = file.name;
+    part("studiod", 1);
+    if (navigator.canShare?.({ files: [file] })) {
+      part("studios", 1);
+      $("studios").onclick = () => navigator.share({ files: [file] }).catch(() => {
+      });
+    }
+  };
+  async function picture() {
+    const v = show?.v || own(), k = Math.sqrt(8e6 / W / Hh), size = [W, Hh].map((q2) => Math.round(q2 * k));
+    render(v, size);
+    const copy = new Promise((r) => cv.toBlob(r));
+    render(v);
+    box("Picture");
+    let off;
+    $("studio").onclose = () => {
+      off = true;
+      $("studioi").removeAttribute("src");
+      if (url) URL.revokeObjectURL(url);
+      draw();
+    };
+    const b = await copy;
+    if (off) return;
+    if (!b) return say2("That didn’t work. The browser may be short of memory.");
+    give(b, "Picture", "studioi");
+    say2(`Your picture is ready: ${(b.size / 1e6).toFixed(1)} MB, ${size.join(" by ")}.`);
+  }
   async function film(kind) {
     stop();
     drop();
     cancelAnimationFrame(an);
-    const from2 = S.sel || nextDoor(), name = kind == "show" ? "Whole show" : "Ride from " + E[from2 - 1][0], say2 = (t) => $("studiop").textContent = t, part = (id, on) => $(id).hidden = !on;
-    let url;
-    $("studioh").textContent = name;
+    const from2 = S.sel || nextDoor(), name = kind == "show" ? "Whole show" : "Ride from " + E[from2 - 1][0];
+    box(name);
     $("studioc").textContent = "Cancel";
     part("studiob", 1);
-    for (const q2 of ["studiov", "studios", "studiod"]) part(q2);
-    say2("Getting ready…");
     $("studiob").value = 0;
-    $("studio").showModal();
     cv.style.objectFit = "contain";
     readout();
     const me = job = {
@@ -3512,29 +3588,18 @@ footer.links a {
       return say2(
         b === null ? "This browser can’t make an MP4. Chrome, Edge and Safari 16.4 or later can." : b === 0 ? "The ribbon is packed too tightly to ride. Raise H or lower the height under For chemists, Ribbon shape." : "That didn’t work. " + why2
       );
-    const file = new File([b], `periodic-ribbon-${name.toLowerCase().replace(/ /g, "-")}.mp4`, { type: "video/mp4" }), v = $("studiov");
-    url = URL.createObjectURL(file);
-    v.src = url;
-    part("studiov", 1);
-    v.play().catch(() => {
+    give(b, name, "studiov");
+    $("studiov").play().catch(() => {
     });
     say2(`Your video is ready: ${(b.size / 1e6).toFixed(1)} MB, 720p, 60 frames a second.`);
-    $("studiod").href = url;
-    $("studiod").download = file.name;
-    part("studiod", 1);
-    if (navigator.canShare?.({ files: [file] })) {
-      part("studios", 1);
-      $("studios").onclick = () => navigator.share({ files: [file] }).catch(() => {
-      });
-    }
   }
   $("studioc").onclick = () => $("studio").close();
   $("films").onclick = (e) => {
     const k = e.target.closest("button")?.dataset.film;
-    if (k && gl) film(k);
+    if (k && gl) k == "picture" ? picture() : film(k);
   };
   if (self !== top) {
-    $("filmnote").innerHTML = `Videos can't be saved while this page is embedded in another. <a href="${LIVE}" target="_blank" rel="noopener">Open the live page</a> to make one.`;
+    $("filmnote").innerHTML = `Pictures and videos can't be saved while this page is embedded in another. <a href="${LIVE}" target="_blank" rel="noopener">Open the live page</a> to make one.`;
     $("films").style.display = "none";
   }
 
@@ -3648,9 +3713,10 @@ footer.links a {
   self.PT = { S, T, at, cam, score, sim, track: () => G, flight: () => show?.v };
   for (const q2 of SECS) q2.open = S.open.includes(q2.id.slice(2));
   atlas();
-  restore();
+  var ride2 = restore();
   all();
-  if (S.sel) face();
+  if (S.sel && S.az == D.az && S.el == D.el) face();
+  if (ride2 && !calm.matches) start();
   var font = document.createElement("link");
   font.rel = "stylesheet";
   font.href = "https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;750&display=swap";

@@ -161,7 +161,7 @@ export function near() {
   sum('like', y ? `${E[x - 1][1]} and ${E[y - 1][1].toLowerCase()}` : '');
   sum('view', $('view').selectedOptions[0].text);
   sum('line', SRC[S.src][0]);
-  $('films').firstChild.textContent = x ? 'Film the ride from ' + A : 'Surprise ride';
+  $('films').querySelector('[data-film=ride]').textContent = x ? 'Film the ride from ' + A : 'Surprise ride';
   sum('shape', S.h > S.H / 4 + 1e-6 ? 'Turns overlap' : `H ${S.H.toFixed(1)}, height ${S.h.toFixed(2)}`);
   sum('flat', x ? A + ' selected' : '');
   if (isOpen('like')) {

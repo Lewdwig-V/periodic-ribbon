@@ -163,8 +163,8 @@ export function render(v, size, bare) {
     gl.uniform3fv(gl.getUniformLocation(prog, 'C'), [...col.s, ...col.p, ...col.d, ...col.f]);
     const cw = 0.07 * Math.min(1, Math.max(0, (v.el - 1.3) / (TAU / 4 - 1.3)));
     gl.uniform1f(U.cw, cw);
-    // Lines one pixel wide on the page, and a little more in a video
-    gl.uniform1f(U.px, size ? 3 / h : 2 / Hh);
+    // Lines one pixel wide on the page. In a picture or video, as wide as on a page 480 pixels high
+    gl.uniform1f(U.px, 2 / (size ? 480 : Hh));
     const line = rgb(getComputedStyle(cv).color);
     gl.uniform3fv(U.net, S.sky == 'page' ? mixc(bg, line, 0.6) : line);
     const from = !bare && !forced.matches && (S.sky == 'page' || SKY[S.sky][3]) ? 0 : GRIDV;

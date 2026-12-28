@@ -4,13 +4,13 @@ import {S} from '../model/state.js';
 import {clip} from '../model/tour.js';
 import {mp4} from '../model/mp4.js';
 import {cv, gl} from './gl.js';
-import {render, draw} from './view.js';
+import {render, draw, own, W, Hh} from './view.js';
 import {readout} from './panels.js';
-import {stop, drop, an, nextDoor} from './attract.js';
+import {stop, drop, show, an, nextDoor} from './attract.js';
+import {LIVE} from './address.js';
 
-// Save a video. Each frame is drawn and encoded in turn, however long that takes, so none is dropped. The dialog is modal, so nothing can change meanwhile
-const LIVE = 'https://lewdwig-v.github.io/periodic-ribbon/',
-  FW = 1280,
+// Save a picture or video. Each frame of a video is drawn and encoded in turn, however long that takes, so none is dropped. The dialog is modal, so nothing can change meanwhile
+const FW = 1280,
   FH = 720,
   FPS = 60,
   ROOM = 17e6 * 8;
@@ -80,23 +80,65 @@ async function encode(c, job, bare) {
     type: 'video/mp4',
   });
 }
-let job = null;
+let job = null,
+  url;
+const say = t => ($('studiop').textContent = t),
+  part = (id, on) => ($(id).hidden = !on),
+  // The box that shows what is made
+  box = name => {
+    $('studioh').textContent = name;
+    for (const q of ['studiob', 'studiov', 'studioi', 'studios', 'studiod']) part(q);
+    say('Getting ready…');
+    $('studioc').textContent = 'Close';
+    $('studio').showModal();
+  },
+  // Shows it, in an image or a video, and hands it over
+  give = (blob, name, i) => {
+    const {type} = blob,
+      file = new File([blob], `periodic-ribbon-${name.toLowerCase().replace(/ /g, '-')}.${type.split('/')[1]}`, {type});
+    url = URL.createObjectURL(file);
+    $(i).src = url;
+    part(i, 1);
+    $('studiod').href = url;
+    $('studiod').download = file.name;
+    part('studiod', 1);
+    if (navigator.canShare?.({files: [file]})) {
+      part('studios', 1);
+      $('studios').onclick = () => navigator.share({files: [file]}).catch(() => {});
+    }
+  };
+// About 8 megapixels, in the shape of the frame. In flight it catches the moment
+async function picture() {
+  const v = show?.v || own(),
+    k = Math.sqrt(8e6 / W / Hh),
+    size = [W, Hh].map(q => Math.round(q * k));
+  render(v, size);
+  const copy = new Promise(r => cv.toBlob(r)); // now, because the browser clears the drawing after this turn
+  render(v);
+  box('Picture');
+  let off;
+  $('studio').onclose = () => {
+    off = true;
+    $('studioi').removeAttribute('src');
+    if (url) URL.revokeObjectURL(url);
+    draw(); // brings the map back
+  };
+  const b = await copy;
+  if (off) return;
+  if (!b) return say('That didn’t work. The browser may be short of memory.');
+  give(b, 'Picture', 'studioi');
+  say(`Your picture is ready: ${(b.size / 1e6).toFixed(1)} MB, ${size.join(' by ')}.`);
+}
 async function film(kind) {
   stop();
   drop();
   cancelAnimationFrame(an);
   const from = S.sel || nextDoor(),
-    name = kind == 'show' ? 'Whole show' : 'Ride from ' + E[from - 1][0],
-    say = t => ($('studiop').textContent = t),
-    part = (id, on) => ($(id).hidden = !on);
-  let url;
-  $('studioh').textContent = name;
+    name = kind == 'show' ? 'Whole show' : 'Ride from ' + E[from - 1][0];
+  box(name);
   $('studioc').textContent = 'Cancel';
   part('studiob', 1);
-  for (const q of ['studiov', 'studios', 'studiod']) part(q);
-  say('Getting ready…');
   $('studiob').value = 0;
-  $('studio').showModal();
   cv.style.objectFit = 'contain';
   readout(); // hides the map, which would show the view from before
   const me = (job = {
@@ -142,29 +184,20 @@ async function film(kind) {
           ? 'The ribbon is packed too tightly to ride. Raise H or lower the height under For chemists, Ribbon shape.'
           : 'That didn’t work. ' + why,
     );
-  const file = new File([b], `periodic-ribbon-${name.toLowerCase().replace(/ /g, '-')}.mp4`, {type: 'video/mp4'}),
-    v = $('studiov');
-  url = URL.createObjectURL(file);
-  v.src = url;
-  part('studiov', 1);
-  v.play().catch(() => {});
+  give(b, name, 'studiov');
+  $('studiov')
+    .play()
+    .catch(() => {});
   say(`Your video is ready: ${(b.size / 1e6).toFixed(1)} MB, 720p, 60 frames a second.`);
-  $('studiod').href = url;
-  $('studiod').download = file.name;
-  part('studiod', 1);
-  if (navigator.canShare?.({files: [file]})) {
-    part('studios', 1);
-    $('studios').onclick = () => navigator.share({files: [file]}).catch(() => {});
-  }
 }
 $('studioc').onclick = () => $('studio').close();
 $('films').onclick = e => {
   const k = e.target.closest('button')?.dataset.film;
-  if (k && gl) film(k);
+  if (k && gl) k == 'picture' ? picture() : film(k);
 };
 // A page that embeds this one in a frame may block downloads and sharing
 if (self !== top) {
   $('filmnote').innerHTML =
-    `Videos can't be saved while this page is embedded in another. <a href="${LIVE}" target="_blank" rel="noopener">Open the live page</a> to make one.`;
+    `Pictures and videos can't be saved while this page is embedded in another. <a href="${LIVE}" target="_blank" rel="noopener">Open the live page</a> to make one.`;
   $('films').style.display = 'none';
 }

@@ -298,6 +298,10 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
             wide: document.documentElement.scrollWidth,
             view: document.documentElement.clientWidth,
             key: box('#hues').height > 0,
+            // The frame's buttons stay inside it, and off the name and the map
+            zoom: (b => b.bottom <= box('#stage').bottom && b.left > box('#mini').right && b.left > box('#who').right)(
+              box('#zoom'),
+            ),
             // The label may not slide under the arrows
             label:
               document.querySelector('#pick label').scrollWidth <= document.querySelector('#pick label').clientWidth,
@@ -336,6 +340,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
       ].map(q => look(...q)),
     );
     for (const r of [phone, enlarged, tablet]) assert.ok(r.side.top > r.main.bottom && r.columns === 1);
+    for (const r of [narrow, phone, enlarged, laptop]) assert.ok(r.zoom, `${r.view}: the frame's buttons`);
     for (const r of [narrow, phone, laptop]) assert.ok(r.label);
     for (const r of [phone, tablet, laptop])
       assert.ok(r.spare > 0, `${r.view}: a layout's name is cut off by ${-r.spare}`);
@@ -1154,6 +1159,82 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.close();
   });
 
+  test('Share makes a link to what is on show, angle and all, or to the ride', async () => {
+    const LIVE = 'https://lewdwig-v.github.io/periodic-ribbon/', // a copy on a disk has no address to give out
+      // The tests have no clipboard. `self.copied` is what would be on it
+      clip = `Object.defineProperty(navigator, 'clipboard', {value: {writeText: async t => {
+        if (self.refuse) throw Error('no');
+        self.copied = t;
+      }}})`,
+      link = async p => {
+        await p.click('#share');
+        await p.until('the link', () => self.copied);
+        return p.run(() => {
+          const t = self.copied;
+          delete self.copied;
+          return t;
+        });
+      },
+      seen = async p => {
+        const {lay, sel, view, prop, w, az, el} = await p.state();
+        return {lay, sel, view, prop, w: w.map(v => v.toFixed(3)), sky: await p.run(() => PT.S.sky), az, el};
+      };
+    const p = await open(1366, 800, {first: clip, motion: true});
+    assert.equal(await link(p), LIVE); // nothing to add at the start
+    assert.match(await p.text('#msg'), /^Link copied/);
+    await p.choose('#lay', 'cro');
+    await p.click('#map [data-z="80"]');
+    await p.choose('#view', 'sim');
+    await p.choose('#sky', 'glass');
+    await p.click('.ax[data-i="1"]');
+    await p.set({az: -7, el: -0.4});
+    const url = await link(p),
+      a = await seen(p);
+    assert.match(url, /^https:.*#layout=cro&element=Hg&colours=sim&background=glass&mix=[\d.-]+&turn=319&tilt=-23$/);
+    // When the browser refuses, the link is there to copy by hand
+    await p.run(() => {
+      self.refuse = true;
+    });
+    await p.click('#share');
+    await p.until(
+      'the link in words',
+      url => document.querySelector('#msg').textContent === 'Copy this link: ' + url,
+      url,
+    );
+    await p.run(() => {
+      self.refuse = false;
+    });
+    await p.click('#demo');
+    const ride = await link(p);
+    assert.match(ride, /&ride=1$/);
+    assert.doesNotMatch(ride, /turn|tilt/);
+    assert.equal(await p.text('#demo'), 'Stop'); // it goes on
+    await p.close();
+
+    const to = (link, o) => open(1366, 800, {...o, url: PAGE.href + new URL(link).hash}),
+      q = await to(url),
+      b = await seen(q);
+    near(Math.cos(b.az - a.az), 1, 1e-3);
+    near(b.el, a.el);
+    assert.deepEqual({...b, az: 0, el: 0}, {...a, az: 0, el: 0});
+    // The page's own address stays short
+    await q.until('the short address', () => !/turn|tilt/.test(location.hash) && /background/.test(location.hash));
+    await q.close();
+
+    const [flying, calm, odd] = await Promise.all([
+      to(ride, {motion: true}),
+      to(ride),
+      to(LIVE + '#turn=x&tilt=1e999&ride=yes', {motion: true}),
+    ]);
+    await flying.until('the ride', () => PT.flight()?.ip);
+    await flying.until('an address without the ride', () => !/ride/.test(location.hash)); // or a reload would start it again
+    assert.equal(await calm.text('#demo'), 'Ride from Hg');
+    assert.equal(await odd.text('#demo'), 'Take a ride');
+    near((await odd.state()).az, 4.45);
+    near((await odd.state()).el, 0.3);
+    await Promise.all([flying, calm, odd].map(p => p.close()));
+  });
+
   test("Pettifor's ring draws its links, and shows a long one without changing the selection", async () => {
     const p = await open(1366, 800);
     await p.unfold('#s-line');
@@ -1552,6 +1633,51 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.close();
   });
 
+  test('saves a picture of what the frame shows, and leaves the page as it was', async () => {
+    const p = await open(1366, 800, {motion: true}),
+      size = () => p.run(() => [document.querySelector('#c').width, document.querySelector('#c').height]),
+      take = async () => {
+        await p.click('[data-film="picture"]');
+        await p.until('the picture', () => document.querySelector('#studioi').naturalWidth);
+        const r = await p.run(() => {
+          const i = document.querySelector('#studioi'),
+            [w, h] = [i.naturalWidth, i.naturalHeight],
+            x = Object.assign(document.createElement('canvas'), {width: w, height: h}).getContext('2d');
+          x.drawImage(i, 0, 0);
+          const d = x.getImageData(0, 0, w, h).data,
+            seen = new Set();
+          for (let k = 0; k < d.length; k += 400) seen.add((d[k] >> 4) * 256 + (d[k + 1] >> 4) * 16 + (d[k + 2] >> 4));
+          return {
+            w,
+            h,
+            corner: [...d.slice(0, 4)],
+            colours: seen.size,
+            file: document.querySelector('#studiod').download,
+            says: document.querySelector('#studiop').textContent,
+          };
+        });
+        await p.click('#studioc');
+        await p.until('the page', () => !document.querySelector('#studioi').getAttribute('src'));
+        return r;
+      };
+    await p.choose('#sky', 'dark');
+    const before = await size(),
+      r = await take();
+    near((r.w * r.h) / 8e6, 1, 0.01);
+    near(r.w / r.h, before[0] / before[1], 0.01);
+    assert.deepEqual(r.corner, [21, 19, 28, 255]); // the background's own colour
+    assert.ok(r.colours > 40, `${r.colours} colours`);
+    assert.equal(r.file, 'periodic-ribbon-picture.png');
+    assert.match(r.says, /^Your picture is ready: \d+\.\d MB, \d{4} by \d{4}\.$/);
+    assert.deepEqual(await size(), before);
+    // The ride goes on behind it
+    await p.click('#demo');
+    await p.until('the ride', () => PT.flight()?.ip);
+    assert.ok((await take()).colours > 10);
+    assert.equal(await p.text('#demo'), 'Stop');
+    await p.close();
+  });
+
   test('filming can be cancelled, and leaves the page as it was', async () => {
     const p = await open(1366, 800);
     await p.click('#map [data-z="79"]');
@@ -1640,7 +1766,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.close();
   });
 
-  test('inside a frame it still works, and says where to save videos', async () => {
+  test('inside a frame it still works, and says where to save pictures and videos', async () => {
     const file = join(dir, 'frame.html');
     writeFileSync(
       file,
@@ -1651,6 +1777,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.until('the framed page', `() => +${inside}.querySelector('#count')?.textContent > 80`);
     assert.match(await p.run(`() => ${inside}.querySelector('#filmnote').textContent`), /embedded in another/);
     assert.equal(await p.run(`() => ${inside}.querySelector('#films').style.display`), 'none');
+    assert.match(await p.run(`() => ${inside}.querySelector('#filmnote a').href`), /^https:.*periodic-ribbon\/$/);
     await p.close();
   });
 });

@@ -209,7 +209,9 @@ footer {
   fill: none;
   stroke: currentColor;
 }
-#fly {
+#fly,
+/* Its message is under the frame */
+#stage:fullscreen #share {
   display: none;
 }
 #stage:fullscreen,
@@ -778,6 +780,10 @@ thead th:last-child {
     justify-self: center;
   }
 }
+/* It can hold a link */
+#msg {
+  overflow-wrap: anywhere;
+}
 /* For screen readers only */
 #said {
   position: absolute;
@@ -830,6 +836,7 @@ dialog .row {
   justify-content: flex-end;
 }
 #studio progress,
+#studio img,
 #studio video {
   display: block;
   width: 100%;
@@ -839,6 +846,10 @@ dialog .row {
 #studio video {
   background: #000;
   border-radius: 6px;
+}
+#studio img {
+  max-height: 55svh;
+  object-fit: contain;
 }
 #studio [hidden] {
   display: none;

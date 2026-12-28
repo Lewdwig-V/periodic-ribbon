@@ -100,7 +100,7 @@ export const ride = () => {
   if (stop() && show) show.again = true;
   else play();
 };
-const start = () => {
+export const start = () => {
   ride();
   if (!show) return;
   if (document.fullscreenElement) return say('The ride has started.'); // Escape leaves full screen first
