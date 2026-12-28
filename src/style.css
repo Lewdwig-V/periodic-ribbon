@@ -209,9 +209,22 @@ footer {
   fill: none;
   stroke: currentColor;
 }
-#fly,
-/* Its message is under the frame */
-#stage:fullscreen #share {
+/* Beside the Share button, which is the last in the column */
+#copied {
+  position: absolute;
+  right: 52px;
+  bottom: 0;
+  width: max-content;
+  max-width: min(260px, calc(100vw - 120px)); /* the frame, less the buttons and a scroll bar */
+  overflow-wrap: anywhere; /* it can hold a link */
+}
+#copied:not(:empty) {
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+}
+#fly {
   display: none;
 }
 #stage:fullscreen,
@@ -779,10 +792,6 @@ thead th:last-child {
     width: 860px;
     justify-self: center;
   }
-}
-/* It can hold a link */
-#msg {
-  overflow-wrap: anywhere;
 }
 /* For screen readers only */
 #said {
