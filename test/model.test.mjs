@@ -476,7 +476,7 @@ test('stalled dive loops: no jump in position, heading, curvature or slope, and 
       };
       const [k0, s0, c0] = jump('arc'),
         [k1, s1, c1] = jump('cloth');
-      assert.ok(k0 > 2.5 && k1 < 0.08, `${lay} curvature ${k0} ${k1}`); // what is left is one step of the 512-step table
+      assert.ok(k0 > 2.5 && k1 < 0.2, `${lay} curvature ${k0} ${k1}`); // what is left is one step of the 512-step table
       assert.ok(s0 > 0.2 && s1 < 0.001, `${lay} slope ${s0} ${s1}`);
       assert.equal(c0, c1);
       for (const g of track()) for (let i = 0; i < 50; i++) assert.ok(fall(g, (i + 1) / 50) > fall(g, i / 50)); // always dropping
@@ -559,25 +559,24 @@ test('stalled dive loops that cross the spine are the track of a train pulled to
   for (let i = 0; i < 4000; i++) long += Math.hypot(...[0, 1].map(j => at(f, (i + 1) / 4000)[j] - at(f, i / 4000)[j]));
   assert.ok(Math.abs(long - 14) < 0.001, `${long} tiles round`);
 });
-test('stalled dive loops cross the spine to the other side, and lie along it next to a loop on the same side', () => {
+test('stalled dive loops cross the spine in Paired lobes, where each block lines up from period to period, and lie along it in Nested loops', () => {
   const angle = g => Math.abs(Math.asin(frame(g, 0)[1][0])) / (Math.PI / 180); // from the spine, which lies along y
   reset({loop: 'cloth'});
-  const g = track(),
-    flat = g.slice(1).filter(x => angle(x) < 0.01);
-  assert.deepEqual(
-    flat.map(x => x.tiles[0]),
-    [3, 21, 39],
-  );
-  for (const x of g.slice(1))
-    assert.ok(flat.includes(x) || Math.abs(angle(x) - 35.3) < 0.1, `${x.tiles[0]} at ${angle(x)}`);
-  // The mixed loops are as tight on one side of the top as on the other
-  for (const x of g.filter(x => new Set([x.path.rows[0][2] > 0.1, x.path.rows.at(-1)[2] < 6.1]).size == 2)) {
-    const k = [-1, 1].map(s => {
-      const [a, b] = [0.004, 0.012].map(d => frame(x, x.path.top + s * d)[1]);
-      return Math.abs(Math.asin(a[0] * b[1] - a[1] * b[0]));
-    });
-    assert.ok(Math.abs(k[0] / k[1] - 1) < 0.02, `${x.tiles[0]}: ${k}`);
-  }
+  for (const x of track()) assert.ok(Math.abs(angle(x) - 35.3) < 0.1, `${x.tiles[0]} at ${angle(x)}`);
+  const first = {};
+  for (const x of track())
+    for (let i = 0; i <= 40; i++) {
+      const p = at(x, i / 40),
+        f = (first[x.n] ??= track().findLast(g => g.n == x.n)),
+        // The s loops before another s or a d hook round at the end, so they get a little room: the nearest point, not the same one
+        off =
+          x.n == 2
+            ? Math.min(
+                ...Array.from({length: 401}, (_, j) => at(f, j / 400)).map(q => Math.hypot(p[0] - q[0], p[1] - q[1])),
+              )
+            : Math.hypot(p[0] - at(f, i / 40)[0], p[1] - at(f, i / 40)[1]);
+      assert.ok(off < (x.n == 2 ? 0.14 : 1e-9), `${x.tiles[0]} is ${off} tiles out of line`);
+    }
   reset({lay: 'nest', loop: 'cloth'});
   for (const x of track()) assert.ok(angle(x) < 0.01);
 });

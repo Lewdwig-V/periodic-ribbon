@@ -666,7 +666,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.set({zoom: 1, px: 0, py: 0});
     await p.key('#c', 'ArrowLeft');
     assert.equal(await shown(), 1);
-    const [x, y] = await spot(p, 1),
+    const [x, y] = await spot(p, 2), // helium is near the top, and faces this way
       mini = await p.run(() => {
         const b = document.querySelector('#mini').getBoundingClientRect();
         return [b.left + b.width / 2, b.top + b.height / 2];
@@ -676,16 +676,16 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.drag(mini, [x, y], 'right');
     assert.equal(await shown(), 1);
     // It marks the selected element, and a tap on it isn't one on empty space, which would clear that
-    await p.click('#map [data-z="1"]');
+    await p.click('#map [data-z="2"]');
     await p.drag(mini, mini);
-    assert.equal((await p.state()).sel, 1);
+    assert.equal((await p.state()).sel, 2);
     const marked = () => p.run(() => [...document.querySelectorAll('#mini .sel')].map(e => e.classList.contains('on')));
     assert.deepEqual(await marked(), [true]);
-    assert.match(await p.text('#rel'), /^H is in sight/);
+    assert.match(await p.text('#rel'), /^He is in sight/);
     await p.drag([x, y], [x, y - 200], 'right');
     await drawn(p);
     assert.deepEqual(await marked(), [false]);
-    assert.match(await p.text('#rel'), /^H is out of sight/);
+    assert.match(await p.text('#rel'), /^He is out of sight/);
     await p.set({px: 0, py: 0});
     await p.click('#demo');
     assert.equal(await shown(), 0);

@@ -7,19 +7,14 @@ export let Zt,
   bw,
   hull = [],
   G = [];
-// Stalled dive loops are built from halves, each running from the spine to the top as [along the spine, out from it, heading] at STEP even steps, for half a loop
-// of length 1. Both kinds leave the spine with no curvature, so any end can meet any other without a jump.
-const STEP = 256,
-  // Spreads the last trace of rounding along a half, so that it ends exactly over its start and heading exactly back
-  close = o => {
-    const [x, , h] = o[STEP];
-    return o.map((p, i) => [p[0] - (x * i) / STEP, p[1], p[2] + ((Math.PI - h) * i) / STEP]);
-  },
-  // Follows a track of curvature k(distance, x, y, heading)
-  trace = (h, k) => {
+// Stalled dive loops, all of length 1. A track is a list of [along the spine, out from it, heading] at even steps, BN of them to a loop. Every shape leaves the spine
+// with no curvature and comes back with none, so nothing jumps where one meets another
+export const BN = 512;
+// Follows a track of curvature k(distance, x, y, heading) for n steps, starting at the origin with heading h
+const trace = (h, n, k) => {
     const o = [[0, 0, h]],
-      d = 0.5 / STEP;
-    for (let i = 0, x = 0, y = 0; i < STEP; i++) {
+      d = 1 / BN;
+    for (let i = 0, x = 0, y = 0; i < n; i++) {
       const m = h + (k(i * d, x, y, h) * d) / 2;
       h += k((i + 0.5) * d, x + (Math.cos(h) * d) / 2, y + (Math.sin(h) * d) / 2, m) * d;
       x += Math.cos(m) * d;
@@ -27,10 +22,37 @@ const STEP = 256,
       o.push([x, y, h]);
     }
     return o;
-  };
-// The teardrop, for an end where the ribbon crosses the spine to a loop on the other side. It is the track a train would need if everything were pulled towards
-// the axis, with the same pull at any distance, and it left the spine at speed 1. What the riders feel, in g, climbs from nothing over the first RAMP of the loop to
-// FELT, and lets go again between HOLD and FLOAT. From there over the top they feel nothing at all, so the track is the curve of free fall.
+  },
+  // Spreads the last trace of rounding along a track, so that it ends exactly over its start, with heading h, and at height y if that is given
+  close = (o, h, y) => {
+    const n = o.length - 1,
+      e = o[n],
+      off = [e[0], y == null ? 0 : e[1] - y, e[2] - h];
+    return o.map((p, i) => p.map((v, j) => v - (off[j] * i) / n));
+  },
+  // The two numbers for which miss() is [0, 0], by Newton's method
+  solve = (v, miss) => {
+    for (let i = 0; i < 10; i++) {
+      const e = 1e-5,
+        [p, q] = miss(...v),
+        [a, b] = miss(v[0] + e, v[1]).map((m, i) => (m - [p, q][i]) / e),
+        [c, d] = miss(v[0], v[1] + e).map((m, i) => (m - [p, q][i]) / e),
+        z = a * d - b * c;
+      v = [v[0] - (p * d - q * c) / z, v[1] - (q * a - p * b) / z];
+    }
+    return v;
+  },
+  HALF = BN / 2,
+  // A whole loop from its first half, by reflection
+  mirror = half =>
+    Array.from({length: BN + 1}, (_, i) => {
+      if (i <= HALF) return half[i];
+      const [x, y, h] = half[BN - i];
+      return [-x, y, TAU - h];
+    });
+// The teardrop, for a loop with its neighbours on the other side: the ribbon crosses the spine from one to the next. It is the track a train would need if everything
+// were pulled towards the axis, with the same pull at any distance, and it left the spine at speed 1. What the riders feel, in g, climbs from nothing over the
+// first RAMP of the loop to FELT, and lets go again between HOLD and FLOAT. From there over the top they feel nothing at all, so the track is the curve of free fall.
 // LEAVE, the angle to the spine it leaves at, and PULL, the strength of the pull, are whatever makes it reach the top heading straight back and right over its start
 const RAMP = 0.08,
   FELT = 2.2,
@@ -38,49 +60,58 @@ const RAMP = 0.08,
   FLOAT = 0.38,
   [TEAR, LEAVE, PULL] = (() => {
     const run = (leave, pull) =>
-      trace(leave, (s, x, y, h) => {
-        const r = Math.hypot(x, y),
-          k = Math.min(1, Math.max(0, (s - HOLD) / (FLOAT - HOLD))),
-          felt = FELT * Math.min(1, s / RAMP) * (1 - k * k * (3 - 2 * k)),
-          across = r && (y * Math.cos(h) - x * Math.sin(h)) / r; // the part of the pull that is across the track
-        return (pull * (felt - across)) / (1 - 2 * pull * r);
+        trace(leave, HALF, (s, x, y, h) => {
+          const r = Math.hypot(x, y),
+            k = Math.min(1, Math.max(0, (s - HOLD) / (FLOAT - HOLD))),
+            felt = FELT * Math.min(1, s / RAMP) * (1 - k * k * (3 - 2 * k)),
+            across = r && (y * Math.cos(h) - x * Math.sin(h)) / r; // the part of the pull that is across the track
+          return (pull * (felt - across)) / (1 - 2 * pull * r);
+        }),
+      v = solve([0.6, 1.2], (a, b) => {
+        const e = run(a, b)[HALF];
+        return [e[0], e[2] - Math.PI];
       });
-    // Newton's method, on how far the top is out of place and out of line
-    let v = [0.6, 1.2];
-    for (let i = 0; i < 8; i++) {
-      const miss = (a, b) => {
-          const e = run(a, b)[STEP];
-          return [e[0], e[2] - Math.PI];
-        },
-        e = 1e-5,
-        [p, q] = miss(...v),
-        [a, b] = miss(v[0] + e, v[1]).map((m, i) => (m - [p, q][i]) / e),
-        [c, d] = miss(v[0], v[1] + e).map((m, i) => (m - [p, q][i]) / e),
-        z = a * d - b * c;
-      v = [v[0] - (p * d - q * c) / z, v[1] - (q * a - p * b) / z];
-    }
-    return [close(run(...v)), ...v];
+    return [mirror(close(run(...v), Math.PI)), ...v];
   })();
 export {LEAVE, PULL};
-// The arch, for an end where the next loop is on the same side, so that both have to lie along the spine. Its proportions follow a photograph of Hyperia, side on:
-// a round top, legs near enough upright, and taller than it is wide. The real one's legs land well apart, but here both ends meet, so the base has to fit under the
-// dome. That makes the pull-up the tightest part. The parabola over the top covers slopes up to `steep`, and its curvature there is held until the leg, easing off
-// over EASE. FOOT is the length of the pull-up, a clothoid whose curvature climbs from 0 at the spine and lets go over the last RISE of it.
+// The hook, for an s loop with another loop after it on the same side, which has to come back heading the way it left. It is a teardrop that turns a little less,
+// so that it passes the spine, and then hooks round to it over the last stretch. How much less and how long a stretch are whatever makes it close. The s loops are
+// the ones to do this because they are so small: it strays from the other s loops by an eighth of a tile, and every loop of the other blocks can be the same teardrop
+const HOOK = (() => {
+  const curve = u => {
+      const i = Math.min(BN - 1, Math.max(1, Math.floor(u * BN))),
+        k = i => (i < BN ? ((TEAR[i + 1][2] - TEAR[i - 1][2]) * BN) / 2 : 0);
+      return k(i) + (k(i + 1) - k(i)) * Math.min(1, Math.max(0, u * BN - i));
+    },
+    run = (tail, turn) => {
+      const body = 1 - tail,
+        most = (2 * (TAU - turn * (TAU - 2 * LEAVE))) / tail;
+      return trace(LEAVE, BN, s =>
+        s < body ? (turn * curve(s / body)) / body : most * (1 - Math.abs((2 * (s - body)) / tail - 1)),
+      );
+    };
+  return close(run(...solve([0.16, 0.88], (a, b) => run(a, b)[BN])), TAU + LEAVE, 0);
+})();
+// The arch, for Nested loops, where they are all on the same side and have to lie along the spine. Its proportions follow a photograph of Hyperia, side on: a round
+// top, legs near enough upright, and taller than it is wide. The real one's legs land well apart, but here both ends meet, so the base has to fit under the dome.
+// That makes the pull-up the tightest part. The parabola over the top covers slopes up to STEEP, and its curvature there is held until the leg, easing off over EASE.
+// FOOT is the length of the pull-up, a clothoid whose curvature climbs from 0 at the spine and lets go over the last RISE of it.
 // The top is as tight as makes the loop close
-const EASE = 0.05,
+const STEEP = Math.PI / 6,
+  EASE = 0.05,
   FOOT = 0.21,
   RISE = 0.35,
-  arch = steep => {
+  ARCH = (() => {
     const run = top => {
-      const t = Math.tan(steep),
-        meet = top * Math.cos(steep) ** 3,
-        a = (t / Math.cos(steep) + Math.asinh(t)) / 2 / top,
-        b = a + (Math.PI / 2 - steep) / meet - EASE / 2,
+      const t = Math.tan(STEEP),
+        meet = top * Math.cos(STEEP) ** 3,
+        a = (t / Math.cos(STEEP) + Math.asinh(t)) / 2 / top,
+        b = a + (Math.PI / 2 - STEEP) / meet - EASE / 2,
         c = 0.5 - FOOT,
         d = c + FOOT * RISE,
         most = Math.PI / FOOT;
       // From the top outwards
-      return trace(0, (s, x, y, h) =>
+      return trace(0, HALF, (s, x, y, h) =>
         s < a
           ? top * Math.cos(h) ** 3
           : s < b
@@ -96,42 +127,19 @@ const EASE = 0.05,
       hi = 40;
     for (let i = 0; i < 40; i++) {
       const m = (lo + hi) / 2;
-      if (run(m)[STEP][0] > 0) lo = m;
+      if (run(m)[HALF][0] > 0) lo = m;
       else hi = m;
     }
-    const o = close(run(lo)),
-      deep = o[STEP][1];
-    return o.map(([x, y, h]) => [x, deep - y, Math.PI - h]).reverse();
-  };
-// A whole loop of length 1, leaving the origin along x and curling towards y, from two halves scaled to reach the same height. `top` is where along it they meet.
-// Rows are [x, y, heading], evenly spaced, and c and r are the centre (on the y axis) and radius of a circle round it all
-export const BN = 512;
-const whole = (a, b) => {
-    const A = a[STEP][1],
-      B = b[STEP][1],
-      top = B / (A + B),
-      rows = Array.from({length: BN + 1}, (_, i) => {
-        const u = i / BN,
-          up = u < top,
-          k = (up ? u / top : (1 - u) / (1 - top)) * STEP,
-          j = Math.min(STEP - 1, Math.floor(k)),
-          o = up ? a : b,
-          z = 2 * (up ? top : 1 - top),
-          [x, y, h] = o[j].map((v, m) => v + (o[j + 1][m] - v) * (k - j));
-        return up ? [x * z, y * z, h] : [-x * z, y * z, TAU - h];
-      }),
-      c = Math.max(...rows.map(p => p[1])) / 2;
-    return {rows, top, c, r: Math.max(...rows.map(p => Math.hypot(p[0], p[1] - c)))};
-  },
-  ARCH = arch(Math.PI / 6),
-  // Half an arch that is as tight at the top as the half teardrop it is joined to
-  MATE = arch(0.76);
-export const PATHS = {
-  arch: whole(ARCH, ARCH),
-  tear: whole(TEAR, TEAR),
-  in: whole(MATE, TEAR), // comes out along the spine, and leaves by crossing it
-  out: whole(TEAR, MATE),
+    const o = close(run(lo), Math.PI),
+      deep = o[HALF][1];
+    return mirror(o.map(([x, y, h]) => [x, deep - y, Math.PI - h]).reverse());
+  })();
+// With the centre (on the y axis) and radius of a circle round each
+const path = rows => {
+  const c = Math.max(...rows.map(p => p[1])) / 2;
+  return {rows, c, r: Math.max(...rows.map(p => Math.hypot(p[0], p[1] - c)))};
 };
+export const PATHS = {tear: path(TEAR), hook: path(HOOK), arch: path(ARCH)};
 // How far each row of a loop curling to side cv lies to one side of a line along d, and which rows lie least and most. The loop is convex, so between those two
 // the distance only rises or only falls. Every ray in a view points the same way, so this is kept until the direction changes
 let ED = [],
@@ -402,9 +410,9 @@ export function geom() {
       };
       g.d0 = j(G[i - 1]);
       g.d1 = j(G[i + 1]);
-      // Flat along the spine next to a loop on the same side, and crossing over to one on the other. A free end is like the loop's other end
-      const flat = [G[i - 1] ?? G[i + 1], G[i + 1] ?? G[i - 1]].map(o => o.cv == g.cv);
-      g.path = PATHS[flat[0] ? (flat[1] ? 'arch' : 'in') : flat[1] ? 'out' : 'tear'];
+      // In Nested loops everything is on one side. In Paired lobes most joins change sides, and where one doesn't, the s loop before it hooks round.
+      // Every loop of 6, 10 or 14 is then the same shape as the others above and below it
+      g.path = PATHS[S.lay == 'nest' ? 'arch' : G[i + 1]?.cv == g.cv ? 'hook' : 'tear'];
     }
   });
   for (const g of G) {

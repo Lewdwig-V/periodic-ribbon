@@ -84,7 +84,7 @@ export const LOOPS = {
   arc: ['Circles', 'Radius follows block capacity, 1:3:5:7. Curvature jumps at every join.'],
   cloth: [
     'Stalled dive loops',
-    'After Hyperia at Thorpe Park. Curvature climbs from zero and returns to zero on every loop, and the slope eases too, so nothing jumps at the joins. Next to a loop on the other side it is a teardrop that crosses the spine: the track of a train pulled towards the axis, in free fall over the top. Next to one on the same side it is an arch. Tiles keep their width and their column. Take the ride, and hang on.',
+    'After Hyperia at Thorpe Park. Curvature climbs from zero and returns to zero on every loop, and the slope eases too, so nothing jumps at the joins. In Paired lobes each is a teardrop that crosses the spine: the track of a train pulled towards the axis, in free fall over the top. In Nested loops they are all on one side, so each is an arch. Tiles keep their width and their column. Take the ride, and hang on.',
   ],
 };
 // Only these two layouts have a choice of loops, and this is what each starts with. Janet drew circles

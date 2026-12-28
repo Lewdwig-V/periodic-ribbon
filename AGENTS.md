@@ -62,7 +62,7 @@ GitHub runs `node --test` and the data check on every pull request and on `main`
 
 ### Geometry
 
-`track()` turns the layout into segments: arcs `[cx,cy,R,start,sweep]`, lines `[x0,y0,x1,y1]`, or stalled dive loops (`g.cv` set, only in `pair` and `nest`, when `loops()` is `cloth`; `g.path` is their shape, one of `PATHS`, chosen by which side the neighbours are on). `cast()` relies on those shapes being convex. Each holds equal slots, with 0 for a blank. `at(g,u)` gives position and `frame(g,u)` gives normal and heading. `cast()` is the exact ray test against all three kinds, and everything about visibility rests on it: readable count, Best angle, picking and planning the ride. A new kind of segment needs all of `at`, `frame`, `cast` and `mesh`.
+`track()` turns the layout into segments: arcs `[cx,cy,R,start,sweep]`, lines `[x0,y0,x1,y1]`, or stalled dive loops (`g.cv` set, only in `pair` and `nest`, when `loops()` is `cloth`; `g.path` is their shape, one of `PATHS`: `tear` in `pair`, `hook` for an s loop there with another loop after it on the same side, `arch` in `nest`). `cast()` relies on those shapes being convex. Each holds equal slots, with 0 for a blank. `at(g,u)` gives position and `frame(g,u)` gives normal and heading. `cast()` is the exact ray test against all three kinds, and everything about visibility rests on it: readable count, Best angle, picking and planning the ride. A new kind of segment needs all of `at`, `frame`, `cast` and `mesh`.
 
 `t.col` defines a tile's column. Column highlighting and the stacked similarity score both come from it.
 

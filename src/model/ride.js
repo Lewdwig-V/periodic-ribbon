@@ -184,7 +184,7 @@ function course(Z0, other) {
   for (const p of wall) (shelf[Math.floor(p[2])] ??= []).push(p); // room: distance from e to the nearest wall, or 1 if that is further
   const arcs = G.map((g, i) => ({
     g,
-    x: pos[i] + g.n * (g.cv ? g.path.top : 0.5),
+    x: pos[i] + g.n / 2,
     a: pos[i],
     b: pos[i] + g.n,
     curl: g.line ? 0 : Math.sign(g.shape[4]),

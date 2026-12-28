@@ -1199,7 +1199,7 @@ footer.links a {
     arc: ["Circles", "Radius follows block capacity, 1:3:5:7. Curvature jumps at every join."],
     cloth: [
       "Stalled dive loops",
-      "After Hyperia at Thorpe Park. Curvature climbs from zero and returns to zero on every loop, and the slope eases too, so nothing jumps at the joins. Next to a loop on the other side it is a teardrop that crosses the spine: the track of a train pulled towards the axis, in free fall over the top. Next to one on the same side it is an arch. Tiles keep their width and their column. Take the ride, and hang on."
+      "After Hyperia at Thorpe Park. Curvature climbs from zero and returns to zero on every loop, and the slope eases too, so nothing jumps at the joins. In Paired lobes each is a teardrop that crosses the spine: the track of a train pulled towards the axis, in free fall over the top. In Nested loops they are all on one side, so each is an arch. Tiles keep their width and their column. Take the ride, and hang on."
     ]
   };
   var LOOP = { pair: "cloth", nest: "arc" };
@@ -1215,14 +1215,10 @@ footer.links a {
   var bw;
   var hull = [];
   var G = [];
-  var STEP = 256;
-  var close = (o) => {
-    const [x, , h] = o[STEP];
-    return o.map((p, i) => [p[0] - x * i / STEP, p[1], p[2] + (Math.PI - h) * i / STEP]);
-  };
-  var trace = (h, k) => {
-    const o = [[0, 0, h]], d = 0.5 / STEP;
-    for (let i = 0, x = 0, y = 0; i < STEP; i++) {
+  var BN = 512;
+  var trace = (h, n, k) => {
+    const o = [[0, 0, h]], d = 1 / BN;
+    for (let i = 0, x = 0, y = 0; i < n; i++) {
       const m = h + k(i * d, x, y, h) * d / 2;
       h += k((i + 0.5) * d, x + Math.cos(h) * d / 2, y + Math.sin(h) * d / 2, m) * d;
       x += Math.cos(m) * d;
@@ -1231,83 +1227,99 @@ footer.links a {
     }
     return o;
   };
+  var close = (o, h, y) => {
+    const n = o.length - 1, e = o[n], off = [e[0], y == null ? 0 : e[1] - y, e[2] - h];
+    return o.map((p, i) => p.map((v, j) => v - off[j] * i / n));
+  };
+  var solve = (v, miss) => {
+    for (let i = 0; i < 10; i++) {
+      const e = 1e-5, [p, q2] = miss(...v), [a, b] = miss(v[0] + e, v[1]).map((m, i2) => (m - [p, q2][i2]) / e), [c, d] = miss(v[0], v[1] + e).map((m, i2) => (m - [p, q2][i2]) / e), z = a * d - b * c;
+      v = [v[0] - (p * d - q2 * c) / z, v[1] - (q2 * a - p * b) / z];
+    }
+    return v;
+  };
+  var HALF = BN / 2;
+  var mirror = (half) => Array.from({ length: BN + 1 }, (_, i) => {
+    if (i <= HALF) return half[i];
+    const [x, y, h] = half[BN - i];
+    return [-x, y, TAU - h];
+  });
   var RAMP = 0.08;
   var FELT = 2.2;
   var HOLD = 0.18;
   var FLOAT = 0.38;
   var [TEAR, LEAVE, PULL] = (() => {
-    const run = (leave, pull) => trace(leave, (s, x, y, h) => {
+    const run = (leave, pull) => trace(leave, HALF, (s, x, y, h) => {
       const r = Math.hypot(x, y), k = Math.min(1, Math.max(0, (s - HOLD) / (FLOAT - HOLD))), felt = FELT * Math.min(1, s / RAMP) * (1 - k * k * (3 - 2 * k)), across = r && (y * Math.cos(h) - x * Math.sin(h)) / r;
       return pull * (felt - across) / (1 - 2 * pull * r);
+    }), v = solve([0.6, 1.2], (a, b) => {
+      const e = run(a, b)[HALF];
+      return [e[0], e[2] - Math.PI];
     });
-    let v = [0.6, 1.2];
-    for (let i = 0; i < 8; i++) {
-      const miss = (a2, b2) => {
-        const e2 = run(a2, b2)[STEP];
-        return [e2[0], e2[2] - Math.PI];
-      }, e = 1e-5, [p, q2] = miss(...v), [a, b] = miss(v[0] + e, v[1]).map((m, i2) => (m - [p, q2][i2]) / e), [c, d] = miss(v[0], v[1] + e).map((m, i2) => (m - [p, q2][i2]) / e), z = a * d - b * c;
-      v = [v[0] - (p * d - q2 * c) / z, v[1] - (q2 * a - p * b) / z];
-    }
-    return [close(run(...v)), ...v];
+    return [mirror(close(run(...v), Math.PI)), ...v];
   })();
+  var HOOK = (() => {
+    const curve = (u) => {
+      const i = Math.min(BN - 1, Math.max(1, Math.floor(u * BN))), k = (i2) => i2 < BN ? (TEAR[i2 + 1][2] - TEAR[i2 - 1][2]) * BN / 2 : 0;
+      return k(i) + (k(i + 1) - k(i)) * Math.min(1, Math.max(0, u * BN - i));
+    }, run = (tail, turn3) => {
+      const body = 1 - tail, most = 2 * (TAU - turn3 * (TAU - 2 * LEAVE)) / tail;
+      return trace(
+        LEAVE,
+        BN,
+        (s) => s < body ? turn3 * curve(s / body) / body : most * (1 - Math.abs(2 * (s - body) / tail - 1))
+      );
+    };
+    return close(run(...solve([0.16, 0.88], (a, b) => run(a, b)[BN])), TAU + LEAVE, 0);
+  })();
+  var STEEP = Math.PI / 6;
   var EASE = 0.05;
   var FOOT = 0.21;
   var RISE = 0.35;
-  var arch = (steep) => {
+  var ARCH = (() => {
     const run = (top2) => {
-      const t = Math.tan(steep), meet = top2 * Math.cos(steep) ** 3, a = (t / Math.cos(steep) + Math.asinh(t)) / 2 / top2, b = a + (Math.PI / 2 - steep) / meet - EASE / 2, c = 0.5 - FOOT, d = c + FOOT * RISE, most = Math.PI / FOOT;
+      const t = Math.tan(STEEP), meet = top2 * Math.cos(STEEP) ** 3, a = (t / Math.cos(STEEP) + Math.asinh(t)) / 2 / top2, b = a + (Math.PI / 2 - STEEP) / meet - EASE / 2, c = 0.5 - FOOT, d = c + FOOT * RISE, most = Math.PI / FOOT;
       return trace(
         0,
+        HALF,
         (s, x, y, h) => s < a ? top2 * Math.cos(h) ** 3 : s < b ? meet : s < c ? meet * Math.max(0, 1 - (s - b) / EASE) : s < d ? most * (s - c) / (d - c) : most * (0.5 - s) / (0.5 - d)
       );
     };
     let lo = 1, hi = 40;
     for (let i = 0; i < 40; i++) {
       const m = (lo + hi) / 2;
-      if (run(m)[STEP][0] > 0) lo = m;
+      if (run(m)[HALF][0] > 0) lo = m;
       else hi = m;
     }
-    const o = close(run(lo)), deep = o[STEP][1];
-    return o.map(([x, y, h]) => [x, deep - y, Math.PI - h]).reverse();
+    const o = close(run(lo), Math.PI), deep = o[HALF][1];
+    return mirror(o.map(([x, y, h]) => [x, deep - y, Math.PI - h]).reverse());
+  })();
+  var path = (rows) => {
+    const c = Math.max(...rows.map((p) => p[1])) / 2;
+    return { rows, c, r: Math.max(...rows.map((p) => Math.hypot(p[0], p[1] - c))) };
   };
-  var BN = 512;
-  var whole = (a, b) => {
-    const A = a[STEP][1], B2 = b[STEP][1], top2 = B2 / (A + B2), rows = Array.from({ length: BN + 1 }, (_, i) => {
-      const u = i / BN, up = u < top2, k = (up ? u / top2 : (1 - u) / (1 - top2)) * STEP, j = Math.min(STEP - 1, Math.floor(k)), o = up ? a : b, z = 2 * (up ? top2 : 1 - top2), [x, y, h] = o[j].map((v, m) => v + (o[j + 1][m] - v) * (k - j));
-      return up ? [x * z, y * z, h] : [-x * z, y * z, TAU - h];
-    }), c = Math.max(...rows.map((p) => p[1])) / 2;
-    return { rows, top: top2, c, r: Math.max(...rows.map((p) => Math.hypot(p[0], p[1] - c))) };
-  };
-  var ARCH = arch(Math.PI / 6);
-  var MATE = arch(0.76);
-  var PATHS = {
-    arch: whole(ARCH, ARCH),
-    tear: whole(TEAR, TEAR),
-    in: whole(MATE, TEAR),
-    // comes out along the spine, and leaves by crossing it
-    out: whole(TEAR, MATE)
-  };
+  var PATHS = { tear: path(TEAR), hook: path(HOOK), arch: path(ARCH) };
   var ED = [];
   var EU = /* @__PURE__ */ new Map();
-  var aside = (path, d, cv2) => {
+  var aside = (path2, d, cv2) => {
     if (ED[0] != d[0] || ED[1] != d[1]) {
       ED = [d[0], d[1]];
       EU = /* @__PURE__ */ new Map();
     }
-    if (!EU.has(path)) EU.set(path, {});
-    return EU.get(path)[cv2] ??= (() => {
+    if (!EU.has(path2)) EU.set(path2, {});
+    return EU.get(path2)[cv2] ??= (() => {
       const w = new Float64Array(BN + 1);
       let least = 0, most = 0;
       for (let i = 0; i <= BN; i++) {
-        w[i] = d[1] * path.rows[i][1] - cv2 * d[0] * path.rows[i][0];
+        w[i] = d[1] * path2.rows[i][1] - cv2 * d[0] * path2.rows[i][0];
         if (w[i] < w[least]) least = i;
         if (w[i] > w[most]) most = i;
       }
       return { w, least, most };
     })();
   };
-  var bend = (path, u, j) => {
-    const f = Math.min(BN - 1e-9, Math.max(0, u * BN)), i = Math.floor(f), a = path.rows[i], b = path.rows[i + 1];
+  var bend = (path2, u, j) => {
+    const f = Math.min(BN - 1e-9, Math.max(0, u * BN)), i = Math.floor(f), a = path2.rows[i], b = path2.rows[i + 1];
     return a[j] + (b[j] - a[j]) * (f - i);
   };
   var loop = (n, cx, a0, sw = -TAU) => [cx, 0, n / TAU, a0, sw];
@@ -1506,8 +1518,7 @@ footer.links a {
         };
         g.d0 = j(G[i - 1]);
         g.d1 = j(G[i + 1]);
-        const flat = [G[i - 1] ?? G[i + 1], G[i + 1] ?? G[i - 1]].map((o) => o.cv == g.cv);
-        g.path = PATHS[flat[0] ? flat[1] ? "arch" : "in" : flat[1] ? "out" : "tear"];
+        g.path = PATHS[S.lay == "nest" ? "arch" : G[i + 1]?.cv == g.cv ? "hook" : "tear"];
       }
     });
     for (const g of G) {
@@ -2142,7 +2153,7 @@ footer.links a {
     for (const p of wall) (shelf[Math.floor(p[2])] ??= []).push(p);
     const arcs = G.map((g, i) => ({
       g,
-      x: pos[i] + g.n * (g.cv ? g.path.top : 0.5),
+      x: pos[i] + g.n / 2,
       a: pos[i],
       b: pos[i] + g.n,
       curl: g.line ? 0 : Math.sign(g.shape[4]),
@@ -3453,7 +3464,7 @@ footer.links a {
     };
     G.forEach(
       (g, k) => g.tiles.forEach((Z, i) => {
-        const t = Z && T[Z - 1], w = Z ? Z == S.sel ? emph(t) + 10 : emph(t) + (Z == cz ? 20 : near8.has(Z) ? 30 : 0) : 1, ang = g.line ? 0 : Math.abs(g.shape[4]) / g.n, m = Math.max(1, Math.ceil(ang / (g.cv ? 0.11 : 0.18))), c = Z ? t.b.l + (ang > 1.6 && g.shape[2] < 0.5 ? 0.25 : 0) : 0, wd = (g.line ? Math.hypot(g.shape[2] - g.shape[0], g.shape[3] - g.shape[1]) : Math.abs(g.shape[4]) * g.shape[2]) / g.n;
+        const t = Z && T[Z - 1], w = Z ? Z == S.sel ? emph(t) + 10 : emph(t) + (Z == cz ? 20 : near8.has(Z) ? 30 : 0) : 1, ang = g.line ? 0 : Math.abs(g.shape[4]) / g.n, m = Math.max(1, Math.ceil(ang / (g.n == 2 && g.cv ? 0.06 : g.cv ? 0.11 : 0.18))), c = Z ? t.b.l + (ang > 1.6 && g.shape[2] < 0.5 ? 0.25 : 0) : 0, wd = (g.line ? Math.hypot(g.shape[2] - g.shape[0], g.shape[3] - g.shape[1]) : Math.abs(g.shape[4]) * g.shape[2]) / g.n;
         for (let j = 0; j < m; j++) {
           const a = (i + j / m) / g.n, b = (i + (j + 1) / m) / g.n, [n1, t1] = frame(g, a), [n2, t2] = frame(g, b);
           quad(at(g, a), at(g, b), n1, n2, t1, t2, j / m, (j + 1) / m, Z - 1, c, w, wd);
