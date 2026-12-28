@@ -179,6 +179,7 @@ async function open(width, height, {motion = false, url = PAGE.href, stall} = {}
           'touchMove',
           from.map((p, k) => p.map((v, j) => v + ((to[k][j] - v) * i) / 4)),
         );
+      await sleep(120); // held still, or the page would glide on, even after scrollTo
       await touch('touchEnd', []);
     },
     async type(text) {
