@@ -7,44 +7,52 @@ export let Zt,
   bw,
   hull = [],
   G = [];
-// One stalled dive loop of length 1, leaving the origin along x and curling towards y: a clothoid pull-up, a stretched parabola upside down over the top,
-// and a clothoid pull-out. Curvature climbs from 0 over the pull-up, eases down to meet the parabola's, follows that over the far side, and then mirrors itself.
-// The parabola is as long as makes the loop close. (A closed loop has to ease off at the far side: it needs four curvature extremes.)
-// The clothoids meet it where it slopes at STEEP, and the pull-up takes PULL of what is left. Rows are [x, y, heading], evenly spaced along the loop
+// One stalled dive loop of length 1, leaving the origin along x and curling towards y: a clothoid pull-up, a straight leg, a dome with a parabola over the top,
+// and the same again coming down. Its proportions follow a photograph of Hyperia, side on: a round top, legs near enough upright, and taller than it is wide.
+// The real one's legs land well apart, but here both ends meet at the spine, so the base has to fit under the dome. That makes the pull-ups the tightest part.
+// The parabola covers slopes up to STEEP, and its curvature there is held until the leg, easing off over EASE. PULL is the length of a pull-up, whose curvature
+// climbs from 0 at the spine and lets go over the last RISE of it. The top is as tight as makes the loop close. Rows are [x, y, heading], evenly spaced along the loop
 const BN = 512,
-  STEEP = Math.PI / 4,
-  PULL = 0.7,
+  STEEP = Math.PI / 6,
+  EASE = 0.05,
+  PULL = 0.21,
+  RISE = 0.35,
   BEND = (() => {
-    // Half a loop, outwards from the top: [x, distance below the top, heading], for a parabola reaching p to each side
-    const walk = p => {
+    // Half a loop, outwards from the top: [x, distance below the top, heading], for curvature `top` at the very top
+    const walk = top => {
       const t = Math.tan(STEEP),
-        top = (t / Math.cos(STEEP) + Math.asinh(t)) / 2 / p,
         meet = top * Math.cos(STEEP) ** 3,
-        up = (0.5 - p) * PULL,
-        off = 0.5 - p - up,
-        most = (2 * (Math.PI - STEEP) - meet * off) / (0.5 - p),
+        a = (t / Math.cos(STEEP) + Math.asinh(t)) / 2 / top,
+        b = a + (Math.PI / 2 - STEEP) / meet - EASE / 2,
+        c = 0.5 - PULL,
+        d = c + PULL * RISE,
+        most = Math.PI / PULL,
         kap = (s, h) =>
-          s < p
+          s < a
             ? top * Math.cos(h) ** 3
-            : s < p + off
-              ? meet + ((most - meet) * (s - p)) / off
-              : (most * (0.5 - s)) / up,
+            : s < b
+              ? meet
+              : s < c
+                ? meet * Math.max(0, 1 - (s - b) / EASE)
+                : s < d
+                  ? (most * (s - c)) / (d - c)
+                  : (most * (0.5 - s)) / (0.5 - d),
         o = [[0, 0, 0]];
       for (let i = 0, x = 0, y = 0, h = 0; i < BN / 2; i++) {
-        const a = h + kap(i / BN, h) / 2 / BN;
-        h += kap((i + 0.5) / BN, a) / BN;
-        x += Math.cos(a) / BN;
-        y += Math.sin(a) / BN;
+        const m = h + kap(i / BN, h) / 2 / BN;
+        h += kap((i + 0.5) / BN, m) / BN;
+        x += Math.cos(m) / BN;
+        y += Math.sin(m) / BN;
         o.push([x, y, h]);
       }
       return o;
     };
-    let lo = 0.05,
-      hi = 0.4;
+    let lo = 1,
+      hi = 40;
     for (let i = 0; i < 40; i++) {
-      const p = (lo + hi) / 2;
-      if (walk(p)[BN / 2][0] > 0) hi = p;
-      else lo = p;
+      const m = (lo + hi) / 2;
+      if (walk(m)[BN / 2][0] > 0) lo = m;
+      else hi = m;
     }
     const o = walk(lo),
       e = o[BN / 2];

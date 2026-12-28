@@ -1198,7 +1198,7 @@ footer.links a {
     arc: ["Circles", "Radius follows block capacity, 1:3:5:7. Curvature jumps at every join."],
     cloth: [
       "Stalled dive loops",
-      "A clothoid pull-up, a stretched parabola over the top and a clothoid pull-out, after Hyperia at Thorpe Park. Curvature climbs from zero and returns to zero on every loop, and the slope eases too, so nothing jumps at the joins. Tiles keep their width and their column. Take the ride, and hang on."
+      "Clothoid pull-ups, upright legs and a round top with a parabola across it, after Hyperia at Thorpe Park. Curvature climbs from zero and returns to zero on every loop, and the slope eases too, so nothing jumps at the joins. Tiles keep their width and their column. Take the ride, and hang on."
     ]
   };
   var bends = () => S.loop == "cloth" && (S.lay == "pair" || S.lay == "nest");
@@ -1211,25 +1211,27 @@ footer.links a {
   var hull = [];
   var G = [];
   var BN = 512;
-  var STEEP = Math.PI / 4;
-  var PULL = 0.7;
+  var STEEP = Math.PI / 6;
+  var EASE = 0.05;
+  var PULL = 0.21;
+  var RISE = 0.35;
   var BEND = (() => {
-    const walk = (p) => {
-      const t = Math.tan(STEEP), top2 = (t / Math.cos(STEEP) + Math.asinh(t)) / 2 / p, meet = top2 * Math.cos(STEEP) ** 3, up = (0.5 - p) * PULL, off = 0.5 - p - up, most = (2 * (Math.PI - STEEP) - meet * off) / (0.5 - p), kap = (s, h) => s < p ? top2 * Math.cos(h) ** 3 : s < p + off ? meet + (most - meet) * (s - p) / off : most * (0.5 - s) / up, o2 = [[0, 0, 0]];
+    const walk = (top2) => {
+      const t = Math.tan(STEEP), meet = top2 * Math.cos(STEEP) ** 3, a = (t / Math.cos(STEEP) + Math.asinh(t)) / 2 / top2, b = a + (Math.PI / 2 - STEEP) / meet - EASE / 2, c = 0.5 - PULL, d = c + PULL * RISE, most = Math.PI / PULL, kap = (s, h) => s < a ? top2 * Math.cos(h) ** 3 : s < b ? meet : s < c ? meet * Math.max(0, 1 - (s - b) / EASE) : s < d ? most * (s - c) / (d - c) : most * (0.5 - s) / (0.5 - d), o2 = [[0, 0, 0]];
       for (let i = 0, x = 0, y = 0, h = 0; i < BN / 2; i++) {
-        const a = h + kap(i / BN, h) / 2 / BN;
-        h += kap((i + 0.5) / BN, a) / BN;
-        x += Math.cos(a) / BN;
-        y += Math.sin(a) / BN;
+        const m = h + kap(i / BN, h) / 2 / BN;
+        h += kap((i + 0.5) / BN, m) / BN;
+        x += Math.cos(m) / BN;
+        y += Math.sin(m) / BN;
         o2.push([x, y, h]);
       }
       return o2;
     };
-    let lo = 0.05, hi = 0.4;
+    let lo = 1, hi = 40;
     for (let i = 0; i < 40; i++) {
-      const p = (lo + hi) / 2;
-      if (walk(p)[BN / 2][0] > 0) hi = p;
-      else lo = p;
+      const m = (lo + hi) / 2;
+      if (walk(m)[BN / 2][0] > 0) lo = m;
+      else hi = m;
     }
     const o = walk(lo), e = o[BN / 2];
     return Array.from({ length: BN + 1 }, (_, i) => {

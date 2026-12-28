@@ -104,7 +104,7 @@ export function air() {
 // The on-ribbon ride, boarding at tile Z0. It flies in along a clear line of sight to that tile, swings onto the ribbon and follows it for RIDE seconds,
 // with the ribbon's face as the track bed, then leaves along another clear line. Loops too small to ride inside are taken on the outside.
 // At the far side of a big loop, where there is room, it rolls under the bottom edge to the other face and hangs there upside down:
-// a zero-g stall, in looks at least. On a stalled dive loop it snaps over, hangs there across the whole parabola while the train crawls, and snaps back. There is no such room at the joins, where walls are stacked almost touching. Returns null if nothing fits
+// a zero-g stall, in looks at least. On a stalled dive loop it snaps over, hangs there around the top while the train crawls, and snaps back. There is no such room at the joins, where walls are stacked almost touching. Returns null if nothing fits
 export const RIDE = 36,
   SEAT = 0.35,
   SQUEEZE = 0.1,

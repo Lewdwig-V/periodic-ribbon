@@ -476,39 +476,59 @@ test('stalled dive loops: no jump in position, heading, curvature or slope, and 
       };
       const [k0, s0, c0] = jump('arc'),
         [k1, s1, c1] = jump('cloth');
-      assert.ok(k0 > 2.5 && k1 < 0.06, `${lay} curvature ${k0} ${k1}`); // what is left is one step of the 512-step table
+      assert.ok(k0 > 2.5 && k1 < 0.08, `${lay} curvature ${k0} ${k1}`); // what is left is one step of the 512-step table
       assert.ok(s0 > 0.2 && s1 < 0.001, `${lay} slope ${s0} ${s1}`);
       assert.equal(c0, c1);
       for (const g of track()) for (let i = 0; i < 50; i++) assert.ok(fall(g, (i + 1) / 50) > fall(g, i / 50)); // always dropping
     }
 });
 
-test('stalled dive loops: clothoid up, parabola over the top, clothoid out, and convex all the way', () => {
+test('stalled dive loops: clothoid up, upright legs, parabola over the top, and convex all the way', () => {
   reset({loop: 'cloth'});
   const f = track().find(g => g.n === 14),
     M = 4000,
     e = 1e-3,
     turn = u => {
       const [a, b] = [u - e, u + e].map(v => frame(f, v)[1]);
-      return Math.abs(Math.asin(a[0] * b[1] - a[1] * b[0])) / 2 / e / TAU; // 1 for a circle
+      return Math.asin(a[0] * b[1] - a[1] * b[0]) / 2 / e / TAU; // 1 for a circle, one way round or the other
     },
-    k = Array.from({length: 99}, (_, i) => turn((i + 1) / 100)),
+    way = Math.sign(turn(0.5)),
+    k = Array.from({length: 99}, (_, i) => way * turn((i + 1) / 100)),
     most = Math.max(...k);
-  // Curvature is a straight line in distance on the pull-up, peaks at the shoulders, and is least over the top. The two halves match
-  for (let i = 1; i < 21; i++)
+  // Curvature is a straight line in distance on the pull-up, peaks at the base, and is next to nothing on the legs. The two halves match
+  for (let i = 1; i < 13; i++)
     assert.ok(Math.abs(k[i] - k[i - 1] - (k[1] - k[0])) < 0.02, `not a clothoid at ${i + 1}%`);
   assert.ok(
-    most > 2 && most < 2.2 && k.indexOf(most) >= 20 && k.indexOf(most) <= 26,
+    most > 2.2 && most < 2.5 && k.indexOf(most) >= 12 && k.indexOf(most) <= 15,
     `${most} at ${k.indexOf(most) + 1}%`,
   );
-  k.forEach((v, i) => assert.ok(v > 0 && Math.abs(v - k[98 - i]) < 0.02));
-  // Seen from the top of the loop, the middle third is y = c x²
+  assert.ok(k[21] < 0.02 && k[22] < 0.02, `legs bend: ${k.slice(18, 28)}`);
+  k.forEach((v, i) => assert.ok(v > -1e-3 && Math.abs(v - k[98 - i]) < 0.02));
+  // Seen from the top of the loop, the middle tenth is y = c x²
   const top = at(f, 0.5),
-    c = [0.35, 0.4, 0.45, 0.55, 0.6, 0.65].map(u => {
+    c = [0.45, 0.465, 0.48, 0.52, 0.535, 0.55].map(u => {
       const p = at(f, u);
       return Math.abs(p[0] - top[0]) / (p[1] - top[1]) ** 2;
     });
   c.forEach(v => assert.ok(Math.abs(v / c[0] - 1) < 0.01, `not a parabola: ${c}`));
+  // Taller than it is wide, and as wide where Hyperia is: [distance below the top, half the width] in pixels, side on, in picture 9 of rcdb.com/20652.htm
+  const pts = Array.from({length: M / 2 + 1}, (_, i) => at(f, 0.5 + i / M)).map(p => [
+      Math.abs(p[0] - top[0]),
+      Math.abs(p[1] - top[1]),
+    ]),
+    tall = pts.at(-1)[0],
+    wide = 2 * Math.max(...pts.map(p => p[1])),
+    scale = wide / 2 / 300;
+  assert.ok(tall / wide > 1.15 && tall / wide < 1.35, `${tall / wide} times as tall as wide`);
+  for (const [d, w] of [
+    [50, 165],
+    [120, 220],
+    [260, 285],
+    [430, 313],
+  ]) {
+    const got = pts.find(p => p[0] >= d * scale)[1] / scale;
+    assert.ok(Math.abs(got / w - 1) < 0.1, `${got} wide at ${d}, not ${w}`);
+  }
   // As long as the circle it replaces, or its tiles would be another width
   let long = 0;
   for (let i = 0; i < M; i++) {

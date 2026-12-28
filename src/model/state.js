@@ -84,7 +84,7 @@ export const LOOPS = {
   arc: ['Circles', 'Radius follows block capacity, 1:3:5:7. Curvature jumps at every join.'],
   cloth: [
     'Stalled dive loops',
-    'A clothoid pull-up, a stretched parabola over the top and a clothoid pull-out, after Hyperia at Thorpe Park. Curvature climbs from zero and returns to zero on every loop, and the slope eases too, so nothing jumps at the joins. Tiles keep their width and their column. Take the ride, and hang on.',
+    'Clothoid pull-ups, upright legs and a round top with a parabola across it, after Hyperia at Thorpe Park. Curvature climbs from zero and returns to zero on every loop, and the slope eases too, so nothing jumps at the joins. Tiles keep their width and their column. Take the ride, and hang on.',
   ],
 };
 export const bends = () => S.loop == 'cloth' && (S.lay == 'pair' || S.lay == 'nest');
