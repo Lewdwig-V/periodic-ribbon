@@ -34,20 +34,23 @@ import {keep} from './address.js';
 
 export function readout() {
   $('count').textContent = score(S.az, S.el);
-  $('rel').textContent = S.sel
-    ? `${E[S.sel - 1][0]} is ${T[S.sel - 1].vis ? 'readable' : 'hidden'}${rel.length ? `, with ${rel.filter(z => T[z - 1].vis).length} of ${rel.length} ${colv() ? 'others in its column' : 'closest'}` : ''}.`
-    : '';
   // Turned towards us, not covered, and not zoomed or moved off the edge
   const v = own(),
     {r, u} = cam(S.az, S.el),
     off = (p, a) => Math.abs(a.reduce((s, q, i) => s + q * (p[i] - v.o[i]), 0)) * K,
     seen = t => t.vis && off(t.pts.c[0], r) < W / 2 && off(t.pts.c[0], u) < Hh / 2;
+  $('rel').textContent = S.sel
+    ? `${E[S.sel - 1][0]} is ${seen(T[S.sel - 1]) ? 'in' : 'out of'} sight${rel.length ? `, with ${rel.filter(z => seen(T[z - 1])).length} of ${rel.length} ${colv() ? 'others in its column' : 'closest'} in sight` : ''}.`
+    : '';
   // The map of them gives way to the ribbon
   const m = $('mini'),
     every10 = (from, size) => Array.from({length: size / 10 + 1}, (_, i) => from + i * 10),
     ys = every10(m.offsetTop, m.offsetHeight);
   m.className = show || every10(m.offsetLeft, m.offsetWidth).some(x => ys.some(y => under(v, x, y))) ? 'away' : '';
-  T.forEach((t, i) => dots[i].classList.toggle('on', seen(t)));
+  T.forEach((t, i) => {
+    dots[i].classList.toggle('on', seen(t));
+    dots[i].classList.toggle('sel', t.Z == S.sel);
+  });
   $('lost').textContent = S.sel && !show && !seen(T[S.sel - 1]) ? `${E[S.sel - 1][1]} is out of sight from here.` : '';
   const cz = partner(),
     near8 = kin(),
@@ -131,8 +134,11 @@ export function info() {
       : t.Z > 103
         ? 'Configuration is predicted, not measured.'
         : '';
+  // Which pair belongs in group 3 isn't settled
+  const la = ' Some tables put lanthanum in group 3 instead of lutetium.',
+    ac = ' Some tables put actinium in group 3 instead of lawrencium.';
   $('info').innerHTML = `<h2>${t.Z} ${y}, ${n.toLowerCase()}</h2>${f.length ? `<p>In line with ${and(f)}.</p>` : ''}
- <p class="soft">Period ${t.b.per}, ${L[l]} block${g ? (t.Z == 2 ? '' : ', group ' + g) : ''}. Electrons: ${sup(X[t.Z] ? core + ' ' + X[t.Z] : conf(t))}. ${note}</p>`;
+ <p class="soft">Period ${t.b.per}, ${L[l]} block${g ? (t.Z == 2 ? '' : ', group ' + g) : ''}. Electrons: ${sup(X[t.Z] ? core + ' ' + X[t.Z] : conf(t))}. ${note}${{57: la, 71: la, 89: ac, 103: ac}[t.Z] || ''}</p>`;
 }
 export let rel = [];
 const isOpen = k => !$('s-' + k).closest('details:not([open])'), // itself, or the one around it
@@ -333,11 +339,13 @@ function legend() {
     x = z ? v[z - 1] : null,
     A = z ? E[z - 1][0] : '',
     u = z && S.prop == 'grow' ? above(T[z - 1]) : 0,
-    U = u ? E[u.Z - 1][0] : '';
+    U = u ? E[u.Z - 1][0] : '',
+    c = S.prop == 'rad' && x != null ? PD[z - 1][2] : 0,
+    ion = c ? `<sup>${Math.abs(c) > 1 ? Math.abs(c) : ''}${c > 0 ? '+' : '−'}</sup>` : '';
   put(
     $('props'),
     `<div id="leg"><div style="background:linear-gradient(90deg,${[0, 0.25, 0.5, 0.75, 1].map(rampAt)})">${x == null ? '' : `<i style="left:${r[z - 1] * 100}%"></i>`}</div><p>${q.map(k => `<span>${f(o[Math.round(k * (o.length - 1))])}</span>`).join('')}</p></div>
- <p class="soft">${z ? (x == null ? `No value for ${A}${S.prop != 'grow' || !PD[z - 1] ? '' : u ? `, because it shares no common charge with ${U} that has a radius` : ', because nothing is above it in its block'}. ` : `${A}: ${f(x)}${u ? ' against ' + U : ''}. `) : ''}${d}</p><p class="soft links">Source: ${FROM[S.prop == 'grow' ? 'rad' : S.prop][2]}</p>`,
+ <p class="soft">${z ? (x == null ? `No value for ${A}${S.prop != 'grow' || !PD[z - 1] ? '' : u ? `, because it shares no common charge with ${U} that has a radius` : ', because nothing is above it in its block'}. ` : `${A}${ion}: ${f(x)}${u ? ' against ' + U : ''}. `) : ''}${d}</p><p class="soft links">Source: ${FROM[S.prop == 'grow' ? 'rad' : S.prop][2]}</p>`,
   );
   tabs($('props'));
 }
@@ -376,7 +384,7 @@ function why(x, y) {
     d = g.map(Math.sqrt),
     k = shared(a, b),
     st = r => r[4].map(sgn).join(', '),
-    val = r => sgn(r[9]);
+    val = r => (r[9] < 0 ? -r[9] + ' short of full' : r[9] || 'full shell');
   const rad = r =>
     r[4][0] === 0
       ? none
@@ -417,7 +425,7 @@ function why(x, y) {
         .join(' '),
     ) +
     tab(
-      row('Valence', val(a), val(b), d[0], 1) +
+      row('Outer electrons', val(a), val(b), d[0], 1) +
         row('Oxidation states', st(a), st(b), d[1], 1) +
         row(
           'Electronegativity',
@@ -434,7 +442,7 @@ function why(x, y) {
 }
 export function ui() {
   $('chem').innerHTML =
-    `Stacked neighbours are closer than <b>${pct(stacked())}%</b> of pairs on average (chance is 50%).`;
+    `Stacked neighbours are more alike than <b>${pct(stacked())}%</b> of pairs on average (chance is 50%).`;
   $('top').hidden = S.lay != 'conc';
   $('H').value = S.H;
   $('h').value = S.h;

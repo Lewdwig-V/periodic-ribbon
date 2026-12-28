@@ -148,6 +148,17 @@ footer {
 #mini .on {
   opacity: 1;
 }
+/* The selected element has a ring, filled only while it is in sight */
+#mini .sel {
+  z-index: 1;
+  opacity: 1;
+  box-shadow:
+    0 0 0 1px var(--bg),
+    0 0 0 3px var(--s);
+}
+#mini .sel:not(.on) {
+  background: var(--bg);
+}
 #zoom {
   position: absolute;
   top: 8px;

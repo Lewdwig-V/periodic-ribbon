@@ -34,7 +34,12 @@ export const PROPS = {
     v => v.toFixed(1) + ' eV',
     'Between the valence s and p levels, calculated. Only the p block fills both.',
   ],
-  ox: ['Highest state', r => Math.max(...r[4]), v => sgn(v), 'Highest common oxidation state.'],
+  ox: [
+    'Highest common oxidation state',
+    r => Math.max(...r[4]),
+    v => sgn(v),
+    'Some elements go higher in a few compounds.',
+  ],
 };
 export const sgn = v => (v > 0 ? '+' + v : v < 0 ? '−' + -v : '0');
 // Rank from 0 to 1 with ties averaged, or null where there is no value
