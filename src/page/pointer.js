@@ -83,7 +83,7 @@ cv.onpointerup = e => {
   }
   P.delete(e.pointerId);
 };
-// The browser has taken the swipe to scroll the page, so undo the little it turned the ribbon first
+// The browser has taken the swipe to scroll the page, as it may on a phone held sideways (style.css), so undo the little it turned the ribbon first
 cv.onpointercancel = e => {
   P.delete(e.pointerId);
   if (from) [S.az, S.el] = from;

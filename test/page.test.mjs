@@ -501,11 +501,39 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.close();
   });
 
-  test('touch: swiping up or down on the ribbon scrolls the page, and leaves the ribbon as it was', async () => {
-    const p = await open(390, 664),
+  test('touch: on an upright phone, dragging up or down tilts the ribbon, and there is room beside it to scroll the page', async () => {
+    for (const [w, h] of [
+      [390, 844],
+      [390, 664],
+      [375, 553],
+      [360, 640],
+    ]) {
+      const p = await open(w, h),
+        a = await p.state(),
+        box = await p.run(() => {
+          const {top, bottom} = document.getElementById('c').getBoundingClientRect();
+          return [top, bottom];
+        }),
+        y = box[0] + 60;
+      await p.fingers([[150, y]], [[150, y + 100]]);
+      const b = await p.state();
+      near(b.el, a.el + 100 * 0.007);
+      near(b.az, a.az);
+      assert.equal(await p.run(() => scrollY), 0, `${w}x${h}: the page scrolled`);
+      assert.ok((box[1] - box[0]) / h < 0.76, `${w}x${h}: the ribbon leaves too little to scroll from`);
+      // From outside the frame, a swipe still scrolls
+      await p.fingers([[150, box[0] - 12]], [[150, 20]]);
+      await p.until('the page to scroll', () => scrollY > 50);
+      assert.deepEqual(await p.state(), b);
+      await p.close();
+    }
+  });
+
+  test('touch: on a phone held sideways, swiping up or down on the ribbon scrolls the page, and leaves the ribbon as it was', async () => {
+    const p = await open(844, 390),
       a = await p.state(),
       scrolled = () => p.run(() => scrollY);
-    await p.fingers([[230, 470]], [[230, 250]]);
+    await p.fingers([[230, 370]], [[230, 200]]);
     await p.until('the page to scroll', () => scrollY > 100);
     assert.deepEqual(await p.state(), a);
     // A drag that starts sideways stays with the ribbon. First let the page come to rest
@@ -516,7 +544,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
       }
       scrollTo(0, 0);
     });
-    await p.fingers([[150, 400]], [[250, 420]]);
+    await p.fingers([[150, 300]], [[250, 320]]);
     assert.equal(await scrolled(), 0);
     near((await p.state()).az, a.az - 100 * 0.009);
     await p.close();

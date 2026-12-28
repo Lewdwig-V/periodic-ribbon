@@ -112,10 +112,16 @@ footer {
   width: 100%;
   height: 100%;
   display: block;
-  /* Up and down scrolls the page. A drag that starts sideways is ours, whichever way it goes on */
-  touch-action: pan-y;
+  touch-action: none;
   cursor: grab;
   border-radius: 10px;
+}
+/* On a phone held sideways the ribbon fills nearly the whole height, and there would be nowhere left to scroll from.
+   So there, up and down scrolls the page. A drag that starts sideways is ours, whichever way it goes on */
+@media (max-height: 31.99rem) {
+  #c {
+    touch-action: pan-y;
+  }
 }
 #c:not(:focus-visible) {
   outline: 1px solid var(--line);
