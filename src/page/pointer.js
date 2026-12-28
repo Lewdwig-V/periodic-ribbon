@@ -1,11 +1,12 @@
+import {$} from './dom.js';
 import {T, TAU} from '../model/elements.js';
 import {S} from '../model/state.js';
-import {G, at, cx0, cy0, Zt} from '../model/layout.js';
-import {cam, cast} from '../model/visibility.js';
+import {G, at} from '../model/layout.js';
+import {cam, cast, dot} from '../model/visibility.js';
 import {cv} from './gl.js';
-import {paint, fit, W, K, Hh} from './view.js';
+import {paint, own, W, K, Hh} from './view.js';
 import {pickZ} from './controls.js';
-import {an, show, stop} from './attract.js';
+import {an, show, stop, face} from './attract.js';
 
 // From straight above a ray slips between the walls, so take the uppermost tile whose edge is under the tap
 const below = p => {
@@ -18,9 +19,37 @@ const below = p => {
         }
   return null;
 };
+// The tile a camera shows at a point of the canvas. In flight the camera has perspective (ip), so rays meet at its eye
+const under = ({az, el, ro, o, ip, hf}, x, y) => {
+  const c = cam(az, el),
+    X = ((x - W / 2) * hf * 2) / Hh,
+    Y = ((Hh / 2 - y) * hf * 2) / Hh,
+    C = Math.cos(ro),
+    Z = Math.sin(ro),
+    off = [0, 1, 2].map(i => c.r[i] * (X * C - Y * Z) + c.u[i] * (X * Z + Y * C)),
+    p = off.map((q, i) => q + o[i]);
+  return !ip && el > 1.5
+    ? below(p)
+    : cast(
+        p,
+        c.d.map((q, i) => q - off[i] * ip),
+        true,
+        ip ? 0.99 / ip : undefined,
+      );
+};
+// Tiles can be small, so a near miss counts
+const near = (v, x, y) => {
+  for (const r of [0, 7, 14])
+    for (let a = 0; a < (r ? 8 : 1); a++) {
+      const t = under(v, x + r * Math.cos((a * TAU) / 8), y + r * Math.sin((a * TAU) / 8));
+      if (t) return t;
+    }
+};
 const P = new Map();
 let moved = 0,
-  from;
+  from,
+  flew,
+  passing;
 // The menu opens where the right button is let go, which may be outside the canvas
 const noMenu = e => e.preventDefault();
 cv.oncontextmenu = noMenu;
@@ -28,7 +57,9 @@ cv.onpointerdown = e => {
   if (e.button == 2) addEventListener('contextmenu', noMenu, {once: true});
   cancelAnimationFrame(an);
   cv.setPointerCapture(e.pointerId);
-  moved = P.size || show || e.button ? 99 : 0;
+  moved = P.size || e.button ? 99 : 0;
+  flew = show;
+  if (show) passing = near(show.v || own(), e.offsetX, e.offsetY);
   stop();
   from = P.size ? null : [S.az, S.el];
   P.set(e.pointerId, [e.offsetX, e.offsetY]);
@@ -64,13 +95,10 @@ cv.onpointermove = e => {
 };
 cv.onpointerup = e => {
   if (P.size == 1 && moved < 8) {
-    fit();
-    const c = cam(S.az, S.el),
-      x = (e.offsetX - W / 2 - S.px) / K,
-      y = -(e.offsetY - Hh / 2 - S.py) / K,
-      p = [0, 1, 2].map(i => [cx0, cy0, -Zt / 2][i] + c.r[i] * x + c.u[i] * y),
-      t = S.el > 1.5 ? below(p) : cast(p, c.d, true);
-    pickZ(t ? t.Z : 0);
+    // A tap in flight takes the tile that was passing, and lands where it shows
+    const t = flew ? passing : near(own(), e.offsetX, e.offsetY);
+    if (t || !flew) pickZ(t ? t.Z : 0);
+    if (t && flew) face();
   }
   P.delete(e.pointerId);
 };
@@ -92,6 +120,20 @@ cv.addEventListener(
   },
   {passive: false},
 );
+// The buttons zoom on the selected element, so that it stays in the window, or else on the middle
+for (const [i, f] of [
+  ['zin', 1.4],
+  ['zout', 1 / 1.4],
+])
+  $(i).onclick = () => {
+    stop();
+    const t = T[S.sel - 1],
+      {o} = own(),
+      c = cam(S.az, S.el),
+      q = t && at(t.g, (t.i + 0.5) / t.g.n).map((v, k) => v - o[k]);
+    zoomBy(f, q ? [W / 2 + dot(q, c.r) * K, Hh / 2 - dot(q, c.u) * K] : [W / 2, Hh / 2]);
+    paint();
+  };
 cv.onkeydown = e => {
   const k = {ArrowLeft: [0.1, 0], ArrowRight: [-0.1, 0], ArrowUp: [0, 0.08], ArrowDown: [0, -0.08]}[e.key];
   if (k && !(e.altKey || e.ctrlKey || e.metaKey)) {

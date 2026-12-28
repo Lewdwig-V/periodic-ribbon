@@ -1,5 +1,5 @@
 import {$} from './dom.js';
-import {E, T, L, OFF, X, sup, conf} from '../model/elements.js';
+import {E, T, L, X, sup, conf} from '../model/elements.js';
 import {PD} from '../model/data.js';
 import {
   pct,
@@ -24,31 +24,29 @@ import {
 import {colv, emph, PROPS, RANK, sgn} from '../model/colour.js';
 import {S, VIEW, LAY, MODE, LOOPS} from '../model/state.js';
 import {score, kin, closest, ranked, tied} from '../model/visibility.js';
-import {mesh} from './gl.js';
-import {cmpZ, rampAt, partner, paint} from './view.js';
+import {mesh, col} from './gl.js';
+import {cmpZ, rampAt, rampRgb, partner, paint, css, mixc, hexbg, onTop} from './view.js';
 import {FROM, tabs} from './sources.js';
 import {pickZ} from './controls.js';
 import {tri} from './weights.js';
-import {lbl} from './attract.js';
+import {lbl, show} from './attract.js';
 
 export function readout() {
   $('count').textContent = score(S.az, S.el);
   $('rel').textContent = S.sel
     ? `${E[S.sel - 1][0]} is ${T[S.sel - 1].vis ? 'readable' : 'hidden'}${rel.length ? `, with ${rel.filter(z => T[z - 1].vis).length} of ${rel.length} ${colv() ? 'others in its column' : 'closest'}` : ''}.`
     : '';
+  $('lost').textContent = S.sel && !show && !T[S.sel - 1].vis ? `${E[S.sel - 1][1]} is out of sight from here.` : '';
   const cz = cmpZ(),
-    near8 = kin();
+    near8 = kin(),
+    bg = hexbg();
   T.forEach((t, i) => {
     const e = cells[i];
     const pv = S.view == 'prop',
       m = pv ? (emph(t) < 0 ? -1 : 1) : S.view == 'col' || !S.sel ? (t.vis ? 1 : 0.22) : emph(t);
-    const k = m < 0 ? 1 : 0.08 + 0.92 * m;
-    e.style.background =
-      m < 0
-        ? 'repeating-linear-gradient(135deg,var(--line) 0 2px,transparent 2px 4px)'
-        : pv
-          ? rampAt(emph(t))
-          : `color-mix(in srgb,var(--${L[t.b.l]}) ${100 * k}%,transparent)`;
+    const c = pv ? rampRgb(emph(t)) : mixc(bg, col[L[t.b.l]], 0.08 + 0.92 * m);
+    e.style.background = m < 0 ? 'repeating-linear-gradient(135deg,var(--line) 0 2px,transparent 2px 4px)' : css(c);
+    e.style.color = m < 0 ? 'var(--soft)' : onTop(c);
     e.style.outline =
       S.sel == t.Z
         ? '2px solid var(--ink)'
@@ -59,9 +57,10 @@ export function readout() {
             : '';
   });
 }
+// The school table: helium over neon, and the f block in two rows of its own
 $('map').innerHTML = T.map(
-  t =>
-    `<i data-z="${t.Z}" title="${E[t.Z - 1][1]}" style="grid-area:${t.b.per}/${OFF[t.b.l] + t.q + 1};background:var(--${L[t.b.l]})"></i>`,
+  ({Z, q, b}) =>
+    `<i data-z="${Z}" title="${E[Z - 1][1]}" style="grid-area:${b.per + (b.l == 3 ? 3 : 0)}/${Z == 2 ? 18 : [1, 13, 3, 3][b.l] + q}">${E[Z - 1][0]}</i>`,
 ).join('');
 const cells = [...$('map').children];
 // Element lists go by name, so that typing one finds it
@@ -142,12 +141,12 @@ export function near() {
   if (isOpen('mix')) tri();
   if (isOpen('line')) audit();
   $('cap').textContent =
-    'The whole table laid flat: s, f, d, p. Tap a cell to select it. ' +
+    'The usual table. Tap an element to select it. ' +
     (S.view == 'prop'
       ? 'Coloured as on the ribbon.'
       : !colv() && x
         ? 'Stronger colour means more similar, and the closest are outlined.'
-        : 'Faint cells are blocked or edge-on.');
+        : 'Faint ones are out of sight on the ribbon.');
 }
 const tie = () => {
   const a = ranked(),
@@ -403,14 +402,15 @@ export function ui() {
   $('clash').style.color = bad ? 'light-dark(#b3200f,#ff8a78)' : '';
   $('lay').value = S.lay;
   $('laynote').textContent = LAY[S.lay][1];
-  for (const [id, M, k] of [
+  for (const [id, M, k, only = Object.keys(M)] of [
     ['mode', MODE, 'mode'],
     ['loop', LOOPS, 'loop'],
-    ['view', VIEW, 'view'],
+    ['view', VIEW, 'view', ['col', 'sim']],
+    ['more', VIEW, 'view', ['pet', 'prop']],
   ]) {
-    $(id).innerHTML = Object.keys(M)
+    $(id).innerHTML = only
       .map(x => `<button data-k="${k}" data-v="${x}" aria-pressed="${S[k] == x}">${M[x][0]}</button>`)
       .join('');
-    $(id + 'note').textContent = M[S[k]][1];
+    $(k + 'note').textContent = M[S[k]][1];
   }
 }

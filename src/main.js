@@ -8,12 +8,12 @@ import {paint} from './page/view.js';
 import {near} from './page/panels.js';
 import {SECS, all} from './page/controls.js';
 import {tri} from './page/weights.js';
-import {calm, play} from './page/attract.js';
+import {calm, play, show} from './page/attract.js';
 import './page/film.js';
 import './page/pointer.js';
 
 // For test/page.test.mjs
-self.PT = {S, T, at, cam, score, sim, track: () => G};
+self.PT = {S, T, at, cam, score, sim, track: () => G, flight: () => show?.v};
 for (const q of SECS) q.open = S.open.includes(q.id.slice(2));
 atlas();
 all();

@@ -8,28 +8,29 @@
 <header><h1>Lobed ribbon periodic table</h1><p>The periodic table is really one long line of elements. Here it is as one unbroken ribbon, coiled so that similar elements sit above each other.</p></header>
 <section id="main">
 <div id="pick"><label for="lay">Layout</label><select id="lay"></select><button id="prev" aria-label="Previous layout">‹</button><button id="next" aria-label="Next layout">›</button><button id="reset">Reset everything</button></div>
-<div id="stage"><canvas id="c" tabindex="0" aria-label="3D ribbon periodic table. Arrow keys rotate."></canvas><p id="who" aria-hidden="true"></p></div>
-<div class="row"><button id="best">Best angle</button><button id="top">Top view</button><button id="demo">Attract mode</button><p class="soft" id="help"><span>Drag or use the arrow keys to turn, scroll to zoom, right-drag or Shift-drag to move. Click a tile to select it.</span><span>Swipe sideways to turn, pinch to zoom, drag with two fingers to move. Tap a tile to select it.</span></p></div>
+<div id="stage"><canvas id="c" tabindex="0" aria-label="3D ribbon periodic table. Arrow keys rotate."></canvas><p id="who" aria-hidden="true"></p><div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div></div>
+<div class="row" id="acts"><span id="viewh">Colour by</span><div class="row" id="view" role="group" aria-labelledby="viewh"></div><button id="best">Best angle</button><button id="top">Top view</button><button id="demo">Take a ride</button></div>
+<p class="soft" id="help"><span>Drag or use the arrow keys to turn, scroll to zoom, right-drag or Shift-drag to move. Click a tile to select it.</span><span>Swipe sideways to turn, pinch to zoom, drag with two fingers to move. Tap a tile to select it.</span></p>
 <ul id="key" class="soft"><li>s: groups 1 and 2, helium</li><li>p: groups 13 to 18</li><li>d: transition metals</li><li>f: lanthanides, actinides</li></ul><p id="msg" role="status"></p>
-<p id="laynote"></p>
-<p class="soft"><span id="seen"><b id="count"></b> of 118 tiles are readable from here. <span id="rel"></span></span> <span id="chem"></span></p>
+<p><span id="laynote"></span> <span id="lost"></span></p>
 </section>
 <div class="side">
 <section><div id="finder"><label for="find">Find an element</label><select id="find"></select><button data-s="-1" aria-label="Previous element">‹</button><button data-s="1" aria-label="Next element">›</button></div>
 <div id="info" aria-live="polite"></div></section>
 <div id="secs"><div>
-<details id="s-colour"><summary>Ribbon colours<small></small></summary><div><p class="soft" id="viewnote"></p><div class="row" id="view" role="group" aria-label="Colour the ribbon by"></div><div id="near"></div></div></details>
+<details id="s-flat"><summary>Flat table<small></small></summary><div><p class="soft" id="cap"></p><div id="map" aria-hidden="true"></div></div></details>
+<details id="s-colour"><summary>More ribbon colours<small></small></summary><div><div class="row" id="more" role="group" aria-label="Other ways to colour the ribbon"></div><p class="soft" id="viewnote"></p><div id="near"></div></div></details>
 <details id="s-compare"><summary>Compare two elements<small></small></summary><div><p class="soft">Changes nothing else. The second element gets a dashed outline on the ribbon.</p><div id="why"><div class="row whead"><label for="cmp"></label><select id="cmp"></select><button id="goto"></button></div><div id="vals"></div></div></div></details>
 </div><div>
 <details id="s-mix"><summary>Similarity mix<small></small></summary><div><p class="soft">What should count as similar? This changes every Similarity score: ribbon colours, comparisons and the layout's stacked score.</p><div id="weights"></div></div></details>
 <details id="s-line"><summary>Pettifor's line<small></small></summary><div id="audit"></div></details>
 <details id="s-shape"><summary>Ribbon shape<small></small></summary><div><p class="soft">Changes the ribbon's proportions, and so how many tiles are readable.</p>
+<p class="soft" id="seen"><b id="count"></b> of 118 tiles are readable from here. <span id="rel"></span></p><p class="soft" id="chem"></p>
 <label for="H">Period pitch H <output id="Ho"></output><input id="H" type="range" min="1.2" max="6" step=".1"></label>
 <label for="h">Ribbon height <output id="ho"></output><input id="h" type="range" min=".2" max="1.2" step=".05"></label>
 <p id="clash" style="font-weight:600"></p>
 <div class="row" id="loop" role="group" aria-label="Loop shape" style="margin-top:10px"></div><p class="soft" id="loopnote"></p>
 <div class="row" id="mode" role="group" aria-label="Pitch rule" style="margin-top:10px"></div><p class="soft" id="modenote" style="margin-top:8px"></p></div></details>
-<details id="s-flat"><summary>Flat table<small></small></summary><div><p class="soft" id="cap"></p><div id="map" aria-hidden="true"></div></div></details>
 <details id="s-film"><summary>Save a video<small>MP4</small></summary><div><p class="soft" id="filmnote">Films the ribbon as it looks now, in this layout and these colours, though Column view is filmed without its highlight. The ride takes about 40 seconds and the whole show a minute and a half. Both loop, and fit under Discord's 20 MB limit.</p><div class="row" id="films" style="margin-top:10px"><button data-film="ride"></button><button data-film="show">Whole show</button></div></div></details>
 <details id="s-src"><summary>Sources and data<small>Check the working</small></summary><div><p id="srctop"></p><ul id="srcs"></ul></div></details>
 </div></div>

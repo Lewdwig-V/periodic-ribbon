@@ -8,7 +8,10 @@ import {cmpZ, paint} from './view.js';
 
 export const cv = $('c'),
   gl = cv.getContext('webgl', {antialias: true});
-if (!gl) cv.replaceWith('This view needs WebGL, which this browser has turned off. The flat table still works.');
+if (!gl) {
+  cv.replaceWith('This view needs WebGL, which this browser has turned off. The flat table still works.');
+  $('zoom').hidden = true;
+}
 export const col = {
   s: [0.851, 0.227, 0.149],
   p: [0.114, 0.373, 0.82],

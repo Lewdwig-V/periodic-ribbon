@@ -81,7 +81,8 @@ footer {
 #stage {
   position: relative;
   /* Short enough for the buttons below to show that there is more */
-  height: min(60svh, 620px);
+  /* When the text is enlarged the ribbon grows too, up to most of the window */
+  height: min(620px, max(60svh, min(24rem, 90svh)));
 }
 #c {
   width: 100%;
@@ -100,9 +101,26 @@ footer {
   font-weight: 750;
   pointer-events: none;
 }
-.row > #help {
-  flex: 1 1 260px;
+#zoom {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  gap: 8px;
+}
+#zoom button {
+  width: 44px;
+  padding: 0;
+  font-size: 20px;
+  background: var(--bg);
+}
+/* Sets the colours apart from the buttons that move the view: a gap, or a line of their own on a phone */
+#view {
+  margin-right: 24px;
+}
+#viewh {
   align-self: center;
+  font-weight: 600;
 }
 #help span:last-child {
   display: none;
@@ -260,12 +278,20 @@ small,
 }
 #map {
   display: grid;
-  grid-template-columns: repeat(32, minmax(0, 1fr));
+  grid-template-columns: repeat(18, minmax(0, 1fr));
+  /* The empty eighth row sets the two extra rows apart */
+  grid-template-rows: repeat(7, auto) 8px;
   gap: 1px;
-  margin: 0;
+  container-type: inline-size;
 }
 #map i {
-  aspect-ratio: 1/1.5;
+  aspect-ratio: 1/1.15;
+  display: grid;
+  place-items: center;
+  font:
+    600 max(10.5px, 2.7cqw) / 1 Archivo,
+    system-ui,
+    sans-serif;
   cursor: pointer;
   border-radius: 1px;
 }
@@ -457,8 +483,7 @@ thead th:last-child {
   width: min(84%, 340px);
   aspect-ratio: 200/173.2;
   margin: 2px auto 4px;
-  touch-action: none;
-  cursor: grab;
+  touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -497,6 +522,13 @@ thead th:last-child {
 #tri .lead2 {
   stroke: var(--ink);
   stroke-width: 0.8;
+}
+#knob {
+  cursor: grab;
+}
+#knob .grip {
+  fill: transparent;
+  stroke: none;
 }
 #knob circle {
   fill: #fff;
@@ -567,8 +599,15 @@ thead th:last-child {
   #next {
     order: 3;
   }
+  #main .row {
+    gap: 6px;
+  }
+  #view {
+    flex: 1 0 60%;
+    margin-right: 0;
+  }
   #main .row button {
-    padding-inline: 11px;
+    padding-inline: 10px;
   }
 }
 @container (min-width:1000px) {

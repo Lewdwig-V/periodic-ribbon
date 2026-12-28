@@ -3,7 +3,7 @@ import {S} from './state.js';
 import {G, cx0, cy0, at, bw, hull, Zt} from './layout.js';
 import {cam, dot, cast} from './visibility.js';
 
-// Attract mode. A view is a direction (az, el, ro), the point looked at (o), 1/distance to the eye (ip, 0 = no perspective)
+// The ride. A view is a direction (az, el, ro), the point looked at (o), 1/distance to the eye (ip, 0 = no perspective)
 // and half the height in frame at that point (hf). Everything below is a function of time alone
 export const ease = k => {
     k = Math.min(1, Math.max(0, k));

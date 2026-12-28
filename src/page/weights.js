@@ -6,7 +6,7 @@ import {nearest} from './view.js';
 import {all} from './controls.js';
 
 $('weights').innerHTML =
-  `<div id="tri" tabindex="0" role="group" aria-label="Mix of properties that count as similar. Arrow keys move the balance."><canvas width="400" height="346"></canvas><svg viewBox="0 0 200 173.2" aria-hidden="true"><path d="M100 0L0 173.2H200Z" class="rim"></path><g id="zones"></g><g id="knob"><circle r="12.5"></circle><text></text></g></svg></div>` +
+  `<div id="tri" tabindex="0" role="group" aria-label="Mix of properties that count as similar. Arrow keys move the balance."><canvas width="400" height="346"></canvas><svg viewBox="0 0 200 173.2" aria-hidden="true"><path d="M100 0L0 173.2H200Z" class="rim"></path><g id="zones"></g><g id="knob"><circle r="16" class="grip"></circle><circle r="12.5"></circle><text></text></g></svg></div>` +
   AX.map(
     ([n, d, c], i) =>
       `<button class="ax" data-i="${i}" title="Mostly ${n.toLowerCase()}"><b><i style="background:rgb(${c})"></i>${n}</b><small><output id="w${i}"></output> ${d}</small></button>`,
@@ -165,13 +165,17 @@ export function tri() {
       ),
     );
   };
+  // A mouse can drag from anywhere. A finger drags only the dot, because a swipe elsewhere may be meant for the page, but a tap still places it
   t.onpointerdown = e => {
-    on = true;
+    on = e.pointerType == 'mouse' || !!e.target.closest('#knob');
+    if (!on) return;
     t.setPointerCapture(e.pointerId);
     mv(e);
   };
   t.onpointermove = e => on && mv(e);
   t.onpointerup = t.onpointercancel = () => (on = false);
+  t.addEventListener('touchmove', e => on && e.preventDefault(), {passive: false});
+  t.onclick = mv;
   t.onkeydown = e => {
     const k = {
       ArrowUp: [0.05, -0.025, -0.025],
