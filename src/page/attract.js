@@ -82,6 +82,7 @@ export function drop() {
   lbl();
 }
 $('demo').onclick = () => stop() || play();
+$('board').onclick = play;
 document.addEventListener('keydown', e => {
   if (e.key == 'Escape') stop();
 });

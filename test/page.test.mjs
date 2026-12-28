@@ -767,11 +767,20 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
       );
       assert.deepEqual(await dotted(), ['Cu']);
     }
-    // Specialist colours show beside the usual two while in use
-    await p.click('#audit [data-v="pet"]');
-    assert.deepEqual(await shown(), ['Column', 'Similarity', 'Pettifor']);
-    await p.click('#view [data-v="col"]');
-    assert.deepEqual(await shown(), ['Column', 'Similarity']);
+    // A specialist colour is named under the usual two, which stay as they are, unpressed
+    for (const [q, note, pressed] of [
+      ['#audit [data-v="pet"]', /^Coloured by Pettifor's line\. Stronger/, []],
+      ['#props [data-p="ie"]', /^Coloured by ionisation energy\. Shaded/, []],
+      ['#view [data-v="col"]', /^$/, ['Column']],
+    ]) {
+      await p.click(q);
+      assert.match(await p.text('#viewnote'), note);
+      assert.deepEqual(await shown(), ['Column', 'Similarity']);
+      assert.deepEqual(
+        await p.run(() => [...document.querySelectorAll('#view [aria-pressed="true"]')].map(b => b.textContent)),
+        pressed,
+      );
+    }
     // Top view is offered only where it can be read
     const top = () => p.run(() => document.querySelector('#top').hidden);
     assert.equal(await top(), true);
@@ -1047,7 +1056,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
   test('a tap during the ride takes the tile that is passing, and lands where it shows', async () => {
     const p = await open(1366, 800, {motion: true});
     await p.click('#map [data-z="60"]');
-    await p.click('#demo');
+    await p.click('#board'); // the way in from the introduction
     await sleep(4000); // aboard, with the ribbon close by
     // Taps the tile nearest to the eye, in one go because the view is moving. Where it is on screen is worked out as the shader does it
     const Z = await p.run(() => {

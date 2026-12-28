@@ -3,8 +3,8 @@
 <!-- MIT License: https://github.com/Lewdwig-V/periodic-ribbon/blob/main/LICENSE
      Includes data from mendeleev and pymatgen, also MIT. Notices: https://github.com/Lewdwig-V/periodic-ribbon/blob/main/THIRD_PARTY_NOTICES.md -->
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lobed ribbon periodic table</title>
-<meta name="description" content="Interactive 3D periodic table drawn as one unbroken helical ribbon, with s, p, d and f blocks as loops sharing a vertical spine. Drag to rotate, change period pitch and ribbon height, compare seven loop layouts, five of them after Crookes, Schaltenbrand, Janet and Mazurs, shade tiles by chemical similarity or a single property, see why two elements score as they do, and see how many are readable from each angle. A spiral or helix periodic table explorer.">
+<title>Ride the periodic table: 118 elements on one 3D ribbon</title>
+<meta name="description" content="Ride a roller coaster along the periodic table: all 118 elements on one unbroken 3D ribbon. Turn it, compare elements, and try seven layouts, five of them after historical designs.">
 <style>
 :root {
   color-scheme: light dark;
@@ -54,6 +54,15 @@ h2 {
 p {
   margin: 0;
 }
+/* Reads as a link in its sentence */
+header button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 button {
   font: inherit;
   color: inherit;
@@ -99,20 +108,30 @@ footer {
   /* Up and down scrolls the page. A drag that starts sideways is ours, whichever way it goes on */
   touch-action: pan-y;
   cursor: grab;
+  border-radius: 10px;
+}
+#c:not(:focus-visible) {
+  outline: 1px solid var(--line);
+}
+/* The frame lights up while the wheel zooms the ribbon instead of scrolling the page */
+@media (hover: hover) {
+  #c:hover {
+    outline: 2px solid var(--p);
+  }
 }
 /* On a narrow screen the element's card is far below the ribbon */
 #who {
   position: absolute;
-  top: 0;
-  left: 0;
+  top: 8px;
+  left: 12px;
   font-size: 20px;
   font-weight: 750;
   pointer-events: none;
 }
 #zoom {
   position: absolute;
-  top: 0;
-  right: 0;
+  top: 8px;
+  right: 8px;
   display: grid;
   gap: 8px;
 }
@@ -801,7 +820,7 @@ footer.links a {
   }
 }
 </style></head><body><main>
-<header><h1>Lobed ribbon periodic table</h1><p>The periodic table is really one long line of elements. Here it is as one unbroken ribbon, coiled so that similar elements sit above each other.</p></header>
+<header><h1>Ride the periodic table</h1><p>All 118 elements on one unbroken ribbon, coiled so that similar ones sit above each other. <button id="board">Take a ride</button> to see it from the front seat of a roller coaster.</p></header>
 <section id="main">
 <div id="pick"><label for="lay">Layout</label><select id="lay"></select><button id="prev" aria-label="Previous layout">‹</button><button id="next" aria-label="Next layout">›</button><button id="reset">Reset everything</button></div>
 <div id="stage"><canvas id="c" tabindex="0" aria-label="3D ribbon periodic table. Arrow keys rotate."></canvas><p id="who" aria-hidden="true"></p><div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div></div>
@@ -952,7 +971,7 @@ footer.links a {
       "Similarity",
       "Stronger colour means more like the selected element. Hatched means too little data to compare."
     ],
-    pet: ["Pettifor", "Stronger colour means closer to the selected element on Pettifor's line. Hatched means unranked."],
+    pet: ["Pettifor's line", "Stronger colour means closer to the selected element. Hatched means unranked."],
     prop: ["Property", "Shaded by rank, so small differences still show. Hatched means no value."]
   };
   var MODE = {
@@ -2152,6 +2171,7 @@ footer.links a {
     lbl();
   }
   $("demo").onclick = () => stop() || play();
+  $("board").onclick = play;
   document.addEventListener("keydown", (e) => {
     if (e.key == "Escape") stop();
   });
@@ -2537,9 +2557,10 @@ footer.links a {
   var and = (a) => new Intl.ListFormat("en-GB").format(a);
   function info() {
     near();
+    const by = { pet: VIEW.pet[0], prop: PROPS[S.prop][0].toLowerCase() }[S.view];
     put(
       $("viewnote"),
-      S.sel || colv() ? VIEW[S.view][1] : "Tap an element, or find one by name, and the ribbon shows how alike the others are."
+      (by ? `Coloured by ${by}. ` : "") + (S.sel || colv() ? VIEW[S.view][1] : "Tap an element, or find one by name, and the ribbon shows how alike the others are.")
     );
     $("msg").textContent = "";
     say("");
@@ -2740,8 +2761,8 @@ footer.links a {
     for (const [id, M, k, only = Object.keys(M)] of [
       ["mode", MODE, "mode"],
       ["loop", LOOPS, "loop"],
-      // The specialist colours show here only while in use
-      ["view", VIEW, "view", ["col", "sim", ...["pet", "prop"].filter((v) => v == S.view)]]
+      ["view", VIEW, "view", ["col", "sim"]]
+      // the others have buttons under For chemists
     ])
       $(id).innerHTML = only.map((x) => `<button data-k="${k}" data-v="${x}" aria-pressed="${S[k] == x}">${M[x][0]}</button>`).join("");
     $("modenote").textContent = MODE[S.mode][1];

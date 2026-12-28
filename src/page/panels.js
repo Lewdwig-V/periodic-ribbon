@@ -80,11 +80,14 @@ const put = (e, html) => {
   and = a => new Intl.ListFormat('en-GB').format(a);
 export function info() {
   near();
+  // The two buttons above it can't show these
+  const by = {pet: VIEW.pet[0], prop: PROPS[S.prop][0].toLowerCase()}[S.view];
   put(
     $('viewnote'),
-    S.sel || colv()
-      ? VIEW[S.view][1]
-      : 'Tap an element, or find one by name, and the ribbon shows how alike the others are.',
+    (by ? `Coloured by ${by}. ` : '') +
+      (S.sel || colv()
+        ? VIEW[S.view][1]
+        : 'Tap an element, or find one by name, and the ribbon shows how alike the others are.'),
   );
   $('msg').textContent = '';
   say('');
@@ -404,8 +407,7 @@ export function ui() {
   for (const [id, M, k, only = Object.keys(M)] of [
     ['mode', MODE, 'mode'],
     ['loop', LOOPS, 'loop'],
-    // The specialist colours show here only while in use
-    ['view', VIEW, 'view', ['col', 'sim', ...['pet', 'prop'].filter(v => v == S.view)]],
+    ['view', VIEW, 'view', ['col', 'sim']], // the others have buttons under For chemists
   ])
     $(id).innerHTML = only
       .map(x => `<button data-k="${k}" data-v="${x}" aria-pressed="${S[k] == x}">${M[x][0]}</button>`)

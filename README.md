@@ -1,6 +1,6 @@
-# periodic-ribbon
+# Ride the periodic table
 
-The periodic table as one unbroken 3D ribbon. Each s, p, d and f block is a loop, and every loop is tangent to the same vertical spine, so atomic number runs continuously and groups stack vertically.
+All 118 elements on one unbroken 3D ribbon, coiled so that similar ones sit above each other. Take a ride along it like a roller coaster, turn it in your hand, or tap an element to see what it is most like.
 
 **[Open the live version](https://lewdwig-v.github.io/periodic-ribbon/)**
 
@@ -24,7 +24,17 @@ Use the [live version](https://lewdwig-v.github.io/periodic-ribbon/), or downloa
 - **Dot beside the atomic number:** the element's accepted ground state differs from idealised filling.
 - **Dotted outline:** ribbon that carries no element.
 
+## The ride
+
+"Take a ride", in the introduction and under the ribbon, is a show and then a roller coaster. It orbits, looks straight down, falls through the middle, spirals back up past the outside, does a barrel roll, then rides the ribbon itself, on a loop of a minute and a half. Each time round it boards somewhere else, taking six hand-picked elements in shuffled order: hydrogen, carbon, iron, erbium, gold and uranium. With an element selected the button reads "Ride from Pb", say: it flies straight to that tile and boards there, before carrying on with the rest of the show. Choosing another element by name on the way changes trains. Tapping a tile gets off there: the ride lands with that tile selected and in view.
+
+The ride treats the ribbon's face as the track. It takes the tiny s loops on the outside, since there is no room inside them, and brakes for tight bends. At the far side of a big loop, where there is room, it rolls under the bottom edge to the other face, hanging upside down on the way. In Concentric rings, which don't join, it slides across the gaps. Everybody is off by lawrencium. The train runs whichever way has more track, so anyone boarding beyond about tellurium goes back up the line. All 118 elements can be boarded in every layout at the default proportions, for a ride of 24 to 36 seconds; if you pack the ribbon too tightly for that, it may only visit the tile. The camera is the only thing that moves, and tests fly every layout to check that it misses the ribbon. Layout, colours and selection can be changed while it runs. It starts itself after 45 seconds on a page nobody has touched, like any arcade machine, unless the device asks for reduced motion.
+
+"Save a video" films either the ride, from the selected element, or the whole show, in the current layout and colours. You get a 720p MP4 at 60 frames a second, kept under Discord's 20 MB limit for free accounts, and it loops without a visible join. Each frame is drawn and encoded in the browser, so none is dropped and nothing is uploaded. It needs a browser that can encode H.264: Chrome, Edge, or Safari 16.4 or later. Firefox may manage it on some desktops.
+
 ## Geometry
+
+Each s, p, d and f block is a loop, and every loop is tangent to the same vertical spine, so atomic number runs continuously and groups stack vertically.
 
 - **Loop size is block capacity.** Tiles have equal width *w*, so a block of 2(2l+1) tiles closes into a loop of radius (2l+1)w/π: ratios 1:3:5:7.
 - **One shared tangent.** Loops meet the spine with the same heading, so any block can follow any other without a kink in plan. The join is tangent-continuous (G1), not smooth: curvature jumps where loop sizes change, and the ribbon's slope can change between blocks. The clothoid option removes both.
@@ -60,7 +70,7 @@ Six other layouts are included, five of them after historical designs. Tiles rea
 
 ## Highlighting
 
-"Column" and "Similarity" are under the ribbon. The other two are under "For chemists", and join them there while in use.
+"Column" and "Similarity" are under the ribbon. The other two are under "For chemists". While one of those is in use, the line under the buttons names it.
 
 - **Column:** same block, same position in it.
 - **Similarity:** distance over three axes, balanced by dragging a dot in a triangle, under "What counts as similar?". *Bonding* is valence (signed electron count from the nearest closed shell) and common oxidation states. *Electron hold* is Pauling electronegativity and first ionisation energy. *Size* is ionic radius, compared by ratio. The triangle works like a colour gamut chart: each corner is one axis, the white point is an even balance, and the dot shows the closest element for that mix. Lines mark where the closest element changes.
@@ -76,12 +86,6 @@ Similarity and Pettifor answer different questions, and neither is the reference
 With a tile selected, "Best angle" guarantees that tile is readable where any angle allows it, then shows as many of its closest elements as it can.
 
 Concentric rings also has a "Top view", which looks straight down on its plan. Only the uppermost turn of each loop shows from there, and labels can't be read.
-
-"Take a ride" is gratuitous. It orbits, looks straight down, falls through the middle, spirals back up past the outside, does a barrel roll, then rides the ribbon itself, on a loop of a minute and a half. Each time round it boards somewhere else, taking six hand-picked elements in shuffled order: hydrogen, carbon, iron, erbium, gold and uranium. With an element selected the button reads "Ride from Pb", say: it flies straight to that tile and boards there, before carrying on with the rest of the show. Choosing another element by name on the way changes trains. Tapping a tile gets off there: the ride lands with that tile selected and in view.
-
-The ride treats the ribbon's face as the track. It takes the tiny s loops on the outside, since there is no room inside them, and brakes for tight bends. At the far side of a big loop, where there is room, it rolls under the bottom edge to the other face, hanging upside down on the way. In Concentric rings, which don't join, it slides across the gaps. Everybody is off by lawrencium. The train runs whichever way has more track, so anyone boarding beyond about tellurium goes back up the line. All 118 elements can be boarded in every layout at the default proportions, for a ride of 24 to 36 seconds; if you pack the ribbon too tightly for that, it may only visit the tile. The camera is the only thing that moves, and tests fly every layout to check that it misses the ribbon. Layout, colours and selection can be changed while it runs. It starts itself after 45 seconds on a page nobody has touched, like any arcade machine, unless the device asks for reduced motion.
-
-"Save a video" films either the ride, from the selected element, or the whole show, in the current layout and colours. You get a 720p MP4 at 60 frames a second, kept under Discord's 20 MB limit for free accounts, and it loops without a visible join. Each frame is drawn and encoded in the browser, so none is dropped and nothing is uploaded. It needs a browser that can encode H.264: Chrome, Edge, or Safari 16.4 or later. Firefox may manage it on some desktops.
 
 ## The lanthanide contraction
 
@@ -121,7 +125,7 @@ Links follow the line and never cross the opening, because helium and hydrogen a
 - Electronegativity and ionisation energy are near-duplicates (r = 0.92 over the 82 elements with full data), so they share a weight. Full Mahalanobis whitening was rejected: it would scale their small residual difference up to the same importance as everything else.
 - Two kinds of odd result come from the data, not the chemistry. N/P scores 23 mostly because N³⁺ and N⁵⁺ have tiny, notional radii. Hydrogen and astatine have no radius in the source, so a typical size gap is filled in, which is partly why hydrogen comes out as carbon's closest match.
 - Valence is a signed count from the nearest closed shell, so it jumps between groups 10 and 11 (Ni 10, Cu 1). That holds Ni/Cu, Pd/Ag and Pt/Au down to 77, 63 and 75.
-- Scores are percentiles over all pairs, and the f block is crowded: 78% of the closest 5% of pairs are two f-block elements. A high score means less there than elsewhere.
+- Scores are percentiles over all pairs, and the f block is crowded: 78% of the closest 5% of pairs are two lanthanides or actinides, counting lutetium and lawrencium. A high score means less there than elsewhere.
 - Pauling electronegativity has two versions in circulation. This uses the revised values, such as Au 2.54 and W 2.36, not the older ones in the CRC Handbook (2.4 and 1.7). For lead it uses the Pb(II) value, 1.87. The choice makes no real difference to the benchmark.
 - Ionic radii are Shannon's effective radii, which are 0.14 Å smaller for cations, and larger for anions, than his crystal radii.
 - Pettifor numbers are from his 1984 paper, and all 103 match the order printed in [Glawe et al. (2016)](https://doi.org/10.1088/1367-2630/18/9/093011), table 1. Later versions move yttrium and shift a few transition metals and lanthanides by a place.
