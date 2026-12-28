@@ -3,7 +3,7 @@ import {E} from '../model/elements.js';
 import {S} from '../model/state.js';
 import {clip} from '../model/tour.js';
 import {mp4} from '../model/mp4.js';
-import {cv, mesh, gl} from './gl.js';
+import {cv, gl} from './gl.js';
 import {render, draw} from './view.js';
 import {stop, drop, an, nextDoor} from './attract.js';
 
@@ -111,20 +111,12 @@ async function film(kind) {
     if (job == me) {
       job = null;
       cv.style.objectFit = '';
-      mesh();
       draw();
     }
   };
   await pause();
   let b,
     why = '';
-  // Colouring by column dims all but the selected element's column, which makes for a gloomy film, so leave the highlight out
-  if (S.view == 'col') {
-    const q = [S.sel, S.cmp];
-    S.sel = S.cmp = 0;
-    mesh();
-    [S.sel, S.cmp] = q;
-  }
   try {
     const c = clip(kind, from, FW / FH, S.az);
     b = c ? await encode(c, me) : 0;
@@ -134,7 +126,6 @@ async function film(kind) {
   }
   if (me.off || b == 'off') return;
   cv.style.objectFit = '';
-  mesh();
   draw();
   part('studiob');
   $('studioc').textContent = 'Close';
