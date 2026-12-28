@@ -1,4 +1,4 @@
-import {$} from './dom.js';
+import {$, say} from './dom.js';
 import {E, T, TAU} from '../model/elements.js';
 import {S} from '../model/state.js';
 import {best, score} from '../model/visibility.js';
@@ -7,7 +7,8 @@ import {tour, LOOP, SHOTS, CUT, DOORS, SPIN} from '../model/tour.js';
 import {cv, gl} from './gl.js';
 import {measure, W, Hh, own, draw, render} from './view.js';
 
-// With an element selected it goes straight to the ride, boarding there. Selecting another on the way changes trains.
+// Asked for, it goes straight to the ride, boarding at the selected element if there is one. By itself it starts with the rest of the show.
+// Selecting an element on the way changes trains.
 // The ride: runs until stopped, then eases back to a view you can use. Layouts, colours and selection can be changed while it flies
 export const calm = matchMedia('(prefers-reduced-motion:reduce)'),
   lbl = () => {
@@ -26,8 +27,13 @@ function roll(n) {
   if (show.on)
     show.v = blend(
       show.from,
-      tour(show.sel ? LOOP - SHOTS[5][0] + 2 * CUT + Math.max(0, show.t - 2) : show.t + CUT, show.az, W / Hh, show.at),
-      Math.min(1, show.t / (show.sel ? 2 : 1.6)),
+      tour(
+        show.board ? LOOP - SHOTS[5][0] + 2 * CUT + Math.max(0, show.t - 2) : show.t + CUT,
+        show.az,
+        W / Hh,
+        show.at,
+      ),
+      Math.min(1, show.t / (show.board ? 2 : 1.6)),
     );
   else if (show.t < 0.7) show.v = blend(show.from, own(), show.t / 0.7);
   else {
@@ -49,7 +55,7 @@ export const nextDoor = () => {
   queue = [...queue.slice(1), queue[0]];
   return queue[0];
 };
-export function play() {
+export function play(board = true) {
   if (!gl || show?.on) return;
   cancelAnimationFrame(an);
   const from = show?.v || own();
@@ -57,7 +63,7 @@ export function play() {
   S.zoom = 1;
   S.px = S.py = 0;
   $('msg').textContent = '';
-  show = {on: true, t: 0, from, az: from.az - SPIN * CUT, sel: S.sel, at: S.sel || (nextDoor(), queue)};
+  show = {on: true, t: 0, from, az: from.az - SPIN * CUT, board, at: S.sel || (nextDoor(), queue)};
   air().ride(S.sel || queue[0]); // plan the first ride now, not in mid-flight
   lbl();
   show.f = requestAnimationFrame(roll);
@@ -71,6 +77,7 @@ export function stop() {
     show = null;
   } else show = {...show, on: false, t: 0, from: show.v || own()};
   lbl();
+  say('');
   if (!show) draw();
   return true;
 }
@@ -82,8 +89,13 @@ export function drop() {
   lbl();
 }
 $('demo').onclick = () => stop() || play();
+// The other button turns into Stop, but this one can't show that anything happened
+$('board').onclick = () => {
+  play();
+  if (show) say('The ride has started. Press Escape to stop.');
+};
 document.addEventListener('keydown', e => {
-  if (e.key == 'Escape') stop();
+  if (e.key == 'Escape' && stop()) say('The ride has stopped.');
 });
 export let an = 0;
 function go(az, el) {

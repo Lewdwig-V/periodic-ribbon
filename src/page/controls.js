@@ -1,4 +1,6 @@
-import {$} from './dom.js';
+import {$, say} from './dom.js';
+import {E} from '../model/elements.js';
+import {alike, pct} from '../model/similarity.js';
 import {LAY, S, D} from '../model/state.js';
 import {geom} from '../model/layout.js';
 import {mesh} from './gl.js';
@@ -18,7 +20,11 @@ const setLay = k => {
     S.lay = k;
     all();
   },
-  turn = d => setLay(ORDER[(ORDER.indexOf(S.lay) + d + ORDER.length) % ORDER.length]);
+  // The menu speaks for itself, but its arrows don't
+  turn = d => {
+    setLay(ORDER[(ORDER.indexOf(S.lay) + d + ORDER.length) % ORDER.length]);
+    say(`Layout: ${LAY[S.lay][0]}.`);
+  };
 $('lay').onchange = e => setLay(e.target.value);
 $('prev').onclick = () => turn(-1);
 $('next').onclick = () => turn(1);
@@ -69,6 +75,10 @@ const setCmp = z => {
   near();
   mesh();
   paint();
+  const s = alike(S.sel, z);
+  say(
+    `${E[S.sel - 1][1]} and ${E[z - 1][1].toLowerCase()}: ${s == null ? 'too little data for a similarity score' : 'similarity ' + pct(s)}.`,
+  );
 };
 $('near').onclick = e => {
   const z = e.target.closest('button')?.dataset.z;

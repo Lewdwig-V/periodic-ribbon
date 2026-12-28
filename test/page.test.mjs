@@ -84,7 +84,7 @@ after(async () => {
 });
 
 // Opens the page in its own window. Reduced motion makes "Best angle" and the like jump straight there. Requests that match `stall` are never answered
-async function open(width, height, {motion = false, url = PAGE.href, stall} = {}) {
+async function open(width, height, {motion = false, contrast = false, url = PAGE.href, stall} = {}) {
   const {targetId} = await send('Target.createTarget', {url: 'about:blank', newWindow: true});
   const {sessionId: s} = await send('Target.attachToTarget', {targetId, flatten: true});
   errors.set(s, []);
@@ -95,7 +95,12 @@ async function open(width, height, {motion = false, url = PAGE.href, stall} = {}
     send('Emulation.setTouchEmulationEnabled', {enabled: true, maxTouchPoints: 2}, s),
     send(
       'Emulation.setEmulatedMedia',
-      {features: [{name: 'prefers-reduced-motion', value: motion ? 'no-preference' : 'reduce'}]},
+      {
+        features: [
+          {name: 'prefers-reduced-motion', value: motion ? 'no-preference' : 'reduce'},
+          {name: 'forced-colors', value: contrast ? 'active' : 'none'},
+        ],
+      },
       s,
     ),
     stall && send('Fetch.enable', {patterns: [{urlPattern: stall}]}, s),
@@ -762,16 +767,130 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
       );
       assert.deepEqual(await dotted(), ['Cu']);
     }
-    // Specialist colours show beside the usual two while in use
-    await p.click('#audit [data-v="pet"]');
-    assert.deepEqual(await shown(), ['Column', 'Similarity', 'Pettifor']);
-    await p.click('#view [data-v="col"]');
-    assert.deepEqual(await shown(), ['Column', 'Similarity']);
+    // A specialist colour is named under the usual two, which stay as they are, unpressed
+    for (const [q, note, pressed] of [
+      ['#audit [data-v="pet"]', /^Coloured by Pettifor's line\. Stronger/, []],
+      ['#props [data-p="ie"]', /^Coloured by ionisation energy\. Shaded/, []],
+      ['#view [data-v="col"]', /^$/, ['Column']],
+    ]) {
+      await p.click(q);
+      assert.match(await p.text('#viewnote'), note);
+      assert.deepEqual(await shown(), ['Column', 'Similarity']);
+      assert.deepEqual(
+        await p.run(() => [...document.querySelectorAll('#view [aria-pressed="true"]')].map(b => b.textContent)),
+        pressed,
+      );
+    }
     // Top view is offered only where it can be read
     const top = () => p.run(() => document.querySelector('#top').hidden);
     assert.equal(await top(), true);
     await p.choose('#lay', 'conc');
     assert.equal(await top(), false);
+    await p.close();
+  });
+
+  test('results are put into words for screen readers', async () => {
+    const p = await open(1366, 800),
+      said = () => p.text('#said');
+    await p.unfold('#s-mix');
+    await p.click('#map [data-z="79"]');
+    await p.choose('#cmp', '47');
+    assert.equal(await said(), `Gold and silver: similarity ${await p.text('#why .both b')}.`);
+    const [gaps, bars] = await p.run(() => {
+      const b = [...document.querySelectorAll('#why .bar')];
+      return [
+        b.map(e => e.getAttribute('aria-label')),
+        b.map(e => Math.round(parseFloat(e.firstChild.style.width)) + ' out of 100'),
+      ];
+    });
+    assert.equal(gaps.length, 6);
+    assert.deepEqual(gaps, bars);
+    await p.choose('#cmp', '99');
+    assert.equal(await said(), 'Gold and einsteinium: too little data for a similarity score.');
+    await p.click('#next');
+    assert.equal(await said(), 'Layout: Concentric rings.');
+    await p.key('#tri', 'ArrowUp');
+    assert.equal(await said(), 'Bonding 38%, Electron hold 31%, Size 31%. Closest to gold: copper.');
+    await p.click('#map [data-z="80"]');
+    assert.equal(await said(), ''); // the element's own card is read out instead
+    assert.deepEqual(await Promise.all(['#demo', '[data-film="ride"]'].map(p.text)), [
+      'Ride from Hg',
+      'Film the ride from Hg',
+    ]);
+    await p.close();
+  });
+
+  test('high contrast mode keeps the colours that mean something, and shows which button is pressed', async () => {
+    const p = await open(1366, 800, {contrast: true});
+    await p.unfold('#s-prop');
+    await p.click('#map [data-z="79"]');
+    await p.until('the properties', () => document.querySelector('#props button'));
+    await p.click('#props [data-p="ie"]');
+    await p.until(
+      'the flat table in many blues',
+      () => new Set([...document.querySelectorAll('#map i')].map(e => getComputedStyle(e).backgroundColor)).size > 50,
+    );
+    const [bars, scale, pressed, page, adjust] = await p.run(() => {
+      const looks = (q, k = 'backgroundColor') => [
+        ...new Set([...document.querySelectorAll(q)].map(e => getComputedStyle(e)[k])),
+      ];
+      return [
+        looks('#why .bar i').length,
+        looks('#leg div', 'backgroundImage')[0],
+        looks('button[aria-pressed="true"]'),
+        looks('body')[0],
+        looks('button[aria-pressed="true"]', 'forcedColorAdjust'),
+      ];
+    });
+    assert.equal(bars, 4);
+    assert.match(scale, /gradient/);
+    assert.equal(pressed.length, 1);
+    assert.notEqual(pressed[0], page);
+    assert.deepEqual(adjust, ['none']); // or a strip in the page's colour hides the text
+    await p.close();
+  });
+
+  test('the address keeps the layout, element and colours, for a reload or a link', async () => {
+    const p = await open(1366, 800),
+      address = want => p.until('the address to be ' + want, want => location.hash === want, want),
+      shown = () => p.run(() => (({lay, sel, view, prop}) => [lay, sel, view, prop])(PT.S)),
+      // Does something that loads the page again, and waits until it has
+      again = async (f, ...args) => {
+        await p.run(() => {
+          window.old = true;
+        });
+        await p.run(f, ...args);
+        const ready = () => p.run(() => !window.old && !!document.querySelector('#count')?.textContent);
+        for (let i = 0; i < 200 && !(await ready().catch(() => false)); i++) await sleep(25);
+      },
+      follow = link =>
+        again(link => {
+          location.hash = link;
+        }, link);
+    const visits = await p.run(() => history.length);
+    await p.choose('#lay', 'conc');
+    await p.click('#map [data-z="79"]');
+    await p.click('#view [data-v="sim"]');
+    await address('#layout=conc&element=Au&colours=sim');
+    assert.equal(await p.run(() => history.length), visits); // Back still leaves the page
+    await again(() => setTimeout(() => location.reload()));
+    assert.deepEqual(await shown(), ['conc', 79, 'sim', 'en']);
+    assert.match(await p.text('#info h2'), /gold/);
+    // A link opened in the same tab, to an element that starts out of sight
+    await p.click('#reset');
+    await p.click('#ask [value="yes"]');
+    await address('');
+    const [Z, symbol] = await p.run(() => {
+      const {Z} = (PT.score(PT.S.az, PT.S.el), PT.T.find(t => !t.vis));
+      return [Z, document.querySelector(`#map [data-z="${Z}"]`).textContent];
+    });
+    await follow(`#colours=ie&element=${symbol}`);
+    assert.deepEqual(await shown(), ['pair', Z, 'prop', 'ie']);
+    await p.until('it to show', Z => PT.T[Z - 1].vis, Z);
+    // Anything it doesn't know is ignored
+    await follow('#layout=constructor&element=Zz&colours=__proto__');
+    assert.deepEqual(await shown(), ['pair', 0, 'col', 'en']);
+    await address('');
     await p.close();
   });
 
@@ -936,6 +1055,13 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
 
   test('a tap during the ride takes the tile that is passing, and lands where it shows', async () => {
     const p = await open(1366, 800, {motion: true});
+    // The introduction promises a roller coaster, so with nothing selected it boards in seconds too, not after the rest of the show
+    await p.click('#board');
+    assert.equal(await p.text('#said'), 'The ride has started. Press Escape to stop.');
+    await p.until('it to be aboard', () => PT.flight()?.ip > 0);
+    await p.key('body', 'Escape');
+    assert.equal(await p.text('#said'), 'The ride has stopped.');
+    await p.until('landing', () => !PT.flight());
     await p.click('#map [data-z="60"]');
     await p.click('#demo');
     await sleep(4000); // aboard, with the ribbon close by

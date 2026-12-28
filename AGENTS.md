@@ -29,8 +29,6 @@ One page test films a whole ride, which takes about a minute. The rest take abou
 node --test --test-skip-pattern="films a whole ride"
 ```
 
-The tests are independent, so those can also be split by name pattern into concurrent processes, which halves the time (`a boarded ride` alone takes about 8 s).
-
 The page tests drive Chrome or Edge over its debugging port, with software WebGL and no network. They are skipped, and say so, if neither browser is found: set `CHROME` to its path.
 
 The build test is skipped, and says so, without `npm install`. Nothing else needs it.
@@ -49,7 +47,7 @@ GitHub runs `node --test` and the data check on every pull request and on `main`
 - **`index.html` is generated.** Change `src/`, run `npm run build`, and commit both. `test/build.test.mjs` fails if they don't match.
 - **Page modules import each other in circles.** That is safe only while they use each other inside functions. A page module that needs another one's value while loading can get `undefined` with no error, because esbuild turns `const` into `var`. To check, serve `src/` from any local web server and open it: there the same mistake is an error.
 - A module can't assign another module's variable. Export a function that does it, like `measure()` in `view.js` or `drop()` in `attract.js`.
-- The page half is tested from outside, by `test/page.test.mjs`, which reads the model through `self.PT`, set in `main.js`. It isn't tested on colour schemes, or in Firefox and Safari.
+- The page half is tested from outside, by `test/page.test.mjs`, which reads the model through `self.PT`, set in `main.js`. It isn't tested in dark mode, or in Firefox and Safari.
 - `ln` and `turn` each mean one thing in the model and another in the page.
 
 ### State and redraw
@@ -85,5 +83,7 @@ A view is `{az,el,ro,o,ip,hf}`, and `tour(t,...)` and `clip()` are pure function
 ## Changes that reach several places
 
 - **New layout:** `track()`, `LAY`, `GROUPS`, the `hidden` conditions in `ui()`, `LAYOUTS` in the tests, and the README's table and counts.
+- **New control:** if its result shows somewhere else on the page, `say()` it for screen readers (`dom.js`). If its colour carries the meaning, add it to the `forced-color-adjust` rule for high contrast mode (`style.css`).
 - **New Property colour:** `PROPS`, its source in `FROM` (`legend()` looks it up by the same key), and the README's property list and source table.
+- **The keys of `LAY`, `VIEW` and `PROPS`** are in links people have shared (`address.js`), so don't rename them.
 - **Scoring, geometry or readability:** README quotes the results (readable tiles, stacked similarity, benchmark correlations, individual pair scores). Only some are tested, so recompute the ones affected.

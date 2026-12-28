@@ -8,7 +8,8 @@ import {paint} from './page/view.js';
 import {near} from './page/panels.js';
 import {SECS, all} from './page/controls.js';
 import {tri} from './page/weights.js';
-import {calm, play, show} from './page/attract.js';
+import {calm, play, show, face} from './page/attract.js';
+import {restore} from './page/address.js';
 import './page/film.js';
 import './page/pointer.js';
 
@@ -16,7 +17,9 @@ import './page/pointer.js';
 self.PT = {S, T, at, cam, score, sim, track: () => G, flight: () => show?.v};
 for (const q of SECS) q.open = S.open.includes(q.id.slice(2));
 atlas();
+restore();
 all();
+if (S.sel) face();
 // Added here and not in the markup, where the page would wait for it, even if the font server never answers
 const font = document.createElement('link');
 font.rel = 'stylesheet';
@@ -32,7 +35,7 @@ font.onload = () =>
 document.head.append(font);
 // Like any arcade machine it starts itself, but only if the page has been left alone since it loaded and motion is welcome
 const wait = setTimeout(() => {
-  if (!document.hidden && !calm.matches) play();
+  if (!document.hidden && !calm.matches) play(false);
 }, 45e3);
 for (const k of ['pointerdown', 'keydown', 'wheel'])
   addEventListener(k, () => clearTimeout(wait), {once: true, capture: true, passive: true});

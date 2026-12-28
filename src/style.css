@@ -46,6 +46,15 @@ h2 {
 p {
   margin: 0;
 }
+/* Reads as a link in its sentence */
+header button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 button {
   font: inherit;
   color: inherit;
@@ -91,20 +100,30 @@ footer {
   /* Up and down scrolls the page. A drag that starts sideways is ours, whichever way it goes on */
   touch-action: pan-y;
   cursor: grab;
+  border-radius: 10px;
+}
+#c:not(:focus-visible) {
+  outline: 1px solid var(--line);
+}
+/* The frame lights up while the wheel zooms the ribbon instead of scrolling the page */
+@media (hover: hover) {
+  #c:hover {
+    outline: 2px solid var(--p);
+  }
 }
 /* On a narrow screen the element's card is far below the ribbon */
 #who {
   position: absolute;
-  top: 0;
-  left: 0;
+  top: 8px;
+  left: 12px;
   font-size: 20px;
   font-weight: 750;
   pointer-events: none;
 }
 #zoom {
   position: absolute;
-  top: 0;
-  right: 0;
+  top: 8px;
+  right: 8px;
   display: grid;
   gap: 8px;
 }
@@ -372,7 +391,7 @@ td {
   vertical-align: top;
   font-weight: 400;
 }
-thead th {
+thead * {
   border: 0;
   font-weight: 600;
 }
@@ -583,7 +602,7 @@ thead th:last-child {
   grid-column: 1/-1;
   justify-self: center;
 }
-.ax output {
+.ax small span {
   color: var(--ink);
   font-weight: 600;
 }
@@ -628,6 +647,33 @@ thead th:last-child {
   #main > :not(#stage) {
     width: 860px;
     justify-self: center;
+  }
+}
+/* For screen readers only */
+#said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* High contrast mode replaces colours, but here the colour is the content */
+#map,
+.bar,
+#leg div,
+.ax i,
+#key li::before {
+  forced-color-adjust: none;
+}
+@media (forced-colors: active) {
+  button[aria-pressed='true'],
+  .yes {
+    /* Or a strip in the page's colour is painted behind the text, and hides it */
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+    outline-color: CanvasText;
   }
 }
 dialog {

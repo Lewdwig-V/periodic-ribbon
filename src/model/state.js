@@ -52,7 +52,7 @@ export const VIEW = {
     'Similarity',
     'Stronger colour means more like the selected element. Hatched means too little data to compare.',
   ],
-  pet: ['Pettifor', "Stronger colour means closer to the selected element on Pettifor's line. Hatched means unranked."],
+  pet: ["Pettifor's line", 'Stronger colour means closer to the selected element. Hatched means unranked.'],
   prop: ['Property', 'Shaded by rank, so small differences still show. Hatched means no value.'],
 };
 export const MODE = {
