@@ -1,5 +1,4 @@
 import {$} from './dom.js';
-import {colv} from '../model/colour.js';
 import {LAY, S, D} from '../model/state.js';
 import {geom} from '../model/layout.js';
 import {mesh} from './gl.js';
@@ -8,8 +7,8 @@ import {ui, info, near} from './panels.js';
 import {show, stop, play, an, face} from './attract.js';
 
 const GROUPS = [
-    ['Signature elements', ['pair', 'conc']],
-    ['Historical, idealised', ['cro', 'sch', 'nest', 'four', 'three']],
+    ['Ours', ['pair', 'conc']],
+    ['From history', ['cro', 'sch', 'nest', 'four', 'three']],
   ],
   ORDER = GROUPS.flatMap(g => g[1]);
 $('lay').innerHTML = GROUPS.map(
@@ -41,12 +40,15 @@ for (const k of ['H', 'h']) {
   // The touch turned out to be a swipe that scrolls the page
   $(k).onpointercancel = () => set(was);
 }
-for (const i of ['mode', 'loop', 'view', 'more'])
+export const setView = v => {
+  S.view = v;
+  all();
+};
+for (const i of ['mode', 'loop', 'view'])
   $(i).onclick = e => {
     const b = e.target.closest('button');
     if (b) {
       S[b.dataset.k] = b.dataset.v;
-      if (b.dataset.k == 'view' && !colv() && !S.sel) S.sel = 3;
       all();
       $(i).querySelector(`[data-v=${b.dataset.v}]`).focus();
     }
@@ -63,28 +65,27 @@ $('finder').onclick = e => {
 };
 const setCmp = z => {
   S.cmp = z;
+  S.pair = 0;
   near();
   mesh();
   paint();
 };
 $('near').onclick = e => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  if (b.dataset.p) {
-    S.prop = b.dataset.p;
-    near();
-    mesh();
-    paint();
-    $('near').querySelector(`[data-p=${S.prop}]`).focus();
-  } else {
-    const z = b.dataset.z;
-    $('s-compare').open = true;
-    setCmp(+z);
-    $('near').querySelector(`[data-z="${z}"]`)?.focus();
-  }
+  const z = e.target.closest('button')?.dataset.z;
+  if (!z) return;
+  setCmp(+z);
+  $('near').querySelector(`[data-z="${z}"]`).focus();
+};
+$('props').onclick = e => {
+  const p = e.target.closest('button')?.dataset.p;
+  if (!p) return;
+  S.prop = p;
+  setView('prop');
+  $('props').querySelector(`[data-p=${p}]`).focus();
 };
 $('cmp').onchange = e => setCmp(+e.target.value);
 $('goto').onclick = () => {
+  S.pair = 0;
   S.cmp = S.sel;
   S.sel = +$('cmp').value;
   info();
@@ -94,7 +95,7 @@ $('goto').onclick = () => {
 $('map').onclick = e => e.target.dataset.z && pickZ(+e.target.dataset.z);
 export const pickZ = z => {
   S.sel = z;
-  S.cmp = 0;
+  S.cmp = S.pair = 0;
   info();
   mesh();
   paint();
@@ -109,7 +110,7 @@ const PARTS = [
   ['layout', 'lay'],
   ['selected element', 'sel'],
   ['ribbon colours', 'view', 'prop'],
-  ['Similarity mix', 'w'],
+  ['similarity mix', 'w'],
   ['ribbon shape', 'H', 'h', 'mode', 'loop'],
   ['choice of links on Pettifor’s line', 'src'],
   ['viewing angle', 'az', 'el', 'zoom', 'px', 'py'],

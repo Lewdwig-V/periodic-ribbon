@@ -111,7 +111,7 @@ $('best').onclick = () => {
   const m = best();
   $('msg').textContent = m
     ? ''
-    : `${E[S.sel - 1][0]} is blocked from every angle at these settings. Raise H or lower the height under Ribbon shape, or switch layout.`;
+    : `${E[S.sel - 1][0]} is blocked from every angle at these settings. Raise H or lower the height under For chemists, Ribbon shape, or switch layout.`;
   if (m) go(m[1], m[2]);
 };
 // Turns to the selected element if it is out of sight, or lands facing it
@@ -122,4 +122,5 @@ export const face = () => {
   const m = best();
   if (m) [, S.az, S.el] = m;
 };
+// Shown only for Concentric rings: from above, no other layout can be read
 $('top').onclick = () => go(-Math.PI / 2, TAU / 4);

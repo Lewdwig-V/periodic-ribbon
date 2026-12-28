@@ -57,10 +57,10 @@ GitHub runs `node --test` and the data check on every pull request and on `main`
 `S` is all the mutable state, and `D` its defaults. Change `S`, then call the redraw that matches:
 
 - `all()` for anything affecting layout, proportions or weights. It runs `geom()`, `ui()`, `info()`, `mesh()`, `paint()`.
-- `info(); mesh(); paint()` for the selection. `near(); mesh(); paint()` for the comparison or property.
+- `info(); mesh(); paint()` for the selection. `near(); mesh(); paint()` for the comparison. Colours go through `setView()`.
 - `paint()` for the camera alone.
 
-`geom()` rebuilds `G`, the list of ribbon segments, and writes `g`, `i` and `col` on every tile in `T`. Caches hang off it: `air()` is keyed on the identity of `G`, and lettering points are cleared from each tile. Changing `S.lay`, `H`, `h`, `mode` or `loop` without calling `geom()` leaves them stale. Panels draw only while their `<details>` is open (`near()`).
+`geom()` rebuilds `G`, the list of ribbon segments, and writes `g`, `i` and `col` on every tile in `T`. Caches hang off it: `air()` is keyed on the identity of `G`, and lettering points are cleared from each tile. Changing `S.lay`, `H`, `h`, `mode` or `loop` without calling `geom()` leaves them stale. Panels draw only while their `<details>` is open (`near()`), including those inside another.
 
 ### Geometry
 

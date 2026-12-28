@@ -295,6 +295,20 @@ small,
   cursor: pointer;
   border-radius: 1px;
 }
+/* Sections inside a section */
+details details > summary {
+  min-height: 44px;
+}
+#s-chem > div {
+  gap: 0;
+  padding: 0 0 8px 18px;
+}
+#near .row {
+  margin: 10px 0;
+}
+#viewnote:empty {
+  margin-top: -10px; /* takes back the gap */
+}
 #info {
   min-height: 92px;
 }
