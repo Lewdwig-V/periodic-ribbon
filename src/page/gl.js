@@ -145,11 +145,7 @@ export function mesh() {
   G.forEach((g, k) =>
     g.tiles.forEach((Z, i) => {
       const t = Z && T[Z - 1],
-        w = Z
-          ? Z == S.sel
-            ? (S.view == 'prop' ? emph(t) : 1) + 10
-            : emph(t) + (Z == cz ? 20 : near8.has(Z) ? 30 : 0)
-          : 1,
+        w = Z ? (Z == S.sel ? emph(t) + 10 : emph(t) + (Z == cz ? 20 : near8.has(Z) ? 30 : 0)) : 1,
         ang = g.line ? 0 : Math.abs(g.shape[4]) / g.n,
         m = Math.max(1, Math.ceil(ang / (g.cv ? 0.11 : 0.18))),
         c = Z ? t.b.l + (ang > 1.6 && g.shape[2] < 0.5 ? 0.25 : 0) : 0,

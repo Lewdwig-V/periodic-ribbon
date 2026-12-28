@@ -27,10 +27,8 @@ const bary = (x, y) => {
 const setW = w => {
   S.w = w;
   all();
-  const z = S.sel && nearest(alike);
   say(
-    `${AX.map(([n], i) => `${n} ${$('w' + i).textContent}`).join(', ')}.` +
-      (z ? ` Closest to ${E[S.sel - 1][1].toLowerCase()}: ${E[z - 1][1].toLowerCase()}.` : ''),
+    `${AX.map(([n], i) => `${n} ${shares()[i]}%`).join(', ')}. Closest to ${E[S.sel - 1][1].toLowerCase()}: ${E[nearest(alike) - 1][1].toLowerCase()}.`,
   );
 };
 // Mixing field, like an RGB gamut chart: corners are pure, the middle is white
@@ -131,23 +129,20 @@ function drawZones() {
       .join('') +
     out;
 }
-export function tri() {
-  const w = S.w,
-    [x, y] = xy(w),
-    p = w.map(v => Math.round(v * 100));
+// Whole percentages that add up to 100
+export const shares = () => {
+  const p = S.w.map(v => Math.round(v * 100));
   p[p.indexOf(Math.max(...p))] += 100 - p[0] - p[1] - p[2];
-  p.forEach((v, i) => ($('w' + i).textContent = v + '%'));
+  return p;
+};
+// Drawn only with an element selected that has scores
+export function tri() {
+  const [x, y] = xy(S.w);
+  shares().forEach((v, i) => ($('w' + i).textContent = v + '%'));
   $('knob').setAttribute('transform', `translate(${x} ${y})`);
   drawZones();
-  const w1 = S.sel && zones.length ? nearest(alike) : 0;
-  $('knob').lastChild.textContent = w1 ? E[w1 - 1][0] : '';
-  if (!w1) {
-    $('trinote').textContent = S.sel
-      ? `There is too little data on ${E[S.sel - 1][0]}.`
-      : 'Drag the dot towards what matters most. Select an element to see its closest match for each mix.';
-    return;
-  }
-  const A = E[S.sel - 1][0],
+  const w1 = nearest(alike),
+    A = E[S.sel - 1][0],
     now = E[w1 - 1][0],
     rest = zones
       .filter(z => z.z != w1)

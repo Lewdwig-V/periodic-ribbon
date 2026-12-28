@@ -16,7 +16,7 @@ export const D = {
   cmp: 0,
   pair: 0,
   src: 'xtal',
-  open: ['flat', 'like'],
+  open: ['view', 'flat', 'like'],
 };
 export const S = {...D};
 export const LAY = {
@@ -46,14 +46,20 @@ export const LAY = {
     'Shows the most elements at once, with seven to a lobe. Noble gases and the iron, ruthenium and osmium triads sit at the crossing. He spaced heights by atomic weight; this uses equal steps. The lanthanides, actinides and blanks are our extension.',
   ],
 };
+// Its name in the menu, without an element and with one, then what the colours mean with one
 export const VIEW = {
-  col: ['Column', ''],
+  col: ['Column', n => 'Column of ' + n, n => `The column of ${n} keeps its full colour, and the rest fade.`],
   sim: [
-    'Similarity',
-    'Stronger colour means more like the selected element. Hatched means too little data to compare.',
+    'Similarity (pick an element)',
+    n => 'Similarity to ' + n,
+    n => `Stronger colour means more like ${n}. Hatched means too little data to compare.`,
   ],
-  pet: ["Pettifor's line", 'Stronger colour means closer to the selected element. Hatched means unranked.'],
-  prop: ['Property', 'Shaded by rank, so small differences still show. Hatched means no value.'],
+  pet: [
+    "Pettifor's line (pick an element)",
+    n => `Closeness to ${n} (Pettifor)`,
+    n =>
+      `Stronger colour means closer to ${n}. Hatched means unranked. To see the line itself, open "Pettifor's line" under "For chemists".`,
+  ],
 };
 export const MODE = {
   block: ['Equal drop per block', 'Each block drops H/4, so slopes stay shallow. Short periods take less than H.'],

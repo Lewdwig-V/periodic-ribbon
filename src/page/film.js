@@ -118,7 +118,7 @@ async function film(kind) {
   await pause();
   let b,
     why = '';
-  // Column view dims all but the selected element's column, which makes for a gloomy film, so leave the highlight out
+  // Colouring by column dims all but the selected element's column, which makes for a gloomy film, so leave the highlight out
   if (S.view == 'col') {
     const q = [S.sel, S.cmp];
     S.sel = S.cmp = 0;

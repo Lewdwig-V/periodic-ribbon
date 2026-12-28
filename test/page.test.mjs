@@ -229,6 +229,8 @@ const spot = (p, Z, up = 0) =>
     Z,
     up,
   );
+// Waits for the redraw that a change asks for
+const drawn = p => p.run(() => new Promise(r => requestAnimationFrame(() => setTimeout(r))));
 // How many pixels show each block's colour
 const colours = p =>
   p.run(async () => {
@@ -297,7 +299,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
           };
         });
       await p.close();
-      assert.equal(r.panes.length, 4);
+      assert.equal(r.panes.length, 5);
       assert.ok(r.wide <= r.view, `${w}: scrolls sideways`);
       return {...r, columns: new Set(r.panes).size};
     };
@@ -318,7 +320,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     assert.ok(laptop.side.left > laptop.main.right && laptop.columns === 1);
     for (const r of [desk, ultra]) {
       assert.ok(r.side.left > r.main.right && r.columns === 2);
-      assert.ok(r.panes[0] < r.panes[1]);
+      assert.ok(r.panes[0] < r.panes[2]);
       assert.equal(r.info.left, r.panes[0]);
     }
     assert.ok(desk.main.bottom <= 950 && ultra.main.bottom <= 1300, 'controls stay in the window');
@@ -501,9 +503,11 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
           q,
         ),
       shape = () => p.run(() => [PT.S.H, PT.S.h, ...PT.S.w]);
+    await p.click('#map [data-z="79"]');
+    await p.choose('#view', 'sim');
     const was = await shape();
     for (const [sec, q, dx] of [
-      ['#s-mix', '#tri', -50],
+      ['#s-view', '#tri', -50],
       ['#s-shape', '#H', 90],
       ['#s-shape', '#h', -90],
     ]) {
@@ -514,7 +518,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
       assert.deepEqual(await shape(), was, q);
     }
     // A tap still places the dot, and the dot can still be dragged, up and down too
-    let [x, y] = await show('#s-mix', '#tri');
+    let [x, y] = await show('#s-view', '#tri');
     await p.fingers([[x, y - 80]], [[x, y - 80]]);
     await p.until('the dot to move', w => PT.S.w[0] > w + 0.1, was[2]);
     const dot = await p.run(() => {
@@ -548,6 +552,59 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     });
     await p.click('#zout');
     await p.until('the note', () => document.querySelector('#lost').textContent === 'Gold is out of sight from here.');
+    await p.close();
+  });
+
+  test('the small map on the ribbon shows which tiles are in sight', async () => {
+    const p = await open(1366, 800),
+      lit = async () => {
+        await drawn(p);
+        return p.run(() => [...document.querySelectorAll('#mini i')].flatMap((e, i) => (e.className ? i + 1 : [])));
+      },
+      facing = () => p.run(() => (PT.score(PT.S.az, PT.S.el), PT.T.filter(t => t.vis).map(t => t.Z)));
+    const all = await lit();
+    assert.deepEqual(all, await facing());
+    assert.ok(all.length > 50 && all.length < 118);
+    // Turned
+    await p.key('#c', 'ArrowLeft');
+    await p.key('#c', 'ArrowLeft');
+    assert.notDeepEqual(await lit(), all);
+    assert.deepEqual(await lit(), await facing());
+    // Zoomed in, tiles go off the edge, and it agrees with where they are on the screen
+    for (let i = 0; i < 3; i++) await p.click('#zin');
+    const close = await lit(),
+      box = await p.run(() => {
+        const {left, top, right, bottom} = document.querySelector('#c').getBoundingClientRect();
+        return {left, top, right, bottom};
+      }),
+      within = [];
+    for (const Z of await facing()) {
+      const [x, y] = await spot(p, Z);
+      if (x > box.left && x < box.right && y > box.top && y < box.bottom) within.push(Z);
+    }
+    assert.ok(close.length > 0 && close.length < all.length);
+    assert.deepEqual(close, within);
+    // It fades away while the ribbon is behind it, and on the ride
+    const shown = async () => {
+      await drawn(p);
+      return +(await p.run(() => getComputedStyle(document.querySelector('#mini')).opacity));
+    };
+    await p.set({zoom: 1, px: 0, py: 0});
+    await p.key('#c', 'ArrowLeft');
+    assert.equal(await shown(), 1);
+    const [x, y] = await spot(p, 1),
+      mini = await p.run(() => {
+        const b = document.querySelector('#mini').getBoundingClientRect();
+        return [b.left + b.width / 2, b.top + b.height / 2];
+      });
+    await p.drag([x, y], mini, 'right');
+    assert.equal(await shown(), 0);
+    await p.drag(mini, [x, y], 'right');
+    assert.equal(await shown(), 1);
+    await p.click('#demo');
+    assert.equal(await shown(), 0);
+    await p.key('body', 'Escape');
+    assert.equal(await shown(), 1);
     await p.close();
   });
 
@@ -629,7 +686,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
       document.documentElement.style.colorScheme = 'light';
     });
     await p.click('#map [data-z="79"]');
-    await p.click('#view [data-v="sim"]');
+    await p.choose('#view', 'sim');
     const dark = await p.run(async () => {
       const c = document.querySelector('#c');
       c.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowLeft'}));
@@ -646,6 +703,8 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
 
   test('arrow keys turn the ribbon and move the mix, but with Alt, Ctrl or Cmd they are left to the browser', async () => {
     const p = await open(1366, 800);
+    await p.click('#map [data-z="79"]');
+    await p.choose('#view', 'sim');
     for (const q of ['#c', '#tri'])
       for (const held of ['no key', 'altKey', 'ctrlKey', 'metaKey']) {
         const did = await p.run(
@@ -699,7 +758,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.click('#finder [data-s="1"]');
     assert.equal((await p.state()).sel, 18);
     await p.click('#finder [data-s="-1"]');
-    await p.click('#view [data-v="sim"]');
+    await p.choose('#view', 'sim');
     assert.equal(await p.run(() => document.querySelectorAll('#near .chip').length), 8);
     assert.match(await p.text('#near .lead'), /Closest to chlorine/);
     await p.click('#near .chip:nth-child(3)');
@@ -714,7 +773,6 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.click('#goto');
     assert.deepEqual((({sel, cmp}) => [sel, cmp])(await p.state()), [9, 17]);
     // Mix: the keyboard moves the balance, and every score that depends on it
-    await p.unfold('#s-mix');
     const before = await p.text('#chem');
     for (let i = 0; i < 9; i++) await p.key('#tri', 'ArrowDown');
     const {w} = await p.state();
@@ -730,12 +788,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     near((await p.state()).w[0], 1 / 3, 1e-9);
     assert.equal(await p.text('#chem'), before);
     // Property colours, and an element with no value
-    const key = () => p.run(() => document.querySelector('#key').hidden);
-    assert.equal(await key(), false);
-    await p.unfold('#s-prop');
-    await p.until('the properties', () => document.querySelector('#props button'));
-    await p.click('#props [data-p="sp"]');
-    assert.equal(await key(), true); // the block colours aren't in use
+    await p.choose('#view', 'sp');
     assert.match(await p.text('#props'), /F: 18\.4 eV\./);
     await p.click('#map [data-z="26"]');
     assert.match(await p.text('#props'), /No value for Fe\./);
@@ -744,43 +797,80 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
 
   test('controls change only what they say', async () => {
     const p = await open(1366, 800),
-      state = () => p.run(() => (({sel, cmp, view, az, el}) => ({sel, cmp, view, az, el}))(PT.S)),
+      colouring = () => p.run(() => [PT.S.view, PT.S.prop].join()),
+      menu = () => p.run(() => [...document.querySelectorAll('#view option')].map(o => o.textContent)),
+      // The parts of the Colours section on show
+      shown = () => p.run(() => ['key', 'props', 'mix'].filter(q => document.getElementById(q).checkVisibility())),
+      cells = () => p.run(() => [...document.querySelectorAll('#map i')].map(e => e.style.background)),
       dotted = () =>
         p.run(() =>
           [...document.querySelectorAll('#map i')].filter(e => /dotted/.test(e.style.outline)).map(e => e.textContent),
-        ),
-      shown = () => p.run(() => [...document.querySelectorAll('#view button')].map(b => b.textContent));
-    await p.unfold('#s-prop');
-    await p.until('the properties', () => document.querySelector('#props button'));
-    const a = await state();
-    // Similarity asks for an element instead of picking one
-    await p.click('#view [data-v="sim"]');
-    assert.deepEqual(await state(), {...a, view: 'sim'});
-    assert.match(await p.text('#viewnote'), /^Tap an element/);
+        );
+    // One menu holds all ten colourings. The three that are about an element name it, or ask for one
+    const [col, sim, pet, ...props] = await menu();
+    assert.deepEqual([col, sim, pet], ['Column', 'Similarity (pick an element)', "Pettifor's line (pick an element)"]);
+    assert.equal(props.length, 7);
+    await p.choose('#view', 'sim');
+    assert.equal((await p.state()).sel, 0); // it doesn't pick one itself
+    assert.deepEqual(await shown(), ['key']);
+    assert.match(await p.text('#viewnote'), /^Pick an element/);
     await p.click('#map [data-z="79"]');
-    assert.match(await p.text('#viewnote'), /^Stronger colour/);
-    // The element compared with is outlined in every colouring, chosen or not
-    for (const q of ['#view [data-v="col"]', '#props [data-p="ie"]', '#view [data-v="sim"]']) {
-      await p.click(q);
-      await p.until('the outline on copper', () =>
-        /dotted/.test(document.querySelector('#map [data-z="29"]').style.outline),
-      );
-      assert.deepEqual(await dotted(), ['Cu']);
-    }
-    // A specialist colour is named under the usual two, which stay as they are, unpressed
-    for (const [q, note, pressed] of [
-      ['#audit [data-v="pet"]', /^Coloured by Pettifor's line\. Stronger/, []],
-      ['#props [data-p="ie"]', /^Coloured by ionisation energy\. Shaded/, []],
-      ['#view [data-v="col"]', /^$/, ['Column']],
+    assert.deepEqual(await menu(), ['Column of gold', 'Similarity to gold', 'Closeness to gold (Pettifor)', ...props]);
+    // The section explains the colouring that is on, and has the mix only while that changes the colours
+    for (const [k, name, note, parts, closest = 'Cu'] of [
+      ['pet', 'Closeness to gold (Pettifor)', /^Stronger colour means closer to gold/, ['key'], 'Pd'],
+      ['ie', 'Ionisation energy', /^Shaded by rank/, ['props']],
+      ['col', 'Column of gold', /^The column of gold keeps/, ['key']],
+      ['sim', 'Similarity to gold', /^Stronger colour means more like gold/, ['key', 'mix']],
     ]) {
-      await p.click(q);
+      await p.choose('#view', k);
+      assert.equal(await p.text('#s-view small'), name);
       assert.match(await p.text('#viewnote'), note);
-      assert.deepEqual(await shown(), ['Column', 'Similarity']);
-      assert.deepEqual(
-        await p.run(() => [...document.querySelectorAll('#view [aria-pressed="true"]')].map(b => b.textContent)),
-        pressed,
-      );
+      assert.deepEqual(await shown(), parts);
+      // The element compared with is outlined in every colouring, chosen or not
+      await drawn(p);
+      assert.deepEqual(await dotted(), [closest]);
     }
+    await p.click('#map [data-z="104"]');
+    assert.match(await p.text('#viewnote'), /^There is too little data to compare rutherfordium/);
+    assert.deepEqual(await shown(), ['key']);
+    await p.click('#map [data-z="79"]');
+    // The mix changes the colours, but nothing except the menu changes the colouring
+    await drawn(p);
+    let was = await cells();
+    await p.key('#tri', 'ArrowUp');
+    await drawn(p);
+    assert.notDeepEqual(await cells(), was);
+    for (const k of ['sim', 'pet', 'ie', 'col']) {
+      await p.choose('#view', k);
+      was = await colouring();
+      await p.unfold('#s-line');
+      await p.until('the ring', () => document.querySelector('#longs button'));
+      for (const q of [
+        '#near .chip:nth-child(3)',
+        '#goto',
+        '#longs button',
+        '#src [data-src="sim"]',
+        '#src [data-src="xtal"]',
+        '#finder [data-s="1"]',
+        '#next',
+        '#best',
+        '#map [data-z="79"]',
+      ]) {
+        await p.click(q);
+        assert.equal(await colouring(), was, q);
+      }
+      // The scores under "What is it like?" still use the mix when it is out of sight
+      assert.equal(/your own mix: bonding 38%, electron/.test(await p.text('#near')), k !== 'sim', k);
+    }
+    // The flat table has the ribbon's colours: gold's column stands out, wherever the ribbon is turned
+    await drawn(p);
+    was = await cells();
+    const strong = z => was[z - 1] === was[78];
+    assert.deepEqual([29, 47, 111, 30, 78].map(strong), [true, true, true, false, false]);
+    await p.key('#c', 'ArrowLeft');
+    await drawn(p);
+    assert.deepEqual(await cells(), was);
     // Top view is offered only where it can be read
     const top = () => p.run(() => document.querySelector('#top').hidden);
     assert.equal(await top(), true);
@@ -792,7 +882,6 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
   test('results are put into words for screen readers', async () => {
     const p = await open(1366, 800),
       said = () => p.text('#said');
-    await p.unfold('#s-mix');
     await p.click('#map [data-z="79"]');
     await p.choose('#cmp', '47');
     assert.equal(await said(), `Gold and silver: similarity ${await p.text('#why .both b')}.`);
@@ -809,6 +898,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     assert.equal(await said(), 'Gold and einsteinium: too little data for a similarity score.');
     await p.click('#next');
     assert.equal(await said(), 'Layout: Concentric rings.');
+    await p.choose('#view', 'sim');
     await p.key('#tri', 'ArrowUp');
     assert.equal(await said(), 'Bonding 38%, Electron hold 31%, Size 31%. Closest to gold: copper.');
     await p.click('#map [data-z="80"]');
@@ -822,10 +912,9 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
 
   test('high contrast mode keeps the colours that mean something, and shows which button is pressed', async () => {
     const p = await open(1366, 800, {contrast: true});
-    await p.unfold('#s-prop');
     await p.click('#map [data-z="79"]');
-    await p.until('the properties', () => document.querySelector('#props button'));
-    await p.click('#props [data-p="ie"]');
+    await p.choose('#cmp', '29'); // presses its button in the list
+    await p.choose('#view', 'ie');
     await p.until(
       'the flat table in many blues',
       () => new Set([...document.querySelectorAll('#map i')].map(e => getComputedStyle(e).backgroundColor)).size > 50,
@@ -870,7 +959,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     const visits = await p.run(() => history.length);
     await p.choose('#lay', 'conc');
     await p.click('#map [data-z="79"]');
-    await p.click('#view [data-v="sim"]');
+    await p.choose('#view', 'sim');
     await address('#layout=conc&element=Au&colours=sim');
     assert.equal(await p.run(() => history.length), visits); // Back still leaves the page
     await again(() => setTimeout(() => location.reload()));
@@ -938,18 +1027,11 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
       all = await p.run(() => [...document.querySelectorAll('#lay option')].map(o => o.value));
     assert.equal(all.length, 7);
     await p.click('#map [data-z="60"]');
-    await p.unfold('#s-prop');
-    await p.until('the properties', () => document.querySelector('#props button'));
     for (const lay of all) {
       await p.choose('#lay', lay);
       assert.equal((await p.state()).lay, lay);
-      for (const [v, q] of Object.entries({
-        sim: '#view [data-v="sim"]',
-        pet: '#audit [data-v="pet"]',
-        prop: '#props button',
-        col: '#view [data-v="col"]',
-      })) {
-        await p.click(q);
+      for (const [k, v] of Object.entries({sim: 'sim', pet: 'pet', ox: 'prop', col: 'col'})) {
+        await p.choose('#view', k);
         assert.equal((await p.state()).view, v);
       }
       await p.until('a count for ' + lay, () => {

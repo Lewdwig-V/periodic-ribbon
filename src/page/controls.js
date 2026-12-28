@@ -1,6 +1,7 @@
 import {$, say} from './dom.js';
 import {E} from '../model/elements.js';
 import {alike, pct} from '../model/similarity.js';
+import {colourBy} from '../model/colour.js';
 import {LAY, S, D} from '../model/state.js';
 import {geom} from '../model/layout.js';
 import {mesh} from './gl.js';
@@ -46,11 +47,11 @@ for (const k of ['H', 'h']) {
   // The touch turned out to be a swipe that scrolls the page
   $(k).onpointercancel = () => set(was);
 }
-export const setView = v => {
-  S.view = v;
+$('view').onchange = e => {
+  colourBy(e.target.value);
   all();
 };
-for (const i of ['mode', 'loop', 'view'])
+for (const i of ['mode', 'loop'])
   $(i).onclick = e => {
     const b = e.target.closest('button');
     if (b) {
@@ -85,13 +86,6 @@ $('near').onclick = e => {
   if (!z) return;
   setCmp(+z);
   $('near').querySelector(`[data-z="${z}"]`).focus();
-};
-$('props').onclick = e => {
-  const p = e.target.closest('button')?.dataset.p;
-  if (!p) return;
-  S.prop = p;
-  setView('prop');
-  $('props').querySelector(`[data-p=${p}]`).focus();
 };
 $('cmp').onchange = e => setCmp(+e.target.value);
 $('goto').onclick = () => {

@@ -1,7 +1,7 @@
 import {T} from './elements.js';
 import {PD} from './data.js';
 import {sim} from './similarity.js';
-import {S} from './state.js';
+import {S, VIEW} from './state.js';
 
 const RAD = r => (r[2] == null ? null : r[1]);
 export const PROPS = {
@@ -45,6 +45,15 @@ export const RANK = Object.fromEntries(
     return [k, {v, o, r: v.map(x => (x == null ? null : (o.indexOf(x) + o.lastIndexOf(x)) / 2 / (o.length - 1)))}];
   }),
 );
+// The menu and links share one list of keys: those of VIEW, and each property's own
+export const colouring = () => (S.view == 'prop' ? S.prop : S.view);
+export const colourBy = k => {
+  if (Object.hasOwn(VIEW, k)) S.view = k;
+  if (Object.hasOwn(PROPS, k)) {
+    S.view = 'prop';
+    S.prop = k;
+  }
+};
 export const colv = () => S.view == 'col' || S.view == 'prop';
 export const fam = t => {
   const s = T[S.sel - 1];
@@ -65,7 +74,7 @@ export const tone = () => {
 };
 export const emph = t => {
   if (S.view == 'prop') return RANK[S.prop].r[t.Z - 1] ?? -1;
-  if (!S.sel) return 1;
+  if (!S.sel || t.Z == S.sel) return 1; // the selected tile keeps its colour, even without data
   if (S.view == 'col') return fam(t) ? 1 : 0.38;
   const v = sim(S.sel, t.Z);
   return v == null ? -1 : v ** tone();
