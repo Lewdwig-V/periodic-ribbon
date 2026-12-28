@@ -92,11 +92,10 @@ const HOOK = (() => {
     };
   return close(run(...solve([0.16, 0.88], (a, b) => run(a, b)[BN])), TAU + LEAVE, 0);
 })();
-// The arch, for Nested loops, where they are all on the same side and have to lie along the spine. Its proportions follow a photograph of Hyperia, side on: a round
-// top, legs near enough upright, and taller than it is wide. The real one's legs land well apart, but here both ends meet, so the base has to fit under the dome.
-// That makes the pull-up the tightest part. The parabola over the top covers slopes up to STEEP, and its curvature there is held until the leg, easing off over EASE.
-// FOOT is the length of the pull-up, a clothoid whose curvature climbs from 0 at the spine and lets go over the last RISE of it.
-// The top is as tight as makes the loop close
+// The arch, for Nested loops, where they are all on the same side and have to lie along the spine: a round top, legs near enough upright, and a little taller than it
+// is wide. Both ends meet, so the base has to fit under the dome, which makes the pull-up the tightest part. The parabola over the top covers slopes up to STEEP,
+// and its curvature there is held until the leg, easing off over EASE. FOOT is the length of the pull-up, a clothoid whose curvature climbs from 0 at the spine
+// and lets go over the last RISE of it. The top is as tight as makes the loop close
 const STEEP = Math.PI / 6,
   EASE = 0.05,
   FOOT = 0.21,

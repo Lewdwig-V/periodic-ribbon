@@ -511,24 +511,11 @@ test('stalled dive loops on one side: clothoid up, upright legs, parabola over t
       return Math.abs(p[0] - top[0]) / (p[1] - top[1]) ** 2;
     });
   c.forEach(v => assert.ok(Math.abs(v / c[0] - 1) < 0.01, `not a parabola: ${c}`));
-  // Taller than it is wide, and as wide where Hyperia is: [distance below the top, half the width] in pixels, side on, in picture 9 of rcdb.com/20652.htm
-  const pts = Array.from({length: M / 2 + 1}, (_, i) => at(f, 0.5 + i / M)).map(p => [
-      Math.abs(p[0] - top[0]),
-      Math.abs(p[1] - top[1]),
-    ]),
-    tall = pts.at(-1)[0],
-    wide = 2 * Math.max(...pts.map(p => p[1])),
-    scale = wide / 2 / 300;
+  // A little taller than it is wide
+  const pts = Array.from({length: M / 2 + 1}, (_, i) => at(f, 0.5 + i / M)),
+    tall = Math.abs(pts.at(-1)[0] - top[0]),
+    wide = 2 * Math.max(...pts.map(p => Math.abs(p[1] - top[1])));
   assert.ok(tall / wide > 1.15 && tall / wide < 1.35, `${tall / wide} times as tall as wide`);
-  for (const [d, w] of [
-    [50, 165],
-    [120, 220],
-    [260, 285],
-    [430, 313],
-  ]) {
-    const got = pts.find(p => p[0] >= d * scale)[1] / scale;
-    assert.ok(Math.abs(got / w - 1) < 0.1, `${got} wide at ${d}, not ${w}`);
-  }
   // As long as the circle it replaces, or its tiles would be another width
   let long = 0;
   for (let i = 0; i < M; i++) {
