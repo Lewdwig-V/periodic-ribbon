@@ -35,7 +35,7 @@ font.onload = () =>
 document.head.append(font);
 // Like any arcade machine it starts itself, but only if the page has been left alone since it loaded and motion is welcome
 const wait = setTimeout(() => {
-  if (!document.hidden && !calm.matches) play();
+  if (!document.hidden && !calm.matches) play(false);
 }, 45e3);
 for (const k of ['pointerdown', 'keydown', 'wheel'])
   addEventListener(k, () => clearTimeout(wait), {once: true, capture: true, passive: true});

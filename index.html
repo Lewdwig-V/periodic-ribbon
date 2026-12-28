@@ -2119,8 +2119,13 @@ footer.links a {
     if (show.on)
       show.v = blend(
         show.from,
-        tour(show.sel ? LOOP - SHOTS[5][0] + 2 * CUT + Math.max(0, show.t - 2) : show.t + CUT, show.az, W / Hh, show.at),
-        Math.min(1, show.t / (show.sel ? 2 : 1.6))
+        tour(
+          show.board ? LOOP - SHOTS[5][0] + 2 * CUT + Math.max(0, show.t - 2) : show.t + CUT,
+          show.az,
+          W / Hh,
+          show.at
+        ),
+        Math.min(1, show.t / (show.board ? 2 : 1.6))
       );
     else if (show.t < 0.7) show.v = blend(show.from, own(), show.t / 0.7);
     else {
@@ -2139,7 +2144,7 @@ footer.links a {
     queue = [...queue.slice(1), queue[0]];
     return queue[0];
   };
-  function play() {
+  function play(board = true) {
     if (!gl || show?.on) return;
     cancelAnimationFrame(an);
     const from2 = show?.v || own();
@@ -2147,7 +2152,7 @@ footer.links a {
     S.zoom = 1;
     S.px = S.py = 0;
     $("msg").textContent = "";
-    show = { on: true, t: 0, from: from2, az: from2.az - SPIN * CUT, sel: S.sel, at: S.sel || (nextDoor(), queue) };
+    show = { on: true, t: 0, from: from2, az: from2.az - SPIN * CUT, board, at: S.sel || (nextDoor(), queue) };
     air().ride(S.sel || queue[0]);
     lbl();
     show.f = requestAnimationFrame(roll);
@@ -2171,7 +2176,7 @@ footer.links a {
     lbl();
   }
   $("demo").onclick = () => stop() || play();
-  $("board").onclick = play;
+  $("board").onclick = () => play();
   document.addEventListener("keydown", (e) => {
     if (e.key == "Escape") stop();
   });
@@ -3375,7 +3380,7 @@ footer.links a {
   });
   document.head.append(font);
   var wait = setTimeout(() => {
-    if (!document.hidden && !calm.matches) play();
+    if (!document.hidden && !calm.matches) play(false);
   }, 45e3);
   for (const k of ["pointerdown", "keydown", "wheel"])
     addEventListener(k, () => clearTimeout(wait), { once: true, capture: true, passive: true });

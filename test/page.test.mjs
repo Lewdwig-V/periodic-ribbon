@@ -1055,8 +1055,13 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
 
   test('a tap during the ride takes the tile that is passing, and lands where it shows', async () => {
     const p = await open(1366, 800, {motion: true});
+    // The introduction promises a roller coaster, so with nothing selected it boards in seconds too, not after the rest of the show
+    await p.click('#board');
+    await p.until('it to be aboard', () => PT.flight()?.ip > 0);
+    await p.key('body', 'Escape');
+    await p.until('landing', () => !PT.flight());
     await p.click('#map [data-z="60"]');
-    await p.click('#board'); // the way in from the introduction
+    await p.click('#demo');
     await sleep(4000); // aboard, with the ribbon close by
     // Taps the tile nearest to the eye, in one go because the view is moving. Where it is on screen is worked out as the shader does it
     const Z = await p.run(() => {
