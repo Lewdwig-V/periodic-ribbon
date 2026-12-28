@@ -9,6 +9,11 @@ export const ease = k => {
     k = Math.min(1, Math.max(0, k));
     return k * k * (3 - 2 * k);
   },
+  // The same with a gentler start and finish
+  soft = k => {
+    k = Math.min(1, Math.max(0, k));
+    return k * k * k * (k * (6 * k - 15) + 10);
+  },
   turn = q => q - TAU * Math.round(q / TAU);
 // Closing in from a view without perspective, it lines up first and then comes straight in. Leaving, it backs straight out before turning. t runs 0 to 1
 // Both ends may be turning, so it takes the shorter way round as they stood at the start and follows the angle from there. since: earlier [a, b] pairs
@@ -108,13 +113,15 @@ export function air() {
 export const RIDE = 36,
   FAST = 3, // tiles a second at the spine, under gravity
   BRAKE = 4, // tiles a second, each second
+  ROLL = 1.5, // seconds for a quarter of a roll
   SEAT = 0.35,
   SQUEEZE = 0.1,
   unit = v => {
     const l = Math.hypot(...v);
     return v.map(q => q / l);
   },
-  mix = (a, b, k) => a.map((q, i) => q + (b[i] - q) * k);
+  mix = (a, b, k) => a.map((q, i) => q + (b[i] - q) * k),
+  cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const seen = ({e, f, up}) => {
   const d = unit(f.map(q => -q)),
     az = Math.atan2(d[1], d[0]),
@@ -190,7 +197,6 @@ function course(Z0, other) {
     curl: g.line ? 0 : Math.sign(g.shape[4]),
     tight: !g.line && g.shape[2] < 0.5,
     big: !g.line && g.id != 'ring' && g.n > 5 && Math.abs(g.shape[4]) > 3.2,
-    w: 0.27 * g.n,
     stall: !!g.cv,
   }));
   // Everything on stalled dive loops is pulled towards the axis, just as hard at any distance, so the train slows as it climbs a loop and dives back faster.
@@ -207,19 +213,21 @@ function course(Z0, other) {
       t = way(x),
       l = Math.hypot(t[0], t[1]),
       n = [-t[1] / l, t[0] / l, 0],
+      // y is tiles past the middle. A quarter of a turn on the way in, a slow lean while it hangs there, and another quarter on the way out
       turned = (c, y) =>
-        c.gap
-          ? Math.PI * ease((y + 1) / 2)
-          : c.stall
-            ? Math.PI * (0.47 * ease((y + 1) / 0.45) + 0.06 * ease((y + 0.55) / 1.1) + 0.47 * ease((y - 0.55) / 0.45))
-            : Math.PI * (0.36 * ease((y + 1) / 0.6) + 0.28 * ease((y + 0.7) / 1.4) + 0.36 * ease((y - 0.4) / 0.6));
+        Math.PI *
+        (c.gap
+          ? soft((y + c.a) / (c.a + c.b))
+          : 0.47 * soft((y + c.a) / c.quarter) +
+            0.06 * soft((y + c.a) / (c.a + c.b)) +
+            0.47 * soft((y - c.b) / c.quarter + 1));
     // Across a gap there is no edge to go under, so it rolls upright and stays level
     let th = 0,
       over = false;
     for (const c of flips) {
-      const y = (q * (x - c.x)) / c.w;
+      const y = q * (x - c.x);
       th += turned(c, y);
-      if (c.gap && Math.abs(y) < 1) over = true;
+      if (c.gap && Math.abs(y) < c.a) over = true;
     }
     const m = side * Math.cos(th),
       v = Math.abs(Math.sin(th)) * (over ? 1 : -1),
@@ -229,6 +237,7 @@ function course(Z0, other) {
       f: unit(t.map((c, i) => q * c - 0.3 * up[i])),
       up,
       m,
+      over,
     };
   };
   // Clear lines of sight to the ribbon at x, on the face given, squarest first. The eye is brought to dist from it
@@ -263,19 +272,36 @@ function course(Z0, other) {
   };
   const face = v => v && {e: v.e, f: v.d.map(c => -c), up: [0, 0, 1]};
   // Choose where to change faces, stretch by stretch, preferring to: under the ribbon at the far side of a big loop, or across a gap. A dead end depends
-  // only on where it is and which face it is on, so each is tried once. If nothing gets all the way, keep whatever got furthest
+  // only on where it starts and which face it is on, so each is tried once. If nothing gets all the way, keep whatever got furthest
   const reach = q > 0 ? Math.min(last, x0 + 80) : Math.max(0.4, x0 - 80),
     turns = [
-      ...arcs.filter(a => a.big && q * (a.x - x0) > a.w + 0.6 && q * (reach - a.x) > a.w),
-      ...hop.filter(o => q * (o.x - x0) > 0 && q * (reach - o.x) > o.w).map(o => ({x: o.x, w: o.w, gap: true})),
+      // On a loop it rolls from a tiles before the far side to b tiles after it. A quarter of a turn takes about ROLL seconds and starts as early as that needs. With too
+      // little room to hang there in between, it is all one roll. It takes a shorter stretch where walls are in the way, but never so short that it would snap
+      ...arcs
+        .filter(a => a.big)
+        .map(({x, g}) => {
+          const quarter = ROLL * pace(x - q * 0.3 * g.n),
+            most = Math.min(0.48 * g.n, 0.17 * g.n + quarter);
+          return {
+            x,
+            ways: [1, 0.85, 0.7]
+              .map(k => ({x, a: Math.min(k * most, q * (x - x0) - 0.6), b: Math.min(k * most, q * (reach - x))}))
+              .filter(c => Math.min(c.a, c.b) > 0.3 * quarter && c.a + c.b > 1.15 * quarter)
+              .map(c => ({...c, quarter: c.a + c.b < 2 * quarter ? c.a + c.b : quarter})),
+          };
+        })
+        .filter(c => c.ways.length),
+      ...hop
+        .filter(o => q * (o.x - x0) > 0 && q * (reach - o.x) > o.w)
+        .map(o => ({x: o.x, gap: o.w, ways: [{x: o.x, a: o.w, b: o.w, gap: true}]})),
     ].sort((a, b) => q * (a.x - b.x));
   const tight = arcs.filter(a => a.tight),
     plan = start => {
       let best = {far: 0};
       const dead = new Set();
-      // Rides from a to b. Returns false at the first squeeze, or on the inside of a loop too small for it
-      const run = (a, b, side, flips, now) => {
-        for (let x = a; q * (b - x) >= 0; x += q * 0.1) {
+      // Rides from a to b. Returns false at the first squeeze, or on the inside of a loop too small for it. Walls slip past quickly at a gap, so there it looks closer
+      const run = (a, b, side, flips, now, step = 0.1) => {
+        for (let x = a; q * (b - x) >= 0; x += q * step) {
           const t = now && tight.find(o => x > o.a + 0.2 && x < o.b - 0.2);
           if (room(rider(x, side, flips).e) < SQUEEZE || (t && now != -t.curl)) return false;
           if (q * (x - x0) > best.far) best = {far: q * (x - x0), side, flips};
@@ -284,19 +310,24 @@ function course(Z0, other) {
       };
       const go = (i, now, flips, from) => {
         const c = turns[i],
-          to = c ? c.x - q * c.w : reach;
-        if (dead.has(i + ',' + now) || !run(from, to, start, flips, now)) {
-          dead.add(i + ',' + now);
-          return false;
-        }
-        if (!c) return true;
-        for (const f of [true, false])
+          here = [i, now, from.toFixed(1)].join();
+        if (dead.has(here)) return false;
+        if (!c) return run(from, reach, start, flips, now);
+        for (const o of c.ways) {
+          const [a, b] = [c.x - q * o.a, c.x + q * o.b];
           if (
-            run(to, c.x + q * c.w, start, f ? [...flips, c] : flips, f ? 0 : now) &&
-            go(i + 1, f ? -now : now, f ? [...flips, c] : flips, c.x + q * c.w)
+            q * (a - from) >= 0 &&
+            run(from, a, start, flips, now) &&
+            run(a, b, start, [...flips, o], 0, o.gap ? 0.03 : 0.1) &&
+            go(i + 1, -now, [...flips, o], b)
           )
             return true;
-        dead.add(i + ',' + now);
+        }
+        // Or stay on this face
+        const [a, b] = [-1, 1].map(s => c.x + s * q * (c.gap || 0));
+        if (run(from, a, start, flips, now) && run(a, b, start, flips, now, 0.03) && go(i + 1, now, flips, b))
+          return true;
+        dead.add(here);
         return false;
       };
       go(0, start, [], x0);
@@ -324,14 +355,16 @@ function course(Z0, other) {
         dt.push(
           Math.max(
             Math.hypot(...n.e.map((c, i) => c - r.e[i])) / pace(x),
-            swing(r.f, n.f) / (heavy ? 3.4 : 2.6),
-            swing(r.up, n.up) / 3.5,
+            Math.hypot(
+              swing(r.f, n.f) / (heavy ? 3.4 : 2.6),
+              Math.asin(Math.min(1, Math.abs(dot(n.up, cross(r.f, r.up))))) / (n.over ? 1.7 : 2.4),
+            ),
           ),
         );
         xs.push(x);
         r = n;
       }
-      if (heavy) {
+      {
         // It takes a while to brake for a bend, and to get going again after it
         const calm = (i, j) => (dt[i] = Math.max(dt[i], 0.1 / Math.sqrt((0.1 / dt[j]) ** 2 + 0.2 * BRAKE)));
         for (let i = dt.length - 2; i >= 0; i--) calm(i, i + 1);
@@ -339,16 +372,18 @@ function course(Z0, other) {
       }
       for (const d of dt) if (ts.at(-1) < RIDE - 2.2) ts.push(ts.at(-1) + d);
       xs.length = ts.length;
-      // Leave as late as there is a clear way off
-      for (let i = xs.length - 1, left = 6; i > 12 && left; i -= 4) {
+      // Leave as late as there is a clear way off, looking further back each time
+      for (let i = xs.length - 1, left = 10, back = 4; i > 12 && left; i -= back) {
         const r = rider(xs[i], side, flips),
           v = Math.abs(r.m) > 0.97 && lines(xs[i], Math.sign(r.m), 2, 1)[0];
         if (!v) continue;
         left--;
+        back += 3;
         const off = {i, v};
         const total = ts[off.i],
           B = face(off.v);
-        for (const on of board[side]) {
+        // It pulls away over 2 seconds, or 4 where the ribbon turns away too sharply for that, as it can from an s loop
+        for (const [on, away] of [2, 4].flatMap(s => board[side].map(on => [on, s]))) {
           const A = face(on);
           const when = t => {
             let a = 0,
@@ -360,13 +395,15 @@ function course(Z0, other) {
             }
             return xs[a] + (xs[b] - xs[a]) * Math.min(1, Math.max(0, (t - ts[a]) / (ts[b] - ts[a])));
           };
-          // k is seconds since boarding. Eases away, holds speed, eases to a stop
-          const span = Math.min(RIDE, Math.max(6, total + 2)),
+          // k is seconds since boarding. Eases away, holds speed, eases to a stop over 2 seconds
+          const span = Math.min(RIDE, Math.max(6, total + 1 + away / 2)),
             pose = k => {
               const c = Math.min(1, Math.max(0, k / span)),
+                y = away / span,
                 z = 2 / span,
-                f = c < z ? (c * c) / 2 / z : c > 1 - z ? 1 - z - (1 - c) ** 2 / 2 / z : c - z / 2,
-                r = rider(when((total * f) / (1 - z)), side, flips);
+                all = 1 - (y + z) / 2,
+                f = c < y ? (c * c) / 2 / y : c > 1 - z ? all - (1 - c) ** 2 / 2 / z : c - y / 2,
+                r = rider(when((total * f) / all), side, flips);
               const a = ease(k / 2.2),
                 b = ease((k - span + 2.2) / 2.2),
                 to = (P, Q, k) => ({e: mix(P.e, Q.e, k), f: mix(P.f, Q.f, k), up: unit(mix(P.up, Q.up, k))});

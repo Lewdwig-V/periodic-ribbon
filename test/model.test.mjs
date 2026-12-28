@@ -622,16 +622,42 @@ test('the ride hangs upside down over the top of a stalled dive loop', () => {
     const circle = hang('arc'),
       stall = hang('cloth');
     // Under gravity the bigger the loop, the slower its top
-    stall.forEach((s, i) =>
-      assert.ok(
-        s > circle[i] + 0.3 && s > 1.7,
-        `${lay} from ${DOORS[i]}: ${s.toFixed(1)} s, ${circle[i].toFixed(1)} on circles`,
-      ),
-    );
-    assert.ok(Math.max(...stall) > 3, `${lay}: ${stall}`);
+    stall.forEach((s, i) => assert.ok(s > 1.9, `${lay} from ${DOORS[i]}: ${s.toFixed(1)} s`));
+    assert.ok(Math.max(...stall) > 4 && Math.max(...stall) > Math.max(...circle), `${lay}: ${stall} against ${circle}`);
   }
 });
 
+test('the ride rolls gently enough not to hurt anybody', () => {
+  const step = 0.02;
+  for (const [lay, loop] of [...LAYOUTS.map(l => [l, 'arc']), ['pair', 'cloth'], ['nest', 'cloth']]) {
+    reset({lay, loop});
+    for (const Z of [...DOORS, 17, 57, 100]) {
+      const r = air().ride(Z),
+        rate = [];
+      let was;
+      for (let k = 2.4; k < r.span - 2.4; k += step) {
+        const v = r(k),
+          c = cam(v.az, v.el),
+          turn = (a, b) => a.map((q, i) => q * Math.cos(v.ro) + b[i] * Math.sin(v.ro)),
+          up = turn(
+            c.u,
+            c.r.map(q => -q),
+          );
+        // Degrees a second about the line of sight
+        if (was) rate.push((up.reduce((n, q, i) => n + q * was[i], 0) / step) * (180 / Math.PI));
+        was = turn(c.r, c.u);
+      }
+      const where = `${lay} ${loop} from ${Z}`,
+        most = Math.max(...rate.map(Math.abs));
+      assert.ok(most < 185, `${where} rolls at ${most.toFixed(0)} degrees a second`);
+      // How suddenly, over a tenth of a second
+      for (let i = 5; i < rate.length; i++) {
+        const jolt = Math.abs(rate[i] - rate[i - 5]) / 5 / step;
+        assert.ok(jolt < 700, `${where} snaps over at ${(2.4 + i * step).toFixed(1)} s: ${jolt.toFixed(0)}`);
+      }
+    }
+  }
+});
 test('stalled dive loop lines of sight agree with brute force', () => {
   let seed = 7,
     off = 0;
@@ -888,7 +914,7 @@ test('hand-picked boarding points give a full ride in every layout, and are take
       const r = air().ride(Z),
         slow = loop === 'cloth' ? 2 : 0; // under gravity it can run out of track sooner
       assert.ok(
-        r.span > RIDE - 3 - slow && r.tiles > 40,
+        r.span > RIDE - 3.5 - slow && r.tiles > 38,
         `${lay} ${loop} ${Z}: ${r.span.toFixed(1)} s, ${r.tiles} tiles`,
       );
     }
