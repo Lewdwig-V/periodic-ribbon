@@ -15,7 +15,7 @@ export const D = {
   prop: 'en',
   cmp: 0,
   src: 'xtal',
-  open: ['colour'],
+  open: ['flat', 'colour'],
 };
 export const S = {...D};
 export const LAY = {

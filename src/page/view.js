@@ -40,10 +40,13 @@ const ramp = () =>
       ];
 export const css = c => `rgb(${c.map(v => Math.round(v * 255))})`,
   mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t),
-  rampAt = v => {
+  rampRgb = v => {
     const m = ramp();
-    return css(v < 0.5 ? mixc(m[0], m[1], v * 2) : mixc(m[1], m[2], v * 2 - 1));
-  };
+    return v < 0.5 ? mixc(m[0], m[1], v * 2) : mixc(m[1], m[2], v * 2 - 1);
+  },
+  rampAt = v => css(rampRgb(v)),
+  // Black or white, whichever has more contrast with a colour: at least 4.5 to 1
+  onTop = c => (0.2126 * c[0] ** 2.2 + 0.7152 * c[1] ** 2.2 + 0.0722 * c[2] ** 2.2 > 0.18 ? '#000' : '#fff');
 // Second element of a comparison: the one chosen, or else the closest. It is outlined only when chosen or when the ribbon shows closeness
 export const nearest = f => {
   let z = 0,
@@ -64,7 +67,7 @@ export const partner = () =>
       ? S.cmp
       : nearest(S.view == 'pet' ? pettifor : alike) || nearest(pettifor);
 export const cmpZ = () => (colv() ? S.cmp : rel.length ? partner() : 0);
-const hexbg = () => {
+export const hexbg = () => {
   const c = getComputedStyle(document.body)
     .backgroundColor.match(/[\d.]+/g)
     .map(Number);

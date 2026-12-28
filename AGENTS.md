@@ -72,7 +72,7 @@ GitHub runs `node --test` and the data check on every pull request and on `main`
 
 `parts()` gives five squared gaps, `gaps()` folds them into the three weighted axes, and `alike()` turns the weighted sum into a percentile over all comparable pairs. `pettifor()` does the same for distance along his scale. `sim()` picks between them by `S.view`, so use `alike()` or `pettifor()` directly when the answer mustn't depend on the current view. Scores are `null` past Z=103 or where data is missing. `emph()`/`tone()` change displayed brightness only.
 
-### Attract mode and video
+### The ride (`attract.js`) and video
 
 A view is `{az,el,ro,o,ip,hf}`, and `tour(t,...)` and `clip()` are pure functions of time, which is what lets video be rendered frame by frame. `course()` plans a ride along the ribbon that keeps clear of it. Tests fly every layout, so a geometry change can fail a ride test.
 

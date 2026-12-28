@@ -196,23 +196,28 @@ async function open(width, height, {motion = false, url = PAGE.href, stall} = {}
 }
 
 // Where a tile's centre is on screen, worked out from the view rather than taken from the page's own drawing code
-const spot = (p, Z) =>
-  p.run(Z => {
-    const {S, T, at, cam, track} = PT,
-      box = document.querySelector('#c').getBoundingClientRect(),
-      t = T[Z - 1],
-      v = cam(S.az, S.el);
-    const all = track().flatMap(g => Array.from({length: 25}, (_, i) => at(g, i / 24))),
-      mid = k => (Math.min(...all.map(q => q[k])) + Math.max(...all.map(q => q[k]))) / 2;
-    const o = [mid(0), mid(1), Math.min(...all.map(q => q[2])) / 2],
-      out = all.map(q => [Math.hypot(q[0] - o[0], q[1] - o[1]), Math.abs(q[2] - o[2])]);
-    const tall = Math.max(...out.map(([r, h]) => (h + S.h / 2) * Math.cos(S.el) + r * Math.abs(Math.sin(S.el)))) + 0.15,
-      wide = Math.max(...out.map(q => q[0])) + 0.5;
-    const k = Math.min(box.height / 2 / tall, box.width / 2 / wide) * S.zoom,
-      q = at(t.g, (t.i + 0.5) / t.g.n).map((c, i) => c - o[i]),
-      dot = a => a[0] * q[0] + a[1] * q[1] + a[2] * q[2];
-    return [box.left + box.width / 2 + S.px + dot(v.r) * k, box.top + box.height / 2 + S.py - dot(v.u) * k];
-  }, Z);
+const spot = (p, Z, up = 0) =>
+  p.run(
+    (Z, up) => {
+      const {S, T, at, cam, track} = PT,
+        box = document.querySelector('#c').getBoundingClientRect(),
+        t = T[Z - 1],
+        v = cam(S.az, S.el);
+      const all = track().flatMap(g => Array.from({length: 25}, (_, i) => at(g, i / 24))),
+        mid = k => (Math.min(...all.map(q => q[k])) + Math.max(...all.map(q => q[k]))) / 2;
+      const o = [mid(0), mid(1), Math.min(...all.map(q => q[2])) / 2],
+        out = all.map(q => [Math.hypot(q[0] - o[0], q[1] - o[1]), Math.abs(q[2] - o[2])]);
+      const tall =
+          Math.max(...out.map(([r, h]) => (h + S.h / 2) * Math.cos(S.el) + r * Math.abs(Math.sin(S.el)))) + 0.15,
+        wide = Math.max(...out.map(q => q[0])) + 0.5;
+      const k = Math.min(box.height / 2 / tall, box.width / 2 / wide) * S.zoom,
+        q = at(t.g, (t.i + 0.5) / t.g.n).map((c, i) => c - o[i] + (i == 2 && (up * S.h) / 2)),
+        dot = a => a[0] * q[0] + a[1] * q[1] + a[2] * q[2];
+      return [box.left + box.width / 2 + S.px + dot(v.r) * k, box.top + box.height / 2 + S.py - dot(v.u) * k];
+    },
+    Z,
+    up,
+  );
 // How many pixels show each block's colour
 const colours = p =>
   p.run(async () => {
@@ -285,22 +290,24 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
       assert.ok(r.wide <= r.view, `${w}: scrolls sideways`);
       return {...r, columns: new Set(r.panes).size};
     };
-    const [phone, tablet, laptop, desk, ultra] = await Promise.all(
+    const [phone, enlarged, tablet, laptop, desk, ultra] = await Promise.all(
       [
         [390, 844],
+        [720, 390], // a 1440 by 780 window with the browser at 200%
         [820, 1180],
         [1366, 650],
         [1920, 950],
         [3440, 1300],
       ].map(q => look(...q)),
     );
-    for (const r of [phone, tablet]) assert.ok(r.side.top > r.main.bottom && r.columns === 1);
+    for (const r of [phone, enlarged, tablet]) assert.ok(r.side.top > r.main.bottom && r.columns === 1);
     near(phone.stage.height, 0.6 * 844, 1);
+    near(enlarged.stage.height, 0.9 * 390, 1);
     near(tablet.stage.height, 620, 1);
     assert.ok(laptop.side.left > laptop.main.right && laptop.columns === 1);
     for (const r of [desk, ultra]) {
       assert.ok(r.side.left > r.main.right && r.columns === 2);
-      assert.ok(r.panes[1] < r.panes[2]);
+      assert.ok(r.panes[2] < r.panes[3]);
       assert.equal(r.info.left, r.panes[0]);
     }
     assert.ok(desk.main.bottom <= 950 && ultra.main.bottom <= 1300, 'controls stay in the window');
@@ -455,6 +462,107 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.fingers([[150, 400]], [[250, 420]]);
     assert.equal(await scrolled(), 0);
     near((await p.state()).az, a.az - 100 * 0.009);
+    await p.close();
+  });
+
+  test('touch: a swipe across the mix or a slider scrolls the page and changes nothing', async () => {
+    const p = await open(390, 664),
+      rest = () =>
+        p.run(async () => {
+          for (let y; y !== scrollY; ) {
+            y = scrollY;
+            await new Promise(r => setTimeout(r, 150));
+          }
+        }),
+      // Opens a section, puts something in it 400 pixels down the window, and gives its middle
+      show = (sec, q) =>
+        p.run(
+          (sec, q) => {
+            document.querySelector(sec).open = true;
+            const e = document.querySelector(q);
+            scrollTo(0, 0);
+            scrollTo(0, e.getBoundingClientRect().top - 400);
+            const b = e.getBoundingClientRect();
+            return [b.left + b.width / 2, b.top + b.height / 2, scrollY];
+          },
+          sec,
+          q,
+        ),
+      shape = () => p.run(() => [PT.S.H, PT.S.h, ...PT.S.w]);
+    const was = await shape();
+    for (const [sec, q, dx] of [
+      ['#s-mix', '#tri', -50],
+      ['#s-shape', '#H', 90],
+      ['#s-shape', '#h', -90],
+    ]) {
+      const [x, y, from] = await show(sec, q);
+      await p.fingers([[x + dx, y + 20]], [[x + dx, y - 200]]);
+      await p.until(q + ' to scroll by', from => Math.abs(scrollY - from) > 50, from);
+      await rest();
+      assert.deepEqual(await shape(), was, q);
+    }
+    // A tap still places the dot, and the dot can still be dragged, up and down too
+    let [x, y] = await show('#s-mix', '#tri');
+    await p.fingers([[x, y - 80]], [[x, y - 80]]);
+    await p.until('the dot to move', w => PT.S.w[0] > w + 0.1, was[2]);
+    const dot = await p.run(() => {
+      const b = document.querySelector('#knob').getBoundingClientRect();
+      return [b.left + b.width / 2, b.top + b.height / 2];
+    });
+    const top = await p.run(() => scrollY);
+    await p.fingers([dot], [[dot[0], dot[1] + 120]]);
+    const share = (await shape())[2];
+    assert.ok(share > 0.25 && share < 0.45, 'bonding ' + share); // from about 80%
+    assert.equal(await p.run(() => scrollY), top);
+    // So can a slider
+    [x, y] = await show('#s-shape', '#H');
+    await p.fingers([[x, y]], [[x + 100, y]]);
+    assert.ok((await shape())[0] > was[0]);
+    await p.close();
+  });
+
+  test('zoom buttons keep the selected tile where it is, and the name tells when it is out of sight', async () => {
+    const p = await open(1366, 800);
+    await p.click('#map [data-z="79"]');
+    const from = await spot(p, 79);
+    for (const q of ['#zin', '#zin', '#zin', '#zout']) {
+      await p.click(q);
+      (await spot(p, 79)).forEach((v, i) => near(v, from[i], 1));
+    }
+    near((await p.state()).zoom, 1.4 ** 2);
+    assert.equal(await p.text('#lost'), '');
+    await p.run(() => {
+      while ((PT.score(PT.S.az, PT.S.el), PT.T[78].vis)) PT.S.az += 0.1;
+    });
+    await p.click('#zout');
+    await p.until('the note', () => document.querySelector('#lost').textContent === 'Gold is out of sight from here.');
+    await p.close();
+  });
+
+  test('a tap just off the ribbon takes the tile beside it, and one well off clears the selection', async () => {
+    const p = await open(1366, 800),
+      [x, y] = await spot(p, 1, 1); // the top edge of hydrogen, which is the top of the ribbon
+    await p.drag([x, y - 8], [x, y - 8]);
+    assert.equal((await p.state()).sel, 1);
+    await p.drag([x + 100, y], [x + 100, y]);
+    assert.equal((await p.state()).sel, 0);
+    await p.close();
+  });
+
+  test('the flat table is the school table, with its symbols', async () => {
+    const p = await open(1366, 800);
+    await p.run(() => {
+      document.querySelector('#s-flat').open = true;
+    });
+    const at = await p.run(() => {
+      const box = z => document.querySelector(`#map [data-z="${z}"]`).getBoundingClientRect(),
+        w = box(1).width + 1;
+      return Object.fromEntries(
+        [1, 2, 4, 5, 10, 21, 30, 57, 70, 71, 118].map(z => [z, Math.round((box(z).left - box(1).left) / w) + 1]),
+      );
+    });
+    assert.deepEqual(at, {1: 1, 2: 18, 4: 2, 5: 13, 10: 18, 21: 3, 30: 12, 57: 3, 70: 16, 71: 3, 118: 18});
+    assert.equal(await p.text('#map [data-z="79"]'), 'Au');
     await p.close();
   });
 
@@ -623,7 +731,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     // Property colours, and an element with no value
     const key = () => p.run(() => document.querySelector('#key').hidden);
     assert.equal(await key(), false);
-    await p.click('#view [data-v="prop"]');
+    await p.click('#more [data-v="prop"]');
     assert.equal(await key(), true); // the block colours aren't in use
     await p.click('#near [data-p="sp"]');
     assert.match(await p.text('#near'), /F: 18\.4 eV\./);
@@ -665,7 +773,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
       await p.choose('#lay', lay);
       assert.equal((await p.state()).lay, lay);
       for (const v of ['sim', 'pet', 'prop', 'col']) {
-        await p.click(`#view [data-v="${v}"]`);
+        await p.click(`[data-k="view"][data-v="${v}"]`);
         assert.equal((await p.state()).view, v);
       }
       await p.until('a count for ' + lay, () => {
@@ -733,7 +841,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.close();
   });
 
-  test('attract mode: rides from the selected element, changes trains, and hands back a usable view', async () => {
+  test('the ride: boards at the selected element, changes trains, and hands back a usable view', async () => {
     const p = await open(1366, 800, {motion: true}),
       moving = () =>
         p.run(async () => {
@@ -746,7 +854,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
           await new Promise(r => setTimeout(r, 300));
           return a !== (await shot());
         });
-    assert.equal(await p.text('#demo'), 'Attract mode');
+    assert.equal(await p.text('#demo'), 'Take a ride');
     assert.equal(await moving(), false);
     await p.click('#map [data-z="60"]');
     assert.equal(await p.text('#demo'), 'Ride from Nd');
@@ -766,6 +874,41 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     const {el, zoom} = await p.state();
     assert.ok(el >= -1.1 && el <= Math.PI / 2 && zoom === 1);
     assert.equal(await moving(), false);
+    await p.close();
+  });
+
+  test('a tap during the ride takes the tile that is passing, and lands where it shows', async () => {
+    const p = await open(1366, 800, {motion: true});
+    await p.click('#map [data-z="60"]');
+    await p.click('#demo');
+    await sleep(4000); // aboard, with the ribbon close by
+    // Taps the tile nearest to the eye, in one go because the view is moving. Where it is on screen is worked out as the shader does it
+    const Z = await p.run(() => {
+      const c = document.querySelector('#c'),
+        box = c.getBoundingClientRect(),
+        v = PT.flight(),
+        {r, u, d} = PT.cam(v.az, v.el),
+        C = Math.cos(v.ro),
+        Z = Math.sin(v.ro),
+        dot = (a, b) => a.reduce((s, q, i) => s + q * b[i], 0);
+      const seen = PT.T.map(t => {
+        const q = PT.at(t.g, (t.i + 0.5) / t.g.n).map((x, i) => x - v.o[i]),
+          w = 1 - dot(q, d) * v.ip,
+          x = (dot(q, r) * C + dot(q, u) * Z) / w / v.hf,
+          y = (dot(q, u) * C - dot(q, r) * Z) / w / v.hf;
+        return {Z: t.Z, w, x: box.left + (box.width + x * box.height) / 2, y: box.top + ((1 - y) * box.height) / 2};
+      }).filter(t => t.w > 0 && t.x > box.left + 60 && t.x < box.right - 60 && t.y > box.top && t.y < box.bottom);
+      const t = seen.sort((a, b) => a.w - b.w)[0],
+        send = type =>
+          c.dispatchEvent(new PointerEvent(type, {pointerId: 9, clientX: t.x, clientY: t.y, bubbles: true}));
+      c.setPointerCapture = () => {}; // refuses a pointer that isn't real
+      send('pointerdown');
+      send('pointerup');
+      return t.Z;
+    });
+    assert.equal((await p.state()).sel, Z);
+    await p.until('landing', () => !PT.flight());
+    await p.until('it to show', Z => PT.T[Z - 1].vis, Z);
     await p.close();
   });
 

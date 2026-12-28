@@ -1,13 +1,11 @@
 import {$} from './dom.js';
 import {colv} from '../model/colour.js';
 import {LAY, S, D} from '../model/state.js';
-import {T} from '../model/elements.js';
-import {score} from '../model/visibility.js';
 import {geom} from '../model/layout.js';
 import {mesh} from './gl.js';
 import {paint} from './view.js';
 import {ui, info, near} from './panels.js';
-import {show, stop, play, an} from './attract.js';
+import {show, stop, play, an, face} from './attract.js';
 
 const GROUPS = [
     ['Signature elements', ['pair', 'conc']],
@@ -32,20 +30,23 @@ export const all = () => {
   mesh();
   paint();
 };
-$('H').oninput = e => {
-  S.H = +e.target.value;
-  all();
-};
-$('h').oninput = e => {
-  S.h = +e.target.value;
-  all();
-};
-for (const i of ['mode', 'loop', 'view'])
+for (const k of ['H', 'h']) {
+  const set = v => {
+    S[k] = v;
+    all();
+  };
+  let was;
+  $(k).oninput = e => set(+e.target.value);
+  $(k).onpointerdown = () => (was = S[k]);
+  // The touch turned out to be a swipe that scrolls the page
+  $(k).onpointercancel = () => set(was);
+}
+for (const i of ['mode', 'loop', 'view', 'more'])
   $(i).onclick = e => {
     const b = e.target.closest('button');
     if (b) {
       S[b.dataset.k] = b.dataset.v;
-      if (i == 'view' && !colv() && !S.sel) S.sel = 3;
+      if (b.dataset.k == 'view' && !colv() && !S.sel) S.sel = 3;
       all();
       $(i).querySelector(`[data-v=${b.dataset.v}]`).focus();
     }
@@ -53,10 +54,7 @@ for (const i of ['mode', 'loop', 'view'])
 $('find').onchange = e => {
   cancelAnimationFrame(an); // a turn towards an earlier choice
   pickZ(+e.target.value);
-  if (!S.sel || show) return;
-  // An element looked up by name may be out of sight
-  score(S.az, S.el);
-  if (!T[S.sel - 1].vis) $('best').click();
+  if (S.sel) face();
 };
 // With nothing selected, forwards starts at hydrogen and back starts at the end
 $('finder').onclick = e => {

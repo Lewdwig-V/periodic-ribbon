@@ -1,18 +1,19 @@
 import {$} from './dom.js';
-import {E, TAU} from '../model/elements.js';
+import {E, T, TAU} from '../model/elements.js';
 import {S} from '../model/state.js';
-import {best} from '../model/visibility.js';
+import {best, score} from '../model/visibility.js';
 import {blend, air} from '../model/ride.js';
 import {tour, LOOP, SHOTS, CUT, DOORS, SPIN} from '../model/tour.js';
 import {cv, gl} from './gl.js';
 import {measure, W, Hh, own, draw, render} from './view.js';
 
 // With an element selected it goes straight to the ride, boarding there. Selecting another on the way changes trains.
-// Attract mode: runs until stopped, then eases back to a view you can use. Layouts, colours and selection can be changed while it flies
+// The ride: runs until stopped, then eases back to a view you can use. Layouts, colours and selection can be changed while it flies
 export const calm = matchMedia('(prefers-reduced-motion:reduce)'),
   lbl = () => {
-    $('demo').textContent = show?.on ? 'Stop' : S.sel ? 'Ride from ' + E[S.sel - 1][0] : 'Attract mode';
+    $('demo').textContent = show?.on ? 'Stop' : S.sel ? 'Ride from ' + E[S.sel - 1][0] : 'Take a ride';
     $('seen').style.visibility = show ? 'hidden' : '';
+    if (show) $('lost').textContent = '';
     $('who').textContent = S.sel && !show ? E[S.sel - 1][1] : '';
   };
 export let show = null;
@@ -112,5 +113,13 @@ $('best').onclick = () => {
     ? ''
     : `${E[S.sel - 1][0]} is blocked from every angle at these settings. Raise H or lower the height under Ribbon shape, or switch layout.`;
   if (m) go(m[1], m[2]);
+};
+// Turns to the selected element if it is out of sight, or lands facing it
+export const face = () => {
+  score(S.az, S.el);
+  if (T[S.sel - 1].vis) return;
+  if (!show) return $('best').click();
+  const m = best();
+  if (m) [, S.az, S.el] = m;
 };
 $('top').onclick = () => go(-Math.PI / 2, TAU / 4);

@@ -12,14 +12,14 @@ export const cam = (az, el) => {
   return {d: [C * c, C * s, K], r: [-s, c, 0], u: [-K * c, -K * s, C]};
 };
 export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-// Ray against every ribbon wall. Blocking test, or the nearest hit when picking
-export function cast(p, d, pick) {
+// Ray against every ribbon wall. Blocking test, or the nearest hit when picking, up to a camera at `eye`
+export function cast(p, d, pick, eye = 1e9) {
   let bt = pick ? -1e9 : 0.02,
     hit = null;
   const a = d[0] * d[0] + d[1] * d[1],
     h = S.h / 2;
   const test = (g, t, u) => {
-    if (t <= bt || u < 0 || u > 1 || Math.abs(p[2] + t * d[2] - g.z + fall(g, u)) >= h) return false;
+    if (t <= bt || t > eye || u < 0 || u > 1 || Math.abs(p[2] + t * d[2] - g.z + fall(g, u)) >= h) return false;
     const e = g.tiles[Math.min(g.n - 1, Math.floor(u * g.n))];
     if (!e) return false;
     if (pick) {
