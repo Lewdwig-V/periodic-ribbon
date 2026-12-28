@@ -32,24 +32,24 @@ Then the show goes on: an orbit, a look straight down, a dolly zoom that stretch
 
 ## Geometry
 
-Each s, p, d and f block is a loop, and every loop touches the same vertical spine. That keeps the atomic numbers in one run and stacks the groups vertically. All tiles are equally wide, so a loop is as big as its block: 2(2l+1) tiles of width *w* make a radius of (2l+1)w/π, in the ratios 1:3:5:7. By default each block drops a quarter of the period pitch H, and the ribbon has to be shorter than that, or its turns collide.
+Each s, p, d and f block is a loop, and every loop touches the same vertical spine. That keeps the atomic numbers in one run and stacks the groups vertically. All tiles are equally wide, so a loop is as long as its block, and circles of 2(2l+1) tiles of width *w* have a radius of (2l+1)w/π, in the ratios 1:3:5:7. By default each block drops a quarter of the period pitch H, and the ribbon has to be shorter than that, or its turns collide.
 
-The loops all meet the spine heading the same way, so any block can follow any other without a kink. It isn't perfectly smooth, though: the curvature jumps where loop sizes change, and the slope can too. If that bothers you, Paired lobes and Nested loops can swap their circles for something smoother. Look under "For chemists", "Ribbon shape".
+Circles all meet the spine heading the same way, so any block can follow any other without a kink. They aren't perfectly smooth, though: the curvature jumps where loop sizes change, and the slope can too. Paired lobes and Nested loops can be drawn with circles or with something smoother, under "For chemists", "Ribbon shape". Paired lobes starts with the smoother kind, because you can read more of it. Nested loops starts with circles, because that's what Janet drew.
 
-The swap is a joke that got out of hand: each loop becomes a stalled dive loop, after the one on [Hyperia](https://rcdb.com/20652.htm) at Thorpe Park. Its curvature climbs from zero at the spine and returns to zero there, so nothing jumps. There are two kinds:
+The smoother kind began as a joke that got out of hand. Each loop is a stalled dive loop, after the one on [Hyperia](https://rcdb.com/20652.htm) at Thorpe Park. Its curvature climbs from zero at the spine and returns to zero there, so nothing jumps. There are two shapes:
 
 - **Teardrops**, where the next loop is on the other side, as it is at 15 of the 18 joins in Paired lobes. The ribbon runs straight across the spine at 35°, like a figure of eight. We worked the shape out as if the ribbon were track and everything were pulled towards the axis, equally hard at any distance. What the riders feel climbs from nothing to 2.2 g in the pull-up, then lets go, and over the top quarter of the loop they are in free fall.
 - **Arches**, where the next loop is on the same side, as it always is in Nested loops. Both loops have to lie along the spine there, and a teardrop can't: a loop that leaves and comes back along the same line has to be as tight in its bottom half as in its top half, whatever the gravity. So the arch has a clothoid pull-up, an upright leg and a round top with a parabola across it, in proportions that follow a side-on photograph of the real one. The price is a pair of bends at the base about 2.4 times as tight as the circle's.
 
-In Paired lobes, s and d share a side, so 1s to 2s, 4s to 3d and 5s to 4d can't cross over. The loops there are half teardrop and half arch, except 1s, which is all arch. On the ride, the train slows as it climbs a loop and is fastest through the spine, and you hang upside down around the top. The chemistry scores stay the same. The best angle in Paired lobes goes from 89 readable tiles to 107, because one loop's flat side now runs on into the next, and in Nested loops it goes from 68 to 74.
+In Paired lobes, s and d share a side, so 1s to 2s, 4s to 3d and 5s to 4d can't cross over. The loops there are half teardrop and half arch, except 1s, which is all arch. On the ride, the train slows as it climbs a loop and is fastest through the spine, and you hang upside down around the top. The chemistry scores stay the same. The best angle in Paired lobes shows 107 readable tiles, against 89 with circles, because one loop's flat side runs on into the next. In Nested loops it shows 74, against 68.
 
 Paired lobes, the layout you start with, curls s and d one way and p and f the other, so at most two loops nest. The price is that the two sides read in opposite directions. Concentric rings centres the loops instead, so distance from the axis tells you the block. Each block holds four more elements than the last, which spaces the rings evenly, 2*w*/π apart. But they never touch, so the ribbon has to jump between them, and the outer ones hide the inner ones.
 
-The other five follow historical designs. Here is how many of the 118 tiles you can read in each of the seven, with H = 2.8 and a ribbon 0.6 tiles high:
+The other five follow historical designs. Here is how many of the 118 tiles you can read in each of the seven, with the loops each one starts with, H = 2.8 and a ribbon 0.6 tiles high:
 
 | Layout | Best angle | Average over a turn, camera 26° up | Stacked similarity | Same, without Bonding |
 |---|---|---|---|---|
-| Paired lobes | 89 | 71 | 85 | 79 |
+| Paired lobes | 107 | 74 | 85 | 79 |
 | Concentric rings | 80 | 67 | 85 | 79 |
 | Figure of eight (Crookes, 1898) | 104 | 76 | 67 | 63 |
 | Family coils (Schaltenbrand, 1920) | 80 | 62 | 86 | 80 |

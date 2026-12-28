@@ -3,7 +3,7 @@ export const D = {
   h: 0.6,
   lay: 'pair',
   mode: 'block',
-  loop: 'arc',
+  loop: '', // the layout's own
   az: 4.45,
   el: 0.3,
   zoom: 1,
@@ -45,7 +45,7 @@ export const LAY = {
   ],
   cro: [
     'Figure of eight (Crookes, 1898)',
-    'Shows the most elements at once, with seven to a lobe. Noble gases and the iron, ruthenium and osmium triads sit at the crossing. Crookes spaced heights by atomic weight; this uses equal steps. The lanthanides, actinides and blanks are our extension.',
+    'Shows the most elements on average as you turn it, with seven to a lobe. Noble gases and the iron, ruthenium and osmium triads sit at the crossing. Crookes spaced heights by atomic weight; this uses equal steps. The lanthanides, actinides and blanks are our extension.',
   ],
 };
 // Its name in the menu, without an element and with one, then what the colours mean with one
@@ -87,4 +87,11 @@ export const LOOPS = {
     'After Hyperia at Thorpe Park. Curvature climbs from zero and returns to zero on every loop, and the slope eases too, so nothing jumps at the joins. Next to a loop on the other side it is a teardrop that crosses the spine: the track of a train pulled towards the axis, in free fall over the top. Next to one on the same side it is an arch. Tiles keep their width and their column. Take the ride, and hang on.',
   ],
 };
-export const bends = () => S.loop == 'cloth' && (S.lay == 'pair' || S.lay == 'nest');
+// Only these two layouts have a choice of loops, and this is what each starts with. Janet drew circles
+const LOOP = {pair: 'cloth', nest: 'arc'};
+export const loops = () => S.loop || LOOP[S.lay] || 'arc';
+export const bends = () => S.lay in LOOP && loops() == 'cloth';
+// Going back to what the layout starts with counts as no choice, so that the other one keeps what it starts with too
+export const setLoops = v => (S.loop = v == LOOP[S.lay] ? '' : v);
+// For the address: the choice, if it makes a difference here
+export const chosen = () => S.lay in LOOP && loops() != LOOP[S.lay] && loops();

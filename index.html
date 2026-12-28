@@ -1120,7 +1120,8 @@ footer.links a {
     h: 0.6,
     lay: "pair",
     mode: "block",
-    loop: "arc",
+    loop: "",
+    // the layout's own
     az: 4.45,
     el: 0.3,
     zoom: 1,
@@ -1162,7 +1163,7 @@ footer.links a {
     ],
     cro: [
       "Figure of eight (Crookes, 1898)",
-      "Shows the most elements at once, with seven to a lobe. Noble gases and the iron, ruthenium and osmium triads sit at the crossing. Crookes spaced heights by atomic weight; this uses equal steps. The lanthanides, actinides and blanks are our extension."
+      "Shows the most elements on average as you turn it, with seven to a lobe. Noble gases and the iron, ruthenium and osmium triads sit at the crossing. Crookes spaced heights by atomic weight; this uses equal steps. The lanthanides, actinides and blanks are our extension."
     ]
   };
   var VIEW = {
@@ -1201,7 +1202,11 @@ footer.links a {
       "After Hyperia at Thorpe Park. Curvature climbs from zero and returns to zero on every loop, and the slope eases too, so nothing jumps at the joins. Next to a loop on the other side it is a teardrop that crosses the spine: the track of a train pulled towards the axis, in free fall over the top. Next to one on the same side it is an arch. Tiles keep their width and their column. Take the ride, and hang on."
     ]
   };
-  var bends = () => S.loop == "cloth" && (S.lay == "pair" || S.lay == "nest");
+  var LOOP = { pair: "cloth", nest: "arc" };
+  var loops = () => S.loop || LOOP[S.lay] || "arc";
+  var bends = () => S.lay in LOOP && loops() == "cloth";
+  var setLoops = (v) => S.loop = v == LOOP[S.lay] ? "" : v;
+  var chosen = () => S.lay in LOOP && loops() != LOOP[S.lay] && loops();
 
   // src/model/layout.js
   var Zt;
@@ -1284,23 +1289,21 @@ footer.links a {
   };
   var ED = [];
   var EU = /* @__PURE__ */ new Map();
-  var ends = (path, d, cv2) => {
+  var aside = (path, d, cv2) => {
     if (ED[0] != d[0] || ED[1] != d[1]) {
       ED = [d[0], d[1]];
       EU = /* @__PURE__ */ new Map();
     }
     if (!EU.has(path)) EU.set(path, {});
     return EU.get(path)[cv2] ??= (() => {
-      const h = (Math.atan2(cv2 * d[0], d[1]) + TAU) % Math.PI;
-      return [h, h + Math.PI].map((h2) => {
-        let a = 0, b = 1;
-        for (let i = 0; i < 22; i++) {
-          const m = (a + b) / 2;
-          if (bend(path, m, 2) < h2) a = m;
-          else b = m;
-        }
-        return a;
-      });
+      const w = new Float64Array(BN + 1);
+      let least = 0, most = 0;
+      for (let i = 0; i <= BN; i++) {
+        w[i] = d[1] * path.rows[i][1] - cv2 * d[0] * path.rows[i][0];
+        if (w[i] < w[least]) least = i;
+        if (w[i] > w[most]) most = i;
+      }
+      return { w, least, most };
     })();
   };
   var bend = (path, u, j) => {
@@ -1813,28 +1816,21 @@ footer.links a {
         if (q3 < 0) continue;
         const r2 = Math.sqrt(q3), z1 = p[2] + (-b2 - r2) / a * d[2], z2 = p[2] + (-b2 + r2) / a * d[2];
         if (Math.max(z1, z2) < g.z - g.drop - h || Math.min(z1, z2) > g.z + h) continue;
-        const X2 = p[1] / n, Y = g.cv * p[0] / n, dx = d[1], dy = g.cv * d[0], off = (u) => dx * (bend(g.path, u, 1) - Y) - dy * (bend(g.path, u, 0) - X2), e = ends(g.path, d, g.cv), f1 = off(e[0]), f2 = off(e[1]);
-        if (f1 * f2 >= 0) continue;
-        for (const k of [0, 1]) {
-          let lo = k ? e[1] : e[0], hi = k ? e[0] + 1 : e[1], fl = k ? f2 : f1, fh = k ? f1 : f2, u;
-          for (let i = 0, was = 0; i < 30; i++) {
-            u = lo + (hi - lo) * fl / (fl - fh);
-            const f = off(u % 1);
-            if (Math.abs(f) < 1e-7) break;
-            if (f * fl > 0) {
-              lo = u;
-              fl = f;
-              if (was == 1) fh /= 2;
-              was = 1;
-            } else {
-              hi = u;
-              fh = f;
-              if (was == 2) fl /= 2;
-              was = 2;
-            }
+        const X2 = p[1] / n, Y = g.cv * p[0] / n, { w, least, most } = aside(g.path, d, g.cv), goal = d[1] * Y - g.cv * d[0] * X2;
+        if (goal <= w[least] || goal >= w[most]) continue;
+        for (const [from2, to] of [
+          [least, most],
+          [most, least]
+        ]) {
+          let lo = from2, hi = to < from2 ? to + BN : to;
+          while (hi - lo > 1) {
+            const m = lo + hi >> 1;
+            if (w[m % BN] < goal == (from2 == least)) lo = m;
+            else hi = m;
           }
-          u %= 1;
-          if (test(g, (dx * (bend(g.path, u, 0) - X2) + dy * (bend(g.path, u, 1) - Y)) * n / a, u) && !pick) return true;
+          lo %= BN;
+          const k = (goal - w[lo]) / (w[lo + 1] - w[lo]), [i, j] = [g.path.rows[lo], g.path.rows[lo + 1]], t = d[1] * (i[0] + (j[0] - i[0]) * k - X2) + g.cv * d[0] * (i[1] + (j[1] - i[1]) * k - Y);
+          if (test(g, t * n / a, (lo + k) / BN) && !pick) return true;
         }
         continue;
       }
@@ -2365,12 +2361,12 @@ footer.links a {
     ]
   ];
   var CUT = 3;
-  var LOOP = SHOTS.reduce((a, s) => a + s[0] - CUT, 0);
+  var LOOP2 = SHOTS.reduce((a, s) => a + s[0] - CUT, 0);
   var DOORS = [1, 6, 26, 68, 79, 92];
-  var SPIN = 2 * TAU / LOOP;
+  var SPIN = 2 * TAU / LOOP2;
   function tour(t, az0, ar, Z) {
-    if (Z?.length) Z = Z[Math.max(0, Math.floor((t - CUT) / LOOP)) % Z.length];
-    let u = t % LOOP, i = 0;
+    if (Z?.length) Z = Z[Math.max(0, Math.floor((t - CUT) / LOOP2)) % Z.length];
+    let u = t % LOOP2, i = 0;
     while (u >= SHOTS[i][0] - CUT) u -= SHOTS[i++][0] - CUT;
     const az = az0 + SPIN * t, shot = (j2, v, z = az) => SHOTS[j2][1](v / SHOTS[j2][0], z, ar, Z), now = shot(i, u);
     if (u >= CUT) return now;
@@ -2383,7 +2379,7 @@ footer.links a {
     );
   }
   function clip(kind, Z, ar, az0 = 0) {
-    if (kind == "show") return { len: LOOP, at: (t) => tour(t + CUT, az0, ar, Z) };
+    if (kind == "show") return { len: LOOP2, at: (t) => tour(t + CUT, az0, ar, Z) };
     const r = air().ride(Z || DOORS[0]);
     if (!r) return null;
     const A = 1, B2 = A + 2.4, C = B2 + r.span + 0.3, len = C + CUT + 0.8, w = TAU / len, home = (t) => far(r(0).az + w * (t - B2), 0.32, 0, ar);
@@ -2415,7 +2411,7 @@ footer.links a {
       show.v = blend(
         show.from,
         tour(
-          show.board ? LOOP - SHOTS[5][0] + 2 * CUT + Math.max(0, show.t - 2) : show.t + CUT,
+          show.board ? LOOP2 - SHOTS[5][0] + 2 * CUT + Math.max(0, show.t - 2) : show.t + CUT,
           show.az,
           W / Hh,
           show.at
@@ -2596,7 +2592,8 @@ footer.links a {
     $(i).onclick = (e) => {
       const b = e.target.closest("button");
       if (b) {
-        S[b.dataset.k] = b.dataset.v;
+        if (i == "loop") setLoops(b.dataset.v);
+        else S.mode = b.dataset.v;
         all();
         $(i).querySelector(`[data-v=${b.dataset.v}]`).focus();
       }
@@ -2839,7 +2836,8 @@ footer.links a {
     const q2 = new URLSearchParams(location.hash.slice(1)), lay = q2.get("layout"), sky = q2.get("background");
     if (Object.hasOwn(LAY, lay)) S.lay = lay;
     if (Object.hasOwn(SKY, sky)) S.sky = sky;
-    if (q2.get("loops") == "stalled") S.loop = "cloth";
+    const loops2 = { stalled: "cloth", circles: "arc" }[q2.get("loops")];
+    if (loops2) setLoops(loops2);
     colourBy(q2.get("colours"));
     S.sel = E.findIndex((e) => e[0] == q2.get("element")) + 1;
     const w = (q2.get("mix") || "").split("-").map(Number), sum2 = w[0] + w[1] + w[2];
@@ -2855,7 +2853,7 @@ footer.links a {
   var hash = (more) => {
     const q2 = new URLSearchParams();
     if (S.lay != D.lay) q2.set("layout", S.lay);
-    if (bends()) q2.set("loops", "stalled");
+    if (chosen()) q2.set("loops", chosen() == "cloth" ? "stalled" : "circles");
     if (S.sel) q2.set("element", E[S.sel - 1][0]);
     if (S.view != D.view) q2.set("colours", colouring());
     if (S.sky != D.sky) q2.set("background", S.sky);
@@ -3169,13 +3167,13 @@ footer.links a {
     $("stage").style.setProperty("--bg", bg || "");
     $("stage").style.setProperty("--line", grid || "");
     $("laynote").textContent = LAY[S.lay][1];
-    for (const [k, M] of [
-      ["mode", MODE],
-      ["loop", LOOPS]
+    for (const [k, M, now] of [
+      ["mode", MODE, S.mode],
+      ["loop", LOOPS, loops()]
     ])
-      $(k).innerHTML = Object.keys(M).map((x) => `<button data-k="${k}" data-v="${x}" aria-pressed="${S[k] == x}">${M[x][0]}</button>`).join("");
+      $(k).innerHTML = Object.keys(M).map((x) => `<button data-v="${x}" aria-pressed="${now == x}">${M[x][0]}</button>`).join("");
     $("modenote").textContent = MODE[S.mode][1];
-    $("loopnote").textContent = LOOPS[S.loop][1];
+    $("loopnote").textContent = LOOPS[loops()][1];
   }
 
   // src/page/view.js

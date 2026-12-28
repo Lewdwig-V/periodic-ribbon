@@ -2,7 +2,7 @@ import {T, TAU} from './elements.js';
 import {sim, shade} from './similarity.js';
 import {colv, fam} from './colour.js';
 import {S} from './state.js';
-import {fall, G, bend, ends, at, frame} from './layout.js';
+import {fall, G, BN, aside, at, frame} from './layout.js';
 
 export const cam = (az, el) => {
   const c = Math.cos(az),
@@ -40,8 +40,8 @@ export function cast(p, d, pick, eye = 1e9) {
       if (test(g, (wx * ey - wy * ex) / D, (wx * d[1] - wy * d[0]) / D) && !pick) return true;
       continue;
     }
-    // Stalled dive loop. Skip it if the ray is above or below it all the way across its bounding circle. It is convex, so distance from
-    // the ray's line peaks at the two points (e) whose heading is parallel to the ray, and changes sign once between them on each side
+    // Stalled dive loop. Skip it if the ray is above or below it all the way across its bounding circle. Otherwise the ray crosses it once on
+    // the way from the row that lies least to its side to the one that lies most, and once on the way back
     if (g.cv) {
       const n = g.n,
         x = p[0] - g.cv * g.path.c * n,
@@ -55,37 +55,25 @@ export function cast(p, d, pick, eye = 1e9) {
       if (Math.max(z1, z2) < g.z - g.drop - h || Math.min(z1, z2) > g.z + h) continue;
       const X = p[1] / n,
         Y = (g.cv * p[0]) / n,
-        dx = d[1],
-        dy = g.cv * d[0],
-        off = u => dx * (bend(g.path, u, 1) - Y) - dy * (bend(g.path, u, 0) - X),
-        e = ends(g.path, d, g.cv),
-        f1 = off(e[0]),
-        f2 = off(e[1]);
-      if (f1 * f2 >= 0) continue;
-      for (const k of [0, 1]) {
-        let lo = k ? e[1] : e[0],
-          hi = k ? e[0] + 1 : e[1],
-          fl = k ? f2 : f1,
-          fh = k ? f1 : f2,
-          u;
-        for (let i = 0, was = 0; i < 30; i++) {
-          u = lo + ((hi - lo) * fl) / (fl - fh);
-          const f = off(u % 1);
-          if (Math.abs(f) < 1e-7) break;
-          if (f * fl > 0) {
-            lo = u;
-            fl = f;
-            if (was == 1) fh /= 2;
-            was = 1;
-          } else {
-            hi = u;
-            fh = f;
-            if (was == 2) fl /= 2;
-            was = 2;
-          }
+        {w, least, most} = aside(g.path, d, g.cv),
+        goal = d[1] * Y - g.cv * d[0] * X;
+      if (goal <= w[least] || goal >= w[most]) continue;
+      for (const [from, to] of [
+        [least, most],
+        [most, least],
+      ]) {
+        let lo = from,
+          hi = to < from ? to + BN : to;
+        while (hi - lo > 1) {
+          const m = (lo + hi) >> 1;
+          if (w[m % BN] < goal == (from == least)) lo = m;
+          else hi = m;
         }
-        u %= 1;
-        if (test(g, ((dx * (bend(g.path, u, 0) - X) + dy * (bend(g.path, u, 1) - Y)) * n) / a, u) && !pick) return true;
+        lo %= BN;
+        const k = (goal - w[lo]) / (w[lo + 1] - w[lo]),
+          [i, j] = [g.path.rows[lo], g.path.rows[lo + 1]],
+          t = d[1] * (i[0] + (j[0] - i[0]) * k - X) + g.cv * d[0] * (i[1] + (j[1] - i[1]) * k - Y);
+        if (test(g, (t * n) / a, (lo + k) / BN) && !pick) return true;
       }
       continue;
     }

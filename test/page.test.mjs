@@ -420,7 +420,8 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
       const from = await spot(p, Z);
       for (const deltaY of [-300, -500, 250]) {
         await wheel(from, deltaY);
-        (await spot(p, Z)).forEach((v, i) => near(v, from[i], 1));
+        // The mouse reports whole pixels, and the half pixel that can cost grows up to 2.3 times by the deepest zoom
+        (await spot(p, Z)).forEach((v, i) => near(v, from[i], 1.2));
       }
       await p.drag(from, from);
       assert.equal((await p.state()).sel, Z);
@@ -538,7 +539,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     assert.deepEqual(await p.state(), a);
     // A drag that starts sideways stays with the ribbon. First let the page come to rest
     await p.run(async () => {
-      for (let y; y !== scrollY; ) {
+      for (let y; y !== scrollY;) {
         y = scrollY;
         await new Promise(r => setTimeout(r, 150));
       }
@@ -554,7 +555,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     const p = await open(390, 664),
       rest = () =>
         p.run(async () => {
-          for (let y; y !== scrollY; ) {
+          for (let y; y !== scrollY;) {
             y = scrollY;
             await new Promise(r => setTimeout(r, 150));
           }
@@ -1401,7 +1402,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.close();
   });
 
-  test('ribbon shape: warns when turns overlap, and offers stalled dive loops', async () => {
+  test('ribbon shape: warns when turns overlap, and offers circles or stalled dive loops', async () => {
     const p = await open(1366, 800),
       slide = (q, v) =>
         p.run(
@@ -1419,16 +1420,29 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     assert.equal(await p.text('#s-shape small'), 'Turns overlap');
     await slide('#H', 6);
     assert.match(await p.text('#clash'), /^Clear/);
-    await p.click('#loop [data-v="cloth"]');
-    assert.equal(await p.run(() => PT.S.loop), 'cloth');
-    // A link takes them along, but only to a layout that has them
-    await p.until('the address', () => location.hash == '#loops=stalled');
+    // Paired lobes starts with stalled dive loops, and Nested loops with Janet's circles. Only a choice that makes a difference goes in the address
+    const pressed = p => p.text('#loop [aria-pressed="true"]');
+    assert.equal(await pressed(p), 'Stalled dive loops');
+    await p.click('#loop [data-v="arc"]');
+    assert.equal(await pressed(p), 'Circles');
+    await p.until('the address', () => location.hash == '#loops=circles');
     await p.click('#next');
     await p.until('the address', () => location.hash && !/loops/.test(location.hash));
+    await p.click('#prev');
+    await p.until('the address', () => location.hash == '#loops=circles');
+    await p.click('#loop [data-v="cloth"]');
+    await p.until('the address', () => !location.hash);
     await p.close();
-    const q = await open(1366, 800, {url: PAGE.href + '#layout=nest&loops=stalled'});
-    assert.deepEqual(await q.run(() => [PT.S.lay, PT.S.loop]), ['nest', 'cloth']);
-    await q.close();
+    for (const [hash, loops] of [
+      ['#layout=nest', 'Circles'],
+      ['#layout=nest&loops=stalled', 'Stalled dive loops'],
+      ['#loops=stalled', 'Stalled dive loops'], // a link from before they came first
+      ['#loops=circles', 'Circles'],
+    ]) {
+      const q = await open(1366, 800, {url: PAGE.href + hash});
+      assert.equal(await pressed(q), loops, hash);
+      await q.close();
+    }
   });
 
   test('backgrounds: text on them can be read, their grids stay quiet, and they need not match the page', async () => {
@@ -1651,7 +1665,12 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
               const b = document.querySelector(q).getBoundingClientRect();
               return [b.left, b.top, b.width, b.height].map(Math.round);
             };
-            return {stage: box('#stage'), canvas: box('#c'), scroll: scrollY, title: document.querySelector('#full').title};
+            return {
+              stage: box('#stage'),
+              canvas: box('#c'),
+              scroll: scrollY,
+              title: document.querySelector('#full').title,
+            };
           });
       await p.run(() => scrollTo(0, 60));
       const before = await look();

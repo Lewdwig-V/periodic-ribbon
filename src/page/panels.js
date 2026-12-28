@@ -22,7 +22,7 @@ import {
   stacked,
 } from '../model/similarity.js';
 import {colv, colouring, emph, PROPS, RANK, sgn} from '../model/colour.js';
-import {S, VIEW, LAY, MODE, LOOPS, SKY, even} from '../model/state.js';
+import {S, VIEW, LAY, MODE, LOOPS, SKY, even, loops} from '../model/state.js';
 import {cam, score, kin, closest, ranked, tied} from '../model/visibility.js';
 import {mesh, col} from './gl.js';
 import {W, Hh, K, own, under, rampAt, rampRgb, partner, nearest, paint, css, mixc, hexbg, onTop} from './view.js';
@@ -478,13 +478,13 @@ export function ui() {
   $('stage').style.setProperty('--bg', bg || '');
   $('stage').style.setProperty('--line', grid || '');
   $('laynote').textContent = LAY[S.lay][1];
-  for (const [k, M] of [
-    ['mode', MODE],
-    ['loop', LOOPS],
+  for (const [k, M, now] of [
+    ['mode', MODE, S.mode],
+    ['loop', LOOPS, loops()],
   ])
     $(k).innerHTML = Object.keys(M)
-      .map(x => `<button data-k="${k}" data-v="${x}" aria-pressed="${S[k] == x}">${M[x][0]}</button>`)
+      .map(x => `<button data-v="${x}" aria-pressed="${now == x}">${M[x][0]}</button>`)
       .join('');
   $('modenote').textContent = MODE[S.mode][1];
-  $('loopnote').textContent = LOOPS[S.loop][1];
+  $('loopnote').textContent = LOOPS[loops()][1];
 }

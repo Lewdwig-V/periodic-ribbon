@@ -105,8 +105,8 @@ const EASE = 0.05,
   };
 // A whole loop of length 1, leaving the origin along x and curling towards y, from two halves scaled to reach the same height. `top` is where along it they meet.
 // Rows are [x, y, heading], evenly spaced, and c and r are the centre (on the y axis) and radius of a circle round it all
-const BN = 512,
-  whole = (a, b) => {
+export const BN = 512;
+const whole = (a, b) => {
     const A = a[STEP][1],
       B = b[STEP][1],
       top = B / (A + B),
@@ -132,28 +132,26 @@ export const PATHS = {
   in: whole(MATE, TEAR), // comes out along the spine, and leaves by crossing it
   out: whole(TEAR, MATE),
 };
-// Where a loop curling to side cv heads parallel to d, kept until the direction changes. Between them these two points see the whole loop from either side,
-// because it is convex. A teardrop comes to a corner at the spine, and when no part of it is parallel to d the corner is the point wanted
+// How far each row of a loop curling to side cv lies to one side of a line along d, and which rows lie least and most. The loop is convex, so between those two
+// the distance only rises or only falls. Every ray in a view points the same way, so this is kept until the direction changes
 let ED = [],
   EU = new Map();
-export const ends = (path, d, cv) => {
+export const aside = (path, d, cv) => {
   if (ED[0] != d[0] || ED[1] != d[1]) {
     ED = [d[0], d[1]];
     EU = new Map();
   }
   if (!EU.has(path)) EU.set(path, {});
   return (EU.get(path)[cv] ??= (() => {
-    const h = (Math.atan2(cv * d[0], d[1]) + TAU) % Math.PI;
-    return [h, h + Math.PI].map(h => {
-      let a = 0,
-        b = 1;
-      for (let i = 0; i < 22; i++) {
-        const m = (a + b) / 2;
-        if (bend(path, m, 2) < h) a = m;
-        else b = m;
-      }
-      return a;
-    });
+    const w = new Float64Array(BN + 1);
+    let least = 0,
+      most = 0;
+    for (let i = 0; i <= BN; i++) {
+      w[i] = d[1] * path.rows[i][1] - cv * d[0] * path.rows[i][0];
+      if (w[i] < w[least]) least = i;
+      if (w[i] > w[most]) most = i;
+    }
+    return {w, least, most};
   })());
 };
 export const bend = (path, u, j) => {
