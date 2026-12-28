@@ -2,7 +2,7 @@ import {$, say} from './dom.js';
 import {E} from '../model/elements.js';
 import {alike, pct} from '../model/similarity.js';
 import {colourBy} from '../model/colour.js';
-import {LAY, SKY, S, D, even, setLoops} from '../model/state.js';
+import {LAY, SKY, S, D, even} from '../model/state.js';
 import {geom} from '../model/layout.js';
 import {mesh} from './gl.js';
 import {paint} from './view.js';
@@ -68,8 +68,7 @@ for (const i of ['mode', 'loop'])
   $(i).onclick = e => {
     const b = e.target.closest('button');
     if (b) {
-      if (i == 'loop') setLoops(b.dataset.v);
-      else S.mode = b.dataset.v;
+      S[i] = b.dataset.v;
       all();
       $(i).querySelector(`[data-v=${b.dataset.v}]`).focus();
     }

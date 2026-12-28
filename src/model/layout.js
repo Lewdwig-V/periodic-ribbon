@@ -108,47 +108,6 @@ const INSIDE = 0.05,
     );
   },
   back = rows => rows.map(([x, y, h]) => [-x, y, TAU - h]).reverse();
-// The arch, for Nested loops, where they are all on the same side and have to lie along the spine: a round top, legs near enough upright, and a little taller than it
-// is wide. Both ends meet, so the base has to fit under the dome, which makes the pull-up the tightest part. The parabola over the top covers slopes up to STEEP,
-// and its curvature there is held until the leg, easing off over EASE. FOOT is the length of the pull-up, a clothoid whose curvature climbs from 0 at the spine
-// and lets go over the last RISE of it. The top is as tight as makes the loop close
-const STEEP = Math.PI / 6,
-  EASE = 0.05,
-  FOOT = 0.21,
-  RISE = 0.35,
-  ARCH = (() => {
-    const run = top => {
-      const t = Math.tan(STEEP),
-        meet = top * Math.cos(STEEP) ** 3,
-        a = (t / Math.cos(STEEP) + Math.asinh(t)) / 2 / top,
-        b = a + (Math.PI / 2 - STEEP) / meet - EASE / 2,
-        c = 0.5 - FOOT,
-        d = c + FOOT * RISE,
-        most = Math.PI / FOOT;
-      // From the top outwards
-      return trace(0, HALF, (s, x, y, h) =>
-        s < a
-          ? top * Math.cos(h) ** 3
-          : s < b
-            ? meet
-            : s < c
-              ? meet * Math.max(0, 1 - (s - b) / EASE)
-              : s < d
-                ? (most * (s - c)) / (d - c)
-                : (most * (0.5 - s)) / (0.5 - d),
-      );
-    };
-    let lo = 1,
-      hi = 40;
-    for (let i = 0; i < 40; i++) {
-      const m = (lo + hi) / 2;
-      if (run(m)[HALF][0] > 0) lo = m;
-      else hi = m;
-    }
-    const o = close(run(lo), Math.PI),
-      deep = o[HALF][1];
-    return mirror(o.map(([x, y, h]) => [x, deep - y, Math.PI - h]).reverse());
-  })();
 // With the centre (on the y axis) and radius of a circle round each
 const path = rows => {
   const c = Math.max(...rows.map(p => p[1])) / 2;
@@ -157,7 +116,6 @@ const path = rows => {
 const S2 = corner(2);
 export const PATHS = {
   tear: path(TEAR),
-  arch: path(ARCH),
   // Before another loop on the same side, and after one, by number of tiles. Only s loops come before one
   before: {2: path(S2)},
   after: {2: path(back(S2)), 10: path(back(corner(10)))},
@@ -432,17 +390,10 @@ export function geom() {
       };
       g.d0 = j(G[i - 1]);
       g.d1 = j(G[i + 1]);
-      // In Nested loops everything is on one side. In Paired lobes most joins change sides, and where one doesn't, the corner is rounded. Either way every loop
-      // of a block is as good as the same shape as the others above and below it
+      // Most joins change sides, and where one doesn't, the corner is rounded. Either way every loop of a block is as good as the same shape as the others above
+      // and below it
       const same = o => o?.cv == g.cv;
-      g.path =
-        S.lay == 'nest'
-          ? PATHS.arch
-          : same(G[i + 1])
-            ? PATHS.before[g.n]
-            : same(G[i - 1])
-              ? PATHS.after[g.n]
-              : PATHS.tear;
+      g.path = same(G[i + 1]) ? PATHS.before[g.n] : same(G[i - 1]) ? PATHS.after[g.n] : PATHS.tear;
     }
   });
   for (const g of G) {

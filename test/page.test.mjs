@@ -1334,7 +1334,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
         const {az, el} = PT.S;
         return +document.querySelector('#count').textContent === PT.score(az, el);
       });
-      assert.equal(await p.run(() => document.querySelector('#loop').hidden), lay !== 'pair' && lay !== 'nest');
+      assert.equal(await p.run(() => document.querySelector('#loop').hidden), lay !== 'pair');
     }
     const first = (await p.state()).lay,
       went = [];
@@ -1420,7 +1420,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     assert.equal(await p.text('#s-shape small'), 'Turns overlap');
     await slide('#H', 6);
     assert.match(await p.text('#clash'), /^Clear/);
-    // Paired lobes starts with stalled dive loops, and Nested loops with Janet's circles. Only a choice that makes a difference goes in the address
+    // Paired lobes starts with stalled dive loops, and no other layout has a choice
     const pressed = p => p.text('#loop [aria-pressed="true"]');
     assert.equal(await pressed(p), 'Stalled dive loops');
     await p.click('#loop [data-v="arc"]');
@@ -1434,8 +1434,6 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.until('the address', () => !location.hash);
     await p.close();
     for (const [hash, loops] of [
-      ['#layout=nest', 'Circles'],
-      ['#layout=nest&loops=stalled', 'Stalled dive loops'],
       ['#loops=stalled', 'Stalled dive loops'], // a link from before they came first
       ['#loops=circles', 'Circles'],
     ]) {
@@ -1443,6 +1441,13 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
       assert.equal(await pressed(q), loops, hash);
       await q.close();
     }
+    // Nested loops had them for a while. A link to that still opens, with circles
+    const q = await open(1366, 800, {url: PAGE.href + '#layout=nest&loops=stalled'});
+    assert.deepEqual(
+      await q.run(() => [PT.S.lay, PT.track().some(g => g.cv), document.querySelector('#loop').hidden]),
+      ['nest', false, true],
+    );
+    await q.close();
   });
 
   test('backgrounds: text on them can be read, their grids stay quiet, and they need not match the page', async () => {

@@ -1,7 +1,7 @@
 import {$} from './dom.js';
 import {E, TAU} from '../model/elements.js';
 import {colouring, colourBy} from '../model/colour.js';
-import {S, D, LAY, SKY, chosen, setLoops} from '../model/state.js';
+import {S, D, LAY, SKY} from '../model/state.js';
 import {show} from './attract.js';
 
 export const LIVE = 'https://lewdwig-v.github.io/periodic-ribbon/';
@@ -14,8 +14,7 @@ export const restore = () => {
     sky = q.get('background');
   if (Object.hasOwn(LAY, lay)) S.lay = lay;
   if (Object.hasOwn(SKY, sky)) S.sky = sky;
-  const loops = {stalled: 'cloth', circles: 'arc'}[q.get('loops')];
-  if (loops) setLoops(loops);
+  if (q.get('loops') == 'circles') S.loop = 'arc'; // older links may ask for stalled ones, which need no asking now
   colourBy(q.get('colours'));
   S.sel = E.findIndex(e => e[0] == q.get('element')) + 1;
   const w = (q.get('mix') || '').split('-').map(Number),
@@ -32,7 +31,7 @@ const mix = w => w.map(v => +(v * 100).toFixed(2)).join('-');
 const hash = more => {
   const q = new URLSearchParams();
   if (S.lay != D.lay) q.set('layout', S.lay);
-  if (chosen()) q.set('loops', chosen() == 'cloth' ? 'stalled' : 'circles');
+  if (S.lay == 'pair' && S.loop != D.loop) q.set('loops', 'circles');
   if (S.sel) q.set('element', E[S.sel - 1][0]);
   if (S.view != D.view) q.set('colours', colouring());
   if (S.sky != D.sky) q.set('background', S.sky);

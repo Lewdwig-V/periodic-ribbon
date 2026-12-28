@@ -1120,8 +1120,7 @@ footer.links a {
     h: 0.6,
     lay: "pair",
     mode: "block",
-    loop: "",
-    // the layout's own
+    loop: "cloth",
     az: 4.45,
     el: 0.3,
     zoom: 1,
@@ -1199,14 +1198,10 @@ footer.links a {
     arc: ["Circles", "Radius follows block capacity, 1:3:5:7. Curvature jumps at every join."],
     cloth: [
       "Stalled dive loops",
-      "Borrowed from modern roller coasters. Curvature climbs from zero and returns to zero on every loop, and the slope eases too, so nothing jumps at the joins. In Paired lobes each is a teardrop that crosses the spine: the track of a train pulled towards the axis, in free fall over the top. In Nested loops they are all on one side, so each is an arch. Tiles keep their width and their column. Take the ride, and hang on."
+      "Borrowed from modern roller coasters. Each loop is a teardrop that crosses the spine: the track of a train pulled towards the axis, in free fall over the top. Curvature and slope carry on smoothly from each loop into the next, so nothing jumps at the joins. Tiles keep their width and their column. Take the ride, and hang on."
     ]
   };
-  var LOOP = { pair: "cloth", nest: "arc" };
-  var loops = () => S.loop || LOOP[S.lay] || "arc";
-  var bends = () => S.lay in LOOP && loops() == "cloth";
-  var setLoops = (v) => S.loop = v == LOOP[S.lay] ? "" : v;
-  var chosen = () => S.lay in LOOP && loops() != LOOP[S.lay] && loops();
+  var bends = () => S.lay == "pair" && S.loop == "cloth";
 
   // src/model/layout.js
   var Zt;
@@ -1283,28 +1278,6 @@ footer.links a {
     );
   };
   var back = (rows) => rows.map(([x, y, h]) => [-x, y, TAU - h]).reverse();
-  var STEEP = Math.PI / 6;
-  var EASE = 0.05;
-  var FOOT = 0.21;
-  var RISE = 0.35;
-  var ARCH = (() => {
-    const run = (top2) => {
-      const t = Math.tan(STEEP), meet = top2 * Math.cos(STEEP) ** 3, a = (t / Math.cos(STEEP) + Math.asinh(t)) / 2 / top2, b = a + (Math.PI / 2 - STEEP) / meet - EASE / 2, c = 0.5 - FOOT, d = c + FOOT * RISE, most = Math.PI / FOOT;
-      return trace(
-        0,
-        HALF,
-        (s, x, y, h) => s < a ? top2 * Math.cos(h) ** 3 : s < b ? meet : s < c ? meet * Math.max(0, 1 - (s - b) / EASE) : s < d ? most * (s - c) / (d - c) : most * (0.5 - s) / (0.5 - d)
-      );
-    };
-    let lo = 1, hi = 40;
-    for (let i = 0; i < 40; i++) {
-      const m = (lo + hi) / 2;
-      if (run(m)[HALF][0] > 0) lo = m;
-      else hi = m;
-    }
-    const o = close(run(lo), Math.PI), deep = o[HALF][1];
-    return mirror(o.map(([x, y, h]) => [x, deep - y, Math.PI - h]).reverse());
-  })();
   var path = (rows) => {
     const c = Math.max(...rows.map((p) => p[1])) / 2;
     return { rows, c, r: Math.max(...rows.map((p) => Math.hypot(p[0], p[1] - c))) };
@@ -1312,7 +1285,6 @@ footer.links a {
   var S2 = corner(2);
   var PATHS = {
     tear: path(TEAR),
-    arch: path(ARCH),
     // Before another loop on the same side, and after one, by number of tiles. Only s loops come before one
     before: { 2: path(S2) },
     after: { 2: path(back(S2)), 10: path(back(corner(10))) }
@@ -1537,7 +1509,7 @@ footer.links a {
         g.d0 = j(G[i - 1]);
         g.d1 = j(G[i + 1]);
         const same = (o) => o?.cv == g.cv;
-        g.path = S.lay == "nest" ? PATHS.arch : same(G[i + 1]) ? PATHS.before[g.n] : same(G[i - 1]) ? PATHS.after[g.n] : PATHS.tear;
+        g.path = same(G[i + 1]) ? PATHS.before[g.n] : same(G[i - 1]) ? PATHS.after[g.n] : PATHS.tear;
       }
     });
     for (const g of G) {
@@ -2410,12 +2382,12 @@ footer.links a {
     ]
   ];
   var CUT = 3;
-  var LOOP2 = SHOTS.reduce((a, s) => a + s[0] - CUT, 0);
+  var LOOP = SHOTS.reduce((a, s) => a + s[0] - CUT, 0);
   var DOORS = [1, 6, 26, 68, 79, 92];
-  var SPIN = 2 * TAU / LOOP2;
+  var SPIN = 2 * TAU / LOOP;
   function tour(t, az0, ar, Z) {
-    if (Z?.length) Z = Z[Math.max(0, Math.floor((t - CUT) / LOOP2)) % Z.length];
-    let u = t % LOOP2, i = 0;
+    if (Z?.length) Z = Z[Math.max(0, Math.floor((t - CUT) / LOOP)) % Z.length];
+    let u = t % LOOP, i = 0;
     while (u >= SHOTS[i][0] - CUT) u -= SHOTS[i++][0] - CUT;
     const az = az0 + SPIN * t, shot = (j2, v, z = az) => SHOTS[j2][1](v / SHOTS[j2][0], z, ar, Z), now = shot(i, u);
     if (u >= CUT) return now;
@@ -2428,7 +2400,7 @@ footer.links a {
     );
   }
   function clip(kind, Z, ar, az0 = 0) {
-    if (kind == "show") return { len: LOOP2, at: (t) => tour(t + CUT, az0, ar, Z) };
+    if (kind == "show") return { len: LOOP, at: (t) => tour(t + CUT, az0, ar, Z) };
     const r = air().ride(Z || DOORS[0]);
     if (!r) return null;
     const A = 1, B2 = A + 2.4, C = B2 + r.span + 0.3, len = C + CUT + 0.8, w = TAU / len, home = (t) => far(r(0).az + w * (t - B2), 0.32, 0, ar);
@@ -2460,7 +2432,7 @@ footer.links a {
       show.v = blend(
         show.from,
         tour(
-          show.board ? LOOP2 - SHOTS[5][0] + 2 * CUT + Math.max(0, show.t - 2) : show.t + CUT,
+          show.board ? LOOP - SHOTS[5][0] + 2 * CUT + Math.max(0, show.t - 2) : show.t + CUT,
           show.az,
           W / Hh,
           show.at
@@ -2641,8 +2613,7 @@ footer.links a {
     $(i).onclick = (e) => {
       const b = e.target.closest("button");
       if (b) {
-        if (i == "loop") setLoops(b.dataset.v);
-        else S.mode = b.dataset.v;
+        S[i] = b.dataset.v;
         all();
         $(i).querySelector(`[data-v=${b.dataset.v}]`).focus();
       }
@@ -2885,8 +2856,7 @@ footer.links a {
     const q2 = new URLSearchParams(location.hash.slice(1)), lay = q2.get("layout"), sky = q2.get("background");
     if (Object.hasOwn(LAY, lay)) S.lay = lay;
     if (Object.hasOwn(SKY, sky)) S.sky = sky;
-    const loops2 = { stalled: "cloth", circles: "arc" }[q2.get("loops")];
-    if (loops2) setLoops(loops2);
+    if (q2.get("loops") == "circles") S.loop = "arc";
     colourBy(q2.get("colours"));
     S.sel = E.findIndex((e) => e[0] == q2.get("element")) + 1;
     const w = (q2.get("mix") || "").split("-").map(Number), sum2 = w[0] + w[1] + w[2];
@@ -2902,7 +2872,7 @@ footer.links a {
   var hash = (more) => {
     const q2 = new URLSearchParams();
     if (S.lay != D.lay) q2.set("layout", S.lay);
-    if (chosen()) q2.set("loops", chosen() == "cloth" ? "stalled" : "circles");
+    if (S.lay == "pair" && S.loop != D.loop) q2.set("loops", "circles");
     if (S.sel) q2.set("element", E[S.sel - 1][0]);
     if (S.view != D.view) q2.set("colours", colouring());
     if (S.sky != D.sky) q2.set("background", S.sky);
@@ -3203,7 +3173,7 @@ footer.links a {
     $("H").value = S.H;
     $("h").value = S.h;
     $("mode").hidden = $("modenote").hidden = S.lay == "cro" || S.lay == "three";
-    $("loop").hidden = $("loopnote").hidden = S.lay != "pair" && S.lay != "nest";
+    $("loop").hidden = $("loopnote").hidden = S.lay != "pair";
     $("Ho").textContent = S.H.toFixed(1) + " tiles";
     $("ho").textContent = S.h.toFixed(2) + " tiles";
     const bad = S.h > S.H / 4 + 1e-6;
@@ -3216,13 +3186,13 @@ footer.links a {
     $("stage").style.setProperty("--bg", bg || "");
     $("stage").style.setProperty("--line", grid || "");
     $("laynote").textContent = LAY[S.lay][1];
-    for (const [k, M, now] of [
-      ["mode", MODE, S.mode],
-      ["loop", LOOPS, loops()]
+    for (const [k, M] of [
+      ["mode", MODE],
+      ["loop", LOOPS]
     ])
-      $(k).innerHTML = Object.keys(M).map((x) => `<button data-v="${x}" aria-pressed="${now == x}">${M[x][0]}</button>`).join("");
+      $(k).innerHTML = Object.keys(M).map((x) => `<button data-v="${x}" aria-pressed="${S[k] == x}">${M[x][0]}</button>`).join("");
     $("modenote").textContent = MODE[S.mode][1];
-    $("loopnote").textContent = LOOPS[loops()][1];
+    $("loopnote").textContent = LOOPS[S.loop][1];
   }
 
   // src/page/view.js

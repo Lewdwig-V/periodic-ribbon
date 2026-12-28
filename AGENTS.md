@@ -58,11 +58,11 @@ GitHub runs `node --test` and the data check on every pull request and on `main`
 - `info(); mesh(); paint()` for the selection. `near(); mesh(); paint()` for the comparison. Colours are chosen with `colourBy()`, then `all()`.
 - `paint()` for the camera alone.
 
-`geom()` rebuilds `G`, the list of ribbon segments, and writes `g`, `i` and `col` on every tile in `T`. Caches hang off it: `air()` is keyed on the identity of `G`, and lettering points are cleared from each tile. `S.loop` is empty until someone chooses, because the two layouts with a choice start with different loops: read it with `loops()` and set it with `setLoops()`. Changing `S.lay`, `H`, `h`, `mode` or `loop` without calling `geom()` leaves them stale. Panels draw only while their `<details>` is open (`near()`), including those inside another.
+`geom()` rebuilds `G`, the list of ribbon segments, and writes `g`, `i` and `col` on every tile in `T`. Caches hang off it: `air()` is keyed on the identity of `G`, and lettering points are cleared from each tile. Changing `S.lay`, `H`, `h`, `mode` or `loop` without calling `geom()` leaves them stale. Panels draw only while their `<details>` is open (`near()`), including those inside another.
 
 ### Geometry
 
-`track()` turns the layout into segments: arcs `[cx,cy,R,start,sweep]`, lines `[x0,y0,x1,y1]`, or stalled dive loops (`g.cv` set, only in `pair` and `nest`, when `loops()` is `cloth`; `g.path` is their shape, one of `PATHS`: `arch` in `nest`; in `pair`, `tear`, or `before` and `after` the three joins that stay on one side). `cast()` relies on those shapes being convex. Each holds equal slots, with 0 for a blank. `at(g,u)` gives position and `frame(g,u)` gives normal and heading. `cast()` is the exact ray test against all three kinds, and everything about visibility rests on it: readable count, Best angle, picking and planning the ride. A new kind of segment needs all of `at`, `frame`, `cast` and `mesh`.
+`track()` turns the layout into segments: arcs `[cx,cy,R,start,sweep]`, lines `[x0,y0,x1,y1]`, or stalled dive loops (`g.cv` set, only in `pair`, when `S.loop` is `cloth`; `g.path` is their shape, one of `PATHS`: `tear`, or `before` and `after` the three joins that stay on one side). `cast()` relies on those shapes being convex. Each holds equal slots, with 0 for a blank. `at(g,u)` gives position and `frame(g,u)` gives normal and heading. `cast()` is the exact ray test against all three kinds, and everything about visibility rests on it: readable count, Best angle, picking and planning the ride. A new kind of segment needs all of `at`, `frame`, `cast` and `mesh`.
 
 `t.col` defines a tile's column. Column highlighting and the stacked similarity score both come from it.
 

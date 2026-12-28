@@ -370,7 +370,6 @@ test('attract mode misses the ribbon in every layout, narrowly, and never cuts',
       [l, 6, 1.2, 4],
     ]),
     ['pair', 2.8, 0.6, 1, 'cloth'],
-    ['nest', 2.8, 0.6, 3, 'cloth'],
   ]) {
     reset({lay, H, h, loop});
     const p = track().flatMap(g => Array.from({length: g.n * 6 + 1}, (_, i) => at(g, i / (g.n * 6))));
@@ -457,72 +456,29 @@ test('stalled dive loops: no jump in position, heading, curvature or slope, and 
   };
   const lean = (g, u) =>
     (fall(g, Math.min(1, u + e)) - fall(g, Math.max(0, u - e))) / (Math.min(1, u + e) - Math.max(0, u - e)) / g.n;
-  for (const lay of ['pair', 'nest'])
-    for (const mode of ['block', 'period']) {
-      const jump = loop => {
-        reset({lay, mode, loop});
-        let k = 0,
-          s = 0;
-        const g = track();
-        g.forEach((x, i) => {
-          if (!i) return;
-          const w = g[i - 1];
-          at(w, 1).forEach((v, j) => assert.ok(Math.abs(v - at(x, 0)[j]) < 1e-6));
-          frame(w, 1)[1].forEach((v, j) => assert.ok(Math.abs(v - frame(x, 0)[1][j]) < 1e-6));
-          k = Math.max(k, Math.abs(kap(w, 1) - kap(x, 0)));
-          s = Math.max(s, Math.abs(lean(w, 1) - lean(x, 0)));
-        });
-        return [k, s, T.map(t => t.col).join()];
-      };
-      const [k0, s0, c0] = jump('arc'),
-        [k1, s1, c1] = jump('cloth');
-      assert.ok(k0 > 2.5 && k1 < 0.2, `${lay} curvature ${k0} ${k1}`); // what is left is one step of the 512-step table
-      assert.ok(s0 > 0.2 && s1 < 0.001, `${lay} slope ${s0} ${s1}`);
-      assert.equal(c0, c1);
-      for (const g of track()) for (let i = 0; i < 50; i++) assert.ok(fall(g, (i + 1) / 50) > fall(g, i / 50)); // always dropping
-    }
-});
-
-test('stalled dive loops on one side: clothoid up, upright legs, parabola over the top, and convex all the way', () => {
-  reset({lay: 'nest', loop: 'cloth'});
-  const f = track().find(g => g.n === 14),
-    M = 4000,
-    e = 1e-3,
-    turn = u => {
-      const [a, b] = [u - e, u + e].map(v => frame(f, v)[1]);
-      return Math.asin(a[0] * b[1] - a[1] * b[0]) / 2 / e / TAU; // 1 for a circle, one way round or the other
-    },
-    way = Math.sign(turn(0.5)),
-    k = Array.from({length: 99}, (_, i) => way * turn((i + 1) / 100)),
-    most = Math.max(...k);
-  // Curvature is a straight line in distance on the pull-up, peaks at the base, and is next to nothing on the legs. The two halves match
-  for (let i = 1; i < 13; i++)
-    assert.ok(Math.abs(k[i] - k[i - 1] - (k[1] - k[0])) < 0.02, `not a clothoid at ${i + 1}%`);
-  assert.ok(
-    most > 2.2 && most < 2.5 && k.indexOf(most) >= 12 && k.indexOf(most) <= 15,
-    `${most} at ${k.indexOf(most) + 1}%`,
-  );
-  assert.ok(k[21] < 0.02 && k[22] < 0.02, `legs bend: ${k.slice(18, 28)}`);
-  k.forEach((v, i) => assert.ok(v > -1e-3 && Math.abs(v - k[98 - i]) < 0.02));
-  // Seen from the top of the loop, the middle tenth is y = c x²
-  const top = at(f, 0.5),
-    c = [0.45, 0.465, 0.48, 0.52, 0.535, 0.55].map(u => {
-      const p = at(f, u);
-      return Math.abs(p[0] - top[0]) / (p[1] - top[1]) ** 2;
-    });
-  c.forEach(v => assert.ok(Math.abs(v / c[0] - 1) < 0.01, `not a parabola: ${c}`));
-  // A little taller than it is wide
-  const pts = Array.from({length: M / 2 + 1}, (_, i) => at(f, 0.5 + i / M)),
-    tall = Math.abs(pts.at(-1)[0] - top[0]),
-    wide = 2 * Math.max(...pts.map(p => Math.abs(p[1] - top[1])));
-  assert.ok(tall / wide > 1.15 && tall / wide < 1.35, `${tall / wide} times as tall as wide`);
-  // As long as the circle it replaces, or its tiles would be another width
-  let long = 0;
-  for (let i = 0; i < M; i++) {
-    const [a, b] = [at(f, i / M), at(f, (i + 1) / M)];
-    long += Math.hypot(b[0] - a[0], b[1] - a[1]);
+  for (const mode of ['block', 'period']) {
+    const jump = loop => {
+      reset({mode, loop});
+      let k = 0,
+        s = 0;
+      const g = track();
+      g.forEach((x, i) => {
+        if (!i) return;
+        const w = g[i - 1];
+        at(w, 1).forEach((v, j) => assert.ok(Math.abs(v - at(x, 0)[j]) < 1e-6));
+        frame(w, 1)[1].forEach((v, j) => assert.ok(Math.abs(v - frame(x, 0)[1][j]) < 1e-6));
+        k = Math.max(k, Math.abs(kap(w, 1) - kap(x, 0)));
+        s = Math.max(s, Math.abs(lean(w, 1) - lean(x, 0)));
+      });
+      return [k, s, T.map(t => t.col).join()];
+    };
+    const [k0, s0, c0] = jump('arc'),
+      [k1, s1, c1] = jump('cloth');
+    assert.ok(k0 > 2.5 && k1 < 0.2, `curvature ${k0} ${k1}`); // what is left is one step of the 512-step table
+    assert.ok(s0 > 0.2 && s1 < 0.001, `slope ${s0} ${s1}`);
+    assert.equal(c0, c1);
+    for (const g of track()) for (let i = 0; i < 50; i++) assert.ok(fall(g, (i + 1) / 50) > fall(g, i / 50)); // always dropping
   }
-  assert.ok(Math.abs(long - 14) < 0.001, `${long} tiles round`);
 });
 
 test('stalled dive loops that cross the spine are the track of a train pulled towards the axis, in free fall over the top', () => {
@@ -546,7 +502,7 @@ test('stalled dive loops that cross the spine are the track of a train pulled to
   for (let i = 0; i < 4000; i++) long += Math.hypot(...[0, 1].map(j => at(f, (i + 1) / 4000)[j] - at(f, i / 4000)[j]));
   assert.ok(Math.abs(long - 14) < 0.001, `${long} tiles round`);
 });
-test('stalled dive loops cross the spine in Paired lobes, where each block lines up from period to period, and lie along it in Nested loops', () => {
+test('stalled dive loops cross the spine in Paired lobes, where each block lines up from period to period', () => {
   const angle = g => Math.abs(Math.asin(frame(g, 0)[1][0])) / (Math.PI / 180); // from the spine, which lies along y
   reset({loop: 'cloth'});
   // Where the next loop is on the same side it rounds the corner instead, heading along the spine half way
@@ -564,59 +520,53 @@ test('stalled dive loops cross the spine in Paired lobes, where each block lines
       assert.ok(off(x, (i + 0.5) / x.n) < 0.022, `${Z} is ${off(x, (i + 0.5) / x.n)} tiles out of line`),
     );
   }
-  reset({lay: 'nest', loop: 'cloth'});
-  for (const x of track()) assert.ok(angle(x) < 0.01);
 });
 test('on stalled dive loops the ride slows as it climbs, and is fastest through the spine', () => {
-  for (const lay of ['pair', 'nest']) {
-    reset({lay, loop: 'cloth'});
-    const r = air().ride(68),
-      near = [],
-      far = [];
-    let was;
-    for (let k = 3; k < r.span - 3; k += 0.05) {
-      const v = r(k),
-        d = cam(v.az, v.el).d,
-        e = v.o.map((q, i) => q + 4 * d[i]);
-      if (was)
-        (Math.hypot(e[0], e[1]) < 1 ? near : Math.hypot(e[0], e[1]) > 4.2 ? far : []).push(
-          Math.hypot(...e.map((q, i) => q - was[i])) / 0.05,
-        );
-      was = e;
-    }
-    assert.ok(
-      far.length > 20 && Math.max(...near) > 2.7 && Math.max(...far) < 2 && Math.min(...far) < 1.7,
-      `${lay}: ${Math.max(...near)} ${Math.max(...far)} ${Math.min(...far)}`,
-    );
+  reset({loop: 'cloth'});
+  const r = air().ride(68),
+    near = [],
+    far = [];
+  let was;
+  for (let k = 3; k < r.span - 3; k += 0.05) {
+    const v = r(k),
+      d = cam(v.az, v.el).d,
+      e = v.o.map((q, i) => q + 4 * d[i]);
+    if (was)
+      (Math.hypot(e[0], e[1]) < 1 ? near : Math.hypot(e[0], e[1]) > 4.2 ? far : []).push(
+        Math.hypot(...e.map((q, i) => q - was[i])) / 0.05,
+      );
+    was = e;
   }
+  assert.ok(
+    far.length > 20 && Math.max(...near) > 2.7 && Math.max(...far) < 2 && Math.min(...far) < 1.7,
+    `${Math.max(...near)} ${Math.max(...far)} ${Math.min(...far)}`,
+  );
 });
 test('the ride hangs upside down over the top of a stalled dive loop', () => {
-  for (const lay of ['pair', 'nest']) {
-    const hang = loop => {
-      reset({lay, loop});
-      return DOORS.map(Z => {
-        const r = air().ride(Z);
-        let run = 0,
-          most = 0;
-        for (let k = 0; k < r.span; k += 0.05) {
-          const v = r(k);
-          run = Math.cos(v.ro) * cam(v.az, v.el).u[2] < -0.85 ? run + 0.05 : 0; // within about 30 degrees of straight down
-          most = Math.max(most, run);
-        }
-        return most;
-      });
-    };
-    const circle = hang('arc'),
-      stall = hang('cloth');
-    // Under gravity the bigger the loop, the slower its top
-    stall.forEach((s, i) => assert.ok(s > 1.9, `${lay} from ${DOORS[i]}: ${s.toFixed(1)} s`));
-    assert.ok(Math.max(...stall) > 4 && Math.max(...stall) > Math.max(...circle), `${lay}: ${stall} against ${circle}`);
-  }
+  const hang = loop => {
+    reset({loop});
+    return DOORS.map(Z => {
+      const r = air().ride(Z);
+      let run = 0,
+        most = 0;
+      for (let k = 0; k < r.span; k += 0.05) {
+        const v = r(k);
+        run = Math.cos(v.ro) * cam(v.az, v.el).u[2] < -0.85 ? run + 0.05 : 0; // within about 30 degrees of straight down
+        most = Math.max(most, run);
+      }
+      return most;
+    });
+  };
+  const circle = hang('arc'),
+    stall = hang('cloth');
+  // Under gravity the bigger the loop, the slower its top
+  stall.forEach((s, i) => assert.ok(s > 1.9, `from ${DOORS[i]}: ${s.toFixed(1)} s`));
+  assert.ok(Math.max(...stall) > 4 && Math.max(...stall) > Math.max(...circle), `${stall} against ${circle}`);
 });
 
 test('the ride rolls gently enough not to hurt anybody', () => {
   const step = 0.02;
-  for (const [lay, loop] of [...LAYOUTS.map(l => [l, 'arc']), ['pair', 'cloth'], ['nest', 'cloth']]) {
+  for (const [lay, loop] of [...LAYOUTS.map(l => [l, 'arc']), ['pair', 'cloth']]) {
     reset({lay, loop});
     for (const Z of [...DOORS, 17, 57, 100]) {
       const r = air().ride(Z),
@@ -694,7 +644,7 @@ test('best angle always shows the selected tile, and its whole column', () => {
 });
 
 test('a boarded ride never snaps round or touches the ribbon, from boarding to pulling away', () => {
-  for (const [lay, loop] of [...LAYOUTS.map(l => [l, 'arc']), ['pair', 'cloth'], ['nest', 'cloth']]) {
+  for (const [lay, loop] of [...LAYOUTS.map(l => [l, 'arc']), ['pair', 'cloth']]) {
     reset({lay, loop});
     const p = track().flatMap(g => Array.from({length: g.n * 6 + 1}, (_, i) => at(g, i / (g.n * 6))));
     for (const Z of [7, 35, 50, 60, 82, 118, ...DOORS])
@@ -895,7 +845,7 @@ test('mp4: boxes nest, and the index points at the frames, in order or not', () 
 });
 
 test('hand-picked boarding points give a full ride in every layout, and are taken in turn', () => {
-  for (const [lay, loop] of [...LAYOUTS.map(l => [l, 'arc']), ['pair', 'cloth'], ['nest', 'cloth']]) {
+  for (const [lay, loop] of [...LAYOUTS.map(l => [l, 'arc']), ['pair', 'cloth']]) {
     reset({lay, loop});
     for (const Z of DOORS) {
       const r = air().ride(Z),

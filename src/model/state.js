@@ -3,7 +3,7 @@ export const D = {
   h: 0.6,
   lay: 'pair',
   mode: 'block',
-  loop: '', // the layout's own
+  loop: 'cloth',
   az: 4.45,
   el: 0.3,
   zoom: 1,
@@ -84,14 +84,8 @@ export const LOOPS = {
   arc: ['Circles', 'Radius follows block capacity, 1:3:5:7. Curvature jumps at every join.'],
   cloth: [
     'Stalled dive loops',
-    'Borrowed from modern roller coasters. Curvature climbs from zero and returns to zero on every loop, and the slope eases too, so nothing jumps at the joins. In Paired lobes each is a teardrop that crosses the spine: the track of a train pulled towards the axis, in free fall over the top. In Nested loops they are all on one side, so each is an arch. Tiles keep their width and their column. Take the ride, and hang on.',
+    'Borrowed from modern roller coasters. Each loop is a teardrop that crosses the spine: the track of a train pulled towards the axis, in free fall over the top. Curvature and slope carry on smoothly from each loop into the next, so nothing jumps at the joins. Tiles keep their width and their column. Take the ride, and hang on.',
   ],
 };
-// Only these two layouts have a choice of loops, and this is what each starts with. Janet drew circles
-const LOOP = {pair: 'cloth', nest: 'arc'};
-export const loops = () => S.loop || LOOP[S.lay] || 'arc';
-export const bends = () => S.lay in LOOP && loops() == 'cloth';
-// Going back to what the layout starts with counts as no choice, so that the other one keeps what it starts with too
-export const setLoops = v => (S.loop = v == LOOP[S.lay] ? '' : v);
-// For the address: the choice, if it makes a difference here
-export const chosen = () => S.lay in LOOP && loops() != LOOP[S.lay] && loops();
+// Only Paired lobes has a choice of loops. Where they are all on one side of the spine, as in Nested loops, there is nothing for a teardrop to cross over to
+export const bends = () => S.lay == 'pair' && S.loop == 'cloth';
