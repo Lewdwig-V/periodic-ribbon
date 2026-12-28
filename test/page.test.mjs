@@ -1629,10 +1629,66 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     assert.equal(await full(), false);
     assert.deepEqual(await look(), before);
     await p.close();
-    // An iPhone can't do it
-    const phone = await open(390, 844, {first: 'delete Document.prototype.fullscreenEnabled'});
-    assert.equal(await phone.run(() => document.querySelector('#full').checkVisibility()), false);
-    await phone.close();
+  });
+
+  test('full screen on an iPhone, which allows it only for video: the frame fills the window instead', async () => {
+    for (const [w, h] of [
+      [390, 664],
+      [844, 390], // sideways
+      [932, 430], // sideways, and wide enough for two columns
+    ]) {
+      const p = await open(w, h, {first: 'delete Document.prototype.fullscreenEnabled'}),
+        look = () =>
+          p.run(() => {
+            const box = q => {
+              const b = document.querySelector(q).getBoundingClientRect();
+              return [b.left, b.top, b.width, b.height].map(Math.round);
+            };
+            return {stage: box('#stage'), canvas: box('#c'), scroll: scrollY, title: document.querySelector('#full').title};
+          });
+      await p.run(() => scrollTo(0, 60));
+      const before = await look();
+      await p.click('#full');
+      const during = await look();
+      assert.deepEqual(during, {stage: [0, 0, w, h], canvas: [0, 0, w, h], scroll: 60, title: 'Leave full screen'});
+      // Nothing of the page shows or can be reached, and what is at each corner is the frame's
+      assert.deepEqual(
+        await p.run(() =>
+          [...document.querySelectorAll('h1, p, label, button, select, input, summary, a[href], [tabindex]')]
+            .filter(e => e.checkVisibility({visibilityProperty: true}) && !e.closest('#stage, dialog'))
+            .map(e => e.outerHTML),
+        ),
+        ['<p id="said" role="status"></p>'], // for screen readers only
+      );
+      assert.ok(
+        await p.run(() =>
+          [
+            [2, 2],
+            [innerWidth - 2, 2],
+            [2, innerHeight - 2],
+            [innerWidth - 2, innerHeight - 2],
+          ].every(q => document.elementFromPoint(...q)?.closest('#stage')),
+        ),
+      );
+      // Dragging up and down turns the ribbon, sideways too, because there is no page to scroll
+      const a = await p.state();
+      await p.fingers([[w / 2, h - 40]], [[w / 2, h - 140]]);
+      const b = await p.state();
+      near(b.el, a.el - 100 * 0.007);
+      assert.equal((await look()).scroll, 60);
+      await p.click('#fly');
+      await p.until('the ride', () => PT.flight());
+      await p.key('body', 'Escape'); // first the ride, then full screen
+      await p.until('the landing', () => !PT.flight());
+      assert.deepEqual((await look()).stage, during.stage);
+      await p.key('body', 'Escape');
+      assert.deepEqual(await look(), before);
+      await p.click('#full');
+      await p.click('#full');
+      assert.deepEqual(await look(), before);
+      assert.equal(await p.run(() => document.querySelectorAll('[inert]').length), 0);
+      await p.close();
+    }
   });
 
   test('a tap during the ride takes the tile that is passing, and lands where it shows', async () => {

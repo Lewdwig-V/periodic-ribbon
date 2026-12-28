@@ -233,23 +233,41 @@ footer {
 #fly {
   display: none;
 }
-#stage:fullscreen,
-#stage:fullscreen #c {
+/* Real full screen, or the whole window where the browser doesn't allow that, as on an iPhone. There the page behind it must not
+   show through or past the browser's bars, nor scroll */
+#stage.full {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 100dvh;
+}
+html:has(#stage.full) {
+  overflow: hidden;
+}
+html:has(#stage.full) :is(header, .side, footer, #main > :not(#stage)) {
+  visibility: hidden;
+}
+/* In some browsers a container also holds on to whatever is fixed inside it */
+#main:has(#stage.full) {
+  container-type: normal;
+}
+#stage.full,
+#stage.full #c {
   border-radius: 0;
 }
-#stage:fullscreen #c {
+#stage.full #c {
   touch-action: none; /* there is no page to scroll */
 }
-#stage:fullscreen #c:not(:focus-visible) {
+#stage.full #c:not(:focus-visible) {
   outline: 0;
 }
-#stage:fullscreen #who {
+#stage.full #who {
   display: block;
 }
-#stage:fullscreen #mini {
+#stage.full #mini {
   top: 42px;
 }
-#stage:fullscreen #fly {
+#stage.full #fly {
   display: block;
   position: absolute;
   right: 8px;

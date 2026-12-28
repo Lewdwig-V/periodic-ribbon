@@ -18,7 +18,7 @@ Drag to turn it, and scroll or pinch to zoom. To move it, hold Shift, or drag wi
 
 There are seven layouts, each named for its shape, and the caption says what each one does best. "Colour by" is the only thing that changes the colours. It starts on Column: tap a tile, and whatever is stacked in line with it lights up.
 
-The buttons in the ribbon's frame also change the background, fill the screen (not on iPhones, which don't allow it) and share. Share gives you a link to what you see, angle included, but not the zoom, the position or the ribbon's shape. Press it during a ride and the link starts a ride.
+The buttons in the ribbon's frame also change the background, fill the screen (on an iPhone just the browser's window, because Safari there allows no more) and share. Share gives you a link to what you see, angle included, but not the zoom, the position or the ribbon's shape. Press it during a ride and the link starts a ride.
 
 ## The ride
 

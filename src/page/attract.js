@@ -103,7 +103,7 @@ export const ride = () => {
 export const start = () => {
   ride();
   if (!show) return;
-  if (document.fullscreenElement) return say('The ride has started.'); // Escape leaves full screen first
+  if (isFull()) return say('The ride has started.'); // the Stop button is right there, and Escape may leave full screen first
   say('The ride has started. Press Escape to stop.');
   // On a phone, or zoomed in, the ride or its Stop button can be below the window
   if ($('acts').getBoundingClientRect().bottom > innerHeight)
@@ -116,19 +116,35 @@ const halt = () => {
 };
 $('board').onclick = start;
 $('demo').onclick = $('fly').onclick = () => halt() || start();
-// Full screen shows the frame alone, so the ride has a button of its own there. iPhones don't allow it
-$('full').hidden = !document.fullscreenEnabled;
-$('full').onclick = () =>
-  (document.fullscreenElement ? document.exitFullscreen() : $('stage').requestFullscreen()).catch(() => {});
-$('stage').onfullscreenchange = () => {
-  const on = !!document.fullscreenElement;
+// Full screen shows the frame alone, so the ride has a button of its own there.
+// iPhones allow it only for video, so there, and wherever else the browser refuses, the frame fills the window instead (style.css)
+const isFull = () => $('stage').classList.contains('full');
+const setFull = on => {
+  $('stage').classList.toggle('full', on);
   $('full').title = on ? 'Leave full screen' : 'Full screen';
   // Or the keyboard would reach the controls behind it
   for (const e of document.querySelectorAll('header, .side, footer, #main > :not(#stage)')) e.inert = on;
 };
+$('stage').onfullscreenchange = () => setFull(!!document.fullscreenElement);
+$('full').onclick = () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (isFull()) setFull(false);
+  else if (document.fullscreenEnabled)
+    $('stage')
+      .requestFullscreen()
+      .catch(() => setFull(true));
+  else setFull(true);
+};
 document.addEventListener('keydown', e => {
   // In a dialog, Escape is for closing that
-  if (e.key == 'Escape' && !document.querySelector('dialog[open]')) halt();
+  if (
+    e.key == 'Escape' &&
+    !document.querySelector('dialog[open]') &&
+    !halt() &&
+    !document.fullscreenElement &&
+    isFull()
+  )
+    setFull(false);
 });
 export let an = 0;
 function go(az, el) {
