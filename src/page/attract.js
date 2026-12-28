@@ -91,14 +91,12 @@ export function drop() {
   show = null;
   lbl();
 }
-$('demo').onclick = () => stop() || play();
 // Boards, landing first if already in the air
 export const ride = () => {
   if (stop() && show) show.again = true;
   else play();
 };
-// The other button turns into Stop, but this one can't show that anything happened
-$('board').onclick = () => {
+const start = () => {
   ride();
   if (!show) return;
   say('The ride has started. Press Escape to stop.');
@@ -106,8 +104,16 @@ $('board').onclick = () => {
   if ($('acts').getBoundingClientRect().bottom > innerHeight)
     $('stage').scrollIntoView({behavior: calm.matches ? 'auto' : 'smooth'});
 };
+const halt = () => {
+  const flying = stop();
+  if (flying) say('The ride has stopped.');
+  return flying;
+};
+$('board').onclick = start;
+$('demo').onclick = () => halt() || start();
 document.addEventListener('keydown', e => {
-  if (e.key == 'Escape' && stop()) say('The ride has stopped.');
+  // In a dialog, Escape is for closing that
+  if (e.key == 'Escape' && !document.querySelector('dialog[open]')) halt();
 });
 export let an = 0;
 function go(az, el) {

@@ -30,6 +30,10 @@ let moved = 0,
 // The menu opens where the right button is let go, which may be outside the canvas
 const noMenu = e => e.preventDefault();
 cv.oncontextmenu = noMenu;
+// Or the browser scrolls the page while the middle button turns the ribbon. In braces, because a handler that returns false cancels every press
+cv.onmousedown = e => {
+  if (e.button == 1) e.preventDefault();
+};
 cv.onpointerdown = e => {
   if (e.button == 2) addEventListener('contextmenu', noMenu, {once: true});
   cancelAnimationFrame(an);
@@ -116,8 +120,13 @@ cv.onkeydown = e => {
   if (k && !(e.altKey || e.ctrlKey || e.metaKey)) {
     e.preventDefault();
     stop();
-    S.az += k[0];
-    S.el = Math.max(-1.5, Math.min(TAU / 4, S.el + k[1]));
+    if (e.shiftKey) {
+      S.px -= k[0] * 400;
+      S.py -= k[1] * 500;
+    } else {
+      S.az += k[0];
+      S.el = Math.max(-1.5, Math.min(TAU / 4, S.el + k[1]));
+    }
     paint();
   }
 };

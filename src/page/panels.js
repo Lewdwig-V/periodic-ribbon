@@ -42,11 +42,14 @@ export function readout() {
   $('rel').textContent = S.sel
     ? `${E[S.sel - 1][0]} is ${seen(T[S.sel - 1]) ? 'in' : 'out of'} sight${rel.length ? `, with ${rel.filter(z => seen(T[z - 1])).length} of ${rel.length} ${colv() ? 'others in its column' : 'closest'} in sight` : ''}.`
     : '';
-  // The map of them gives way to the ribbon
+  // The map of them gives way to the ribbon, to the ride and to filming
   const m = $('mini'),
     every10 = (from, size) => Array.from({length: size / 10 + 1}, (_, i) => from + i * 10),
     ys = every10(m.offsetTop, m.offsetHeight);
-  m.className = show || every10(m.offsetLeft, m.offsetWidth).some(x => ys.some(y => under(v, x, y))) ? 'away' : '';
+  m.className =
+    show || $('studio').open || every10(m.offsetLeft, m.offsetWidth).some(x => ys.some(y => under(v, x, y)))
+      ? 'away'
+      : '';
   T.forEach((t, i) => {
     dots[i].classList.toggle('on', seen(t));
     dots[i].classList.toggle('sel', t.Z == S.sel);
@@ -97,6 +100,7 @@ const put = (e, html) => {
   and = a => new Intl.ListFormat('en-GB').format(a);
 const called = () => S.sel && E[S.sel - 1][1].toLowerCase(),
   option = (k, n) => `<option value="${k}">${n}</option>`;
+let told = '';
 export function info() {
   const c = called(),
     view = k => option(k, c ? VIEW[k][1](c) : VIEW[k][0]);
@@ -111,12 +115,15 @@ export function info() {
   $('view').value = colouring();
   near();
   $('msg').textContent = '';
-  say('');
   keep();
   $('best').textContent = S.sel ? 'Best angle for ' + E[S.sel - 1][0] : 'Best angle';
   lbl();
   $('find').value = S.sel;
-  const t = T[S.sel - 1];
+  const t = T[S.sel - 1],
+    v = t && S.view == 'prop' ? RANK[S.prop].v[S.sel - 1] : undefined,
+    value = v === undefined ? '' : `${PROPS[S.prop][0]}: ${v == null ? 'no value' : PROPS[S.prop][2](v)}.`;
+  say(value == told ? '' : value);
+  told = value;
   if (!t) {
     $('info').innerHTML =
       '<h2>No element selected</h2><p class="soft">Tap a tile on the ribbon, or find one by name.</p>';
@@ -162,6 +169,14 @@ export function near() {
     if (y) why(x, y);
   }
   $('why').hidden = !y;
+  const {o} = RANK[S.prop],
+    f = PROPS[S.prop][2];
+  put(
+    $('hues'),
+    S.view == 'prop'
+      ? `${f(o[0])} <b style="background:${scale()}"></b> ${f(o[o.length - 1])}`
+      : 'Blocks: ' + [...L].map(l => `<i style="background:var(--${l})"></i> ${l}`).join(' '),
+  );
   if (isOpen('view')) colours();
   if (isOpen('line')) audit();
 }
@@ -330,6 +345,7 @@ $('audit').onclick = e => {
     pickZ(PD.findIndex(r => r && r[5] == p) + 1);
   }
 };
+const scale = () => `linear-gradient(90deg,${[0, 0.25, 0.5, 0.75, 1].map(rampAt)})`;
 // Legend for the property view: values sit at their rank, so the scale is even in elements, not in units
 function legend() {
   const {v, o, r} = RANK[S.prop],
@@ -344,7 +360,7 @@ function legend() {
     ion = c ? `<sup>${Math.abs(c) > 1 ? Math.abs(c) : ''}${c > 0 ? '+' : '−'}</sup>` : '';
   put(
     $('props'),
-    `<div id="leg"><div style="background:linear-gradient(90deg,${[0, 0.25, 0.5, 0.75, 1].map(rampAt)})">${x == null ? '' : `<i style="left:${r[z - 1] * 100}%"></i>`}</div><p>${q.map(k => `<span>${f(o[Math.round(k * (o.length - 1))])}</span>`).join('')}</p></div>
+    `<div id="leg"><div style="background:${scale()}">${x == null ? '' : `<i style="left:${r[z - 1] * 100}%"></i>`}</div><p>${q.map(k => `<span>${f(o[Math.round(k * (o.length - 1))])}</span>`).join('')}</p></div>
  <p class="soft">${z ? (x == null ? `No value for ${A}${S.prop != 'grow' || !PD[z - 1] ? '' : u ? `, because it shares no common charge with ${U} that has a radius` : ', because nothing is above it in its block'}. ` : `${A}${ion}: ${f(x)}${u ? ' against ' + U : ''}. `) : ''}${d}</p><p class="soft links">Source: ${FROM[S.prop == 'grow' ? 'rad' : S.prop][2]}</p>`,
   );
   tabs($('props'));
