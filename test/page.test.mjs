@@ -900,24 +900,24 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
 
   test('the ride: boards at the selected element, changes trains, and hands back a usable view', async () => {
     const p = await open(1366, 800, {motion: true}),
-      moving = () =>
-        p.run(async () => {
-          const c = document.querySelector('#c'),
-            shot = async () => {
-              await new Promise(requestAnimationFrame);
-              return c.toDataURL();
-            };
-          const a = await shot();
-          await new Promise(r => setTimeout(r, 300));
-          return a !== (await shot());
-        });
+      // The canvas can be read only in a frame that draws it, and is blank in any other
+      still = async () => {
+        const c = document.querySelector('#c'),
+          shot = async () => {
+            await new Promise(requestAnimationFrame);
+            return c.toDataURL();
+          };
+        const a = await shot();
+        await new Promise(r => setTimeout(r, 300));
+        return a === (await shot());
+      };
     assert.equal(await p.text('#demo'), 'Take a ride');
-    assert.equal(await moving(), false);
+    await p.until('the page to hold still', still); // its last redraw may still be on the way
     await p.click('#map [data-z="60"]');
     assert.equal(await p.text('#demo'), 'Ride from Nd');
     await p.click('#demo');
     assert.equal(await p.text('#demo'), 'Stop');
-    assert.equal(await moving(), true);
+    assert.equal(await p.run(still), false);
     await p.click('#map [data-z="82"]');
     await p.until('the next train', () => document.querySelector('#demo').textContent === 'Stop');
     assert.equal((await p.state()).sel, 82);
@@ -930,7 +930,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     );
     const {el, zoom} = await p.state();
     assert.ok(el >= -1.1 && el <= Math.PI / 2 && zoom === 1);
-    assert.equal(await moving(), false);
+    await p.until('the page to hold still', still);
     await p.close();
   });
 
