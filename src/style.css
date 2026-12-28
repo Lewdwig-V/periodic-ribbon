@@ -203,9 +203,39 @@ footer {
   outline-offset: 2px;
 }
 #zoom svg {
+  display: block;
+  margin: auto;
   width: 18px;
   fill: none;
   stroke: currentColor;
+}
+#fly,
+/* Its message is under the frame */
+#stage:fullscreen #share {
+  display: none;
+}
+#stage:fullscreen,
+#stage:fullscreen #c {
+  border-radius: 0;
+}
+#stage:fullscreen #c {
+  touch-action: none; /* there is no page to scroll */
+}
+#stage:fullscreen #c:not(:focus-visible) {
+  outline: 0;
+}
+#stage:fullscreen #who {
+  display: block;
+}
+#stage:fullscreen #mini {
+  top: 42px;
+}
+#stage:fullscreen #fly {
+  display: block;
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  background: var(--bg);
 }
 #sky {
   position: absolute;
@@ -750,6 +780,10 @@ thead th:last-child {
     justify-self: center;
   }
 }
+/* It can hold a link */
+#msg {
+  overflow-wrap: anywhere;
+}
 /* For screen readers only */
 #said {
   position: absolute;
@@ -802,6 +836,7 @@ dialog .row {
   justify-content: flex-end;
 }
 #studio progress,
+#studio img,
 #studio video {
   display: block;
   width: 100%;
@@ -811,6 +846,10 @@ dialog .row {
 #studio video {
   background: #000;
   border-radius: 6px;
+}
+#studio img {
+  max-height: 55svh;
+  object-fit: contain;
 }
 #studio [hidden] {
   display: none;

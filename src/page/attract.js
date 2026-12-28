@@ -12,7 +12,11 @@ import {measure, W, Hh, own, draw, render} from './view.js';
 // The ride: runs until stopped, then eases back to a view you can use. Layouts, colours and selection can be changed while it flies
 export const calm = matchMedia('(prefers-reduced-motion:reduce)'),
   lbl = () => {
-    $('demo').textContent = show?.on ? 'Stop' : S.sel ? 'Ride from ' + E[S.sel - 1][0] : 'Take a ride';
+    $('demo').textContent = $('fly').textContent = show?.on
+      ? 'Stop'
+      : S.sel
+        ? 'Ride from ' + E[S.sel - 1][0]
+        : 'Take a ride';
     $('seen').style.visibility = show ? 'hidden' : '';
     if (show) {
       $('lost').textContent = '';
@@ -96,9 +100,10 @@ export const ride = () => {
   if (stop() && show) show.again = true;
   else play();
 };
-const start = () => {
+export const start = () => {
   ride();
   if (!show) return;
+  if (document.fullscreenElement) return say('The ride has started.'); // Escape leaves full screen first
   say('The ride has started. Press Escape to stop.');
   // On a phone, or zoomed in, the ride or its Stop button can be below the window
   if ($('acts').getBoundingClientRect().bottom > innerHeight)
@@ -110,7 +115,17 @@ const halt = () => {
   return flying;
 };
 $('board').onclick = start;
-$('demo').onclick = () => halt() || start();
+$('demo').onclick = $('fly').onclick = () => halt() || start();
+// Full screen shows the frame alone, so the ride has a button of its own there. iPhones don't allow it
+$('full').hidden = !document.fullscreenEnabled;
+$('full').onclick = () =>
+  (document.fullscreenElement ? document.exitFullscreen() : $('stage').requestFullscreen()).catch(() => {});
+$('stage').onfullscreenchange = () => {
+  const on = !!document.fullscreenElement;
+  $('full').title = on ? 'Leave full screen' : 'Full screen';
+  // Or the keyboard would reach the controls behind it
+  for (const e of document.querySelectorAll('header, .side, footer, #main > :not(#stage)')) e.inert = on;
+};
 document.addEventListener('keydown', e => {
   // In a dialog, Escape is for closing that
   if (e.key == 'Escape' && !document.querySelector('dialog[open]')) halt();

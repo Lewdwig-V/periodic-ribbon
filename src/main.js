@@ -1,13 +1,13 @@
 import {T} from './model/elements.js';
 import {at, G} from './model/layout.js';
 import {sim} from './model/similarity.js';
-import {S} from './model/state.js';
+import {S, D} from './model/state.js';
 import {cam, score} from './model/visibility.js';
 import {atlas, cv} from './page/gl.js';
 import {paint} from './page/view.js';
 import {near} from './page/panels.js';
 import {SECS, all} from './page/controls.js';
-import {calm, play, show, face} from './page/attract.js';
+import {calm, play, show, face, start} from './page/attract.js';
 import {restore} from './page/address.js';
 import './page/film.js';
 import './page/pointer.js';
@@ -16,9 +16,10 @@ import './page/pointer.js';
 self.PT = {S, T, at, cam, score, sim, track: () => G, flight: () => show?.v};
 for (const q of SECS) q.open = S.open.includes(q.id.slice(2));
 atlas();
-restore();
+const ride = restore();
 all();
-if (S.sel) face();
+if (S.sel && S.az == D.az && S.el == D.el) face(); // unless the link has an angle
+if (ride && !calm.matches) start();
 // Added here and not in the markup, where the page would wait for it, even if the font server never answers
 const font = document.createElement('link');
 font.rel = 'stylesheet';

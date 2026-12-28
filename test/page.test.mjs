@@ -298,6 +298,10 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
             wide: document.documentElement.scrollWidth,
             view: document.documentElement.clientWidth,
             key: box('#hues').height > 0,
+            // The frame's buttons stay inside it, and off the name and the map
+            zoom: (b => b.bottom <= box('#stage').bottom && b.left > box('#mini').right && b.left > box('#who').right)(
+              box('#zoom'),
+            ),
             // The label may not slide under the arrows
             label:
               document.querySelector('#pick label').scrollWidth <= document.querySelector('#pick label').clientWidth,
@@ -336,6 +340,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
       ].map(q => look(...q)),
     );
     for (const r of [phone, enlarged, tablet]) assert.ok(r.side.top > r.main.bottom && r.columns === 1);
+    for (const r of [narrow, phone, enlarged, laptop]) assert.ok(r.zoom, `${r.view}: the frame's buttons`);
     for (const r of [narrow, phone, laptop]) assert.ok(r.label);
     for (const r of [phone, tablet, laptop])
       assert.ok(r.spare > 0, `${r.view}: a layout's name is cut off by ${-r.spare}`);
@@ -1154,6 +1159,82 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.close();
   });
 
+  test('Share makes a link to what is on show, angle and all, or to the ride', async () => {
+    const LIVE = 'https://lewdwig-v.github.io/periodic-ribbon/', // a copy on a disk has no address to give out
+      // The tests have no clipboard. `self.copied` is what would be on it
+      clip = `Object.defineProperty(navigator, 'clipboard', {value: {writeText: async t => {
+        if (self.refuse) throw Error('no');
+        self.copied = t;
+      }}})`,
+      link = async p => {
+        await p.click('#share');
+        await p.until('the link', () => self.copied);
+        return p.run(() => {
+          const t = self.copied;
+          delete self.copied;
+          return t;
+        });
+      },
+      seen = async p => {
+        const {lay, sel, view, prop, w, az, el} = await p.state();
+        return {lay, sel, view, prop, w: w.map(v => v.toFixed(3)), sky: await p.run(() => PT.S.sky), az, el};
+      };
+    const p = await open(1366, 800, {first: clip, motion: true});
+    assert.equal(await link(p), LIVE); // nothing to add at the start
+    assert.match(await p.text('#msg'), /^Link copied/);
+    await p.choose('#lay', 'cro');
+    await p.click('#map [data-z="80"]');
+    await p.choose('#view', 'sim');
+    await p.choose('#sky', 'glass');
+    await p.click('.ax[data-i="1"]');
+    await p.set({az: -7, el: -0.4});
+    const url = await link(p),
+      a = await seen(p);
+    assert.match(url, /^https:.*#layout=cro&element=Hg&colours=sim&background=glass&mix=[\d.-]+&turn=319&tilt=-23$/);
+    // When the browser refuses, the link is there to copy by hand
+    await p.run(() => {
+      self.refuse = true;
+    });
+    await p.click('#share');
+    await p.until(
+      'the link in words',
+      url => document.querySelector('#msg').textContent === 'Copy this link: ' + url,
+      url,
+    );
+    await p.run(() => {
+      self.refuse = false;
+    });
+    await p.click('#demo');
+    const ride = await link(p);
+    assert.match(ride, /&ride=1$/);
+    assert.doesNotMatch(ride, /turn|tilt/);
+    assert.equal(await p.text('#demo'), 'Stop'); // it goes on
+    await p.close();
+
+    const to = (link, o) => open(1366, 800, {...o, url: PAGE.href + new URL(link).hash}),
+      q = await to(url),
+      b = await seen(q);
+    near(Math.cos(b.az - a.az), 1, 1e-3);
+    near(b.el, a.el);
+    assert.deepEqual({...b, az: 0, el: 0}, {...a, az: 0, el: 0});
+    // The page's own address stays short
+    await q.until('the short address', () => !/turn|tilt/.test(location.hash) && /background/.test(location.hash));
+    await q.close();
+
+    const [flying, calm, odd] = await Promise.all([
+      to(ride, {motion: true}),
+      to(ride),
+      to(LIVE + '#turn=x&tilt=1e999&ride=yes', {motion: true}),
+    ]);
+    await flying.until('the ride', () => PT.flight()?.ip);
+    await flying.until('an address without the ride', () => !/ride/.test(location.hash)); // or a reload would start it again
+    assert.equal(await calm.text('#demo'), 'Ride from Hg');
+    assert.equal(await odd.text('#demo'), 'Take a ride');
+    near((await odd.state()).az, 4.45);
+    near((await odd.state()).el, 0.3);
+    await Promise.all([flying, calm, odd].map(p => p.close()));
+  });
+
   test("Pettifor's ring draws its links, and shows a long one without changing the selection", async () => {
     const p = await open(1366, 800);
     await p.unfold('#s-line');
@@ -1450,6 +1531,66 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.close();
   });
 
+  test('full screen: the ribbon fills it, the ride starts and stops there, and the page comes back as it was', async () => {
+    const p = await open(1366, 800, {motion: true}),
+      full = () => p.run(() => !!document.fullscreenElement),
+      // A real press, because a script may not ask for full screen by itself
+      press = async q => {
+        const [x, y] = await p.run(q => {
+          const b = document.querySelector(q).getBoundingClientRect();
+          return [b.left + b.width / 2, b.top + b.height / 2];
+        }, q);
+        for (const type of ['mousePressed', 'mouseReleased'])
+          await p.mouse(type, x, y, {button: 'left', clickCount: 1});
+      },
+      look = () =>
+        p.run(() => {
+          const box = q => {
+            const b = document.querySelector(q).getBoundingClientRect();
+            return [b.left, b.top, b.width, b.height].map(Math.round);
+          };
+          return {
+            stage: box('#stage'),
+            canvas: box('#c'),
+            fly: document.querySelector('#fly').checkVisibility(),
+            scroll: scrollY,
+          };
+        });
+    await p.click('#map [data-z="79"]');
+    const before = await look();
+    assert.equal(before.fly, false);
+    await press('#full');
+    await p.until('full screen', () => document.fullscreenElement && document.querySelector('.side').inert);
+    const during = await look();
+    assert.deepEqual(during.stage, await p.run(() => [0, 0, innerWidth, innerHeight]));
+    assert.deepEqual([during.canvas, during.fly], [during.stage, true]);
+    assert.equal(await p.run(() => document.querySelector('#who').checkVisibility()), true);
+    // Everything that can have the focus is in the frame
+    assert.deepEqual(
+      await p.run(() =>
+        [...document.querySelectorAll('button, select, input, summary, a[href], [tabindex]')]
+          .filter(e => e.checkVisibility() && !e.closest('[inert], #stage'))
+          .map(e => e.outerHTML),
+      ),
+      [],
+    );
+    assert.equal(await p.text('#fly'), 'Ride from Au');
+    await press('#fly');
+    await p.until('the ride', () => PT.flight()?.ip);
+    assert.equal(await p.text('#fly'), 'Stop');
+    await press('#fly');
+    await p.until('the landing', () => !PT.flight());
+    await press('#full');
+    await p.until('the page', () => !document.fullscreenElement && !document.querySelector('.side').inert);
+    assert.equal(await full(), false);
+    assert.deepEqual(await look(), before);
+    await p.close();
+    // An iPhone can't do it
+    const phone = await open(390, 844, {first: 'delete Document.prototype.fullscreenEnabled'});
+    assert.equal(await phone.run(() => document.querySelector('#full').checkVisibility()), false);
+    await phone.close();
+  });
+
   test('a tap during the ride takes the tile that is passing, and lands where it shows', async () => {
     const p = await open(1366, 800, {motion: true});
     // The introduction promises a roller coaster, so with nothing selected it boards in seconds too, not after the rest of the show
@@ -1492,6 +1633,51 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.close();
   });
 
+  test('saves a picture of what the frame shows, and leaves the page as it was', async () => {
+    const p = await open(1366, 800, {motion: true}),
+      size = () => p.run(() => [document.querySelector('#c').width, document.querySelector('#c').height]),
+      take = async () => {
+        await p.click('[data-film="picture"]');
+        await p.until('the picture', () => document.querySelector('#studioi').naturalWidth);
+        const r = await p.run(() => {
+          const i = document.querySelector('#studioi'),
+            [w, h] = [i.naturalWidth, i.naturalHeight],
+            x = Object.assign(document.createElement('canvas'), {width: w, height: h}).getContext('2d');
+          x.drawImage(i, 0, 0);
+          const d = x.getImageData(0, 0, w, h).data,
+            seen = new Set();
+          for (let k = 0; k < d.length; k += 400) seen.add((d[k] >> 4) * 256 + (d[k + 1] >> 4) * 16 + (d[k + 2] >> 4));
+          return {
+            w,
+            h,
+            corner: [...d.slice(0, 4)],
+            colours: seen.size,
+            file: document.querySelector('#studiod').download,
+            says: document.querySelector('#studiop').textContent,
+          };
+        });
+        await p.click('#studioc');
+        await p.until('the page', () => !document.querySelector('#studioi').getAttribute('src'));
+        return r;
+      };
+    await p.choose('#sky', 'dark');
+    const before = await size(),
+      r = await take();
+    near((r.w * r.h) / 8e6, 1, 0.01);
+    near(r.w / r.h, before[0] / before[1], 0.01);
+    assert.deepEqual(r.corner, [21, 19, 28, 255]); // the background's own colour
+    assert.ok(r.colours > 40, `${r.colours} colours`);
+    assert.equal(r.file, 'periodic-ribbon-picture.png');
+    assert.match(r.says, /^Your picture is ready: \d+\.\d MB, \d{4} by \d{4}\.$/);
+    assert.deepEqual(await size(), before);
+    // The ride goes on behind it
+    await p.click('#demo');
+    await p.until('the ride', () => PT.flight()?.ip);
+    assert.ok((await take()).colours > 10);
+    assert.equal(await p.text('#demo'), 'Stop');
+    await p.close();
+  });
+
   test('filming can be cancelled, and leaves the page as it was', async () => {
     const p = await open(1366, 800);
     await p.click('#map [data-z="79"]');
@@ -1504,9 +1690,46 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await sleep(300);
     await p.click('#studioc');
     await p.until('the dialog to shut', () => !document.querySelector('#studio').open);
-    await sleep(300);
+    await p.until('the page', () => !document.querySelector('#c').style.objectFit); // a slow computer finishes its frame first
     assert.deepEqual(await p.state(), a);
-    assert.equal(await p.run(() => document.querySelector('#c').style.objectFit), '');
+    await p.close();
+  });
+
+  test("the ride is filmed with the background's grid, and the whole show without it", async () => {
+    // Stops at the first frame, and counts the pixels at its left edge, clear of the ribbon, that aren't the background's
+    const p = await open(1366, 800, {
+      first: `self.VideoFrame = class {
+        constructor(c) {
+          const x = Object.assign(document.createElement('canvas'), {width: 200, height: c.height}).getContext('2d');
+          x.drawImage(c, 0, 0);
+          const d = x.getImageData(0, 0, 200, c.height).data;
+          self.lines = d.filter((v, i) => i % 4 == 0 && Math.abs(v - 251) > 3).length;
+          throw Error('enough');
+        }
+      }`,
+    });
+    await p.choose('#sky', 'paper');
+    for (const [kind, grid] of [
+      ['ride', true],
+      ['show', false],
+    ]) {
+      await p.click(`[data-film="${kind}"]`);
+      await p.until('a frame', () => 'lines' in self && /enough/.test(document.querySelector('#studiop').textContent));
+      const n = await p.run(() => {
+        const n = self.lines;
+        delete self.lines;
+        document.querySelector('#studioc').click();
+        return n;
+      });
+      assert.equal(n > 300, grid, `${kind}: ${n} pixels of grid`);
+    }
+    // Closed and opened again before the browser has told of the closing, it films all the same
+    await p.run(() => {
+      for (const q of ['[data-film="ride"]', '#studioc', '[data-film="show"]']) document.querySelector(q).click();
+    });
+    await p.until('the second film', () => /enough/.test(document.querySelector('#studiop').textContent));
+    assert.equal(await p.text('#studioh'), 'Whole show');
+    assert.equal(await p.run(() => self.lines < 300), true);
     await p.close();
   });
 
@@ -1548,7 +1771,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.close();
   });
 
-  test('inside a frame it still works, and says where to save videos', async () => {
+  test('inside a frame it still works, and says where to save pictures and videos', async () => {
     const file = join(dir, 'frame.html');
     writeFileSync(
       file,
@@ -1559,6 +1782,7 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.until('the framed page', `() => +${inside}.querySelector('#count')?.textContent > 80`);
     assert.match(await p.run(`() => ${inside}.querySelector('#filmnote').textContent`), /embedded in another/);
     assert.equal(await p.run(`() => ${inside}.querySelector('#films').style.display`), 'none');
+    assert.match(await p.run(`() => ${inside}.querySelector('#filmnote a').href`), /^https:.*periodic-ribbon\/$/);
     await p.close();
   });
 });

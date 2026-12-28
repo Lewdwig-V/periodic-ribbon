@@ -4,19 +4,19 @@ import {S} from '../model/state.js';
 import {clip} from '../model/tour.js';
 import {mp4} from '../model/mp4.js';
 import {cv, gl} from './gl.js';
-import {render, draw} from './view.js';
+import {render, draw, own, W, Hh} from './view.js';
 import {readout} from './panels.js';
-import {stop, drop, an, nextDoor} from './attract.js';
+import {stop, drop, show, an, nextDoor} from './attract.js';
+import {LIVE} from './address.js';
 
-// Save a video. Each frame is drawn and encoded in turn, however long that takes, so none is dropped. The dialog is modal, so nothing can change meanwhile
-const LIVE = 'https://lewdwig-v.github.io/periodic-ribbon/',
-  FW = 1280,
+// Save a picture or video. Each frame of a video is drawn and encoded in turn, however long that takes, so none is dropped. The dialog is modal, so nothing can change meanwhile
+const FW = 1280,
   FH = 720,
   FPS = 60,
   ROOM = 17e6 * 8;
 const pause = () => new Promise(r => setTimeout(r)),
   NCLX = {bt709: 1, bt470bg: 5, smpte170m: 6, 'iec61966-2-1': 13, rgb: 0};
-async function encode(c, job) {
+async function encode(c, job, bare) {
   if (!self.VideoEncoder) return null;
   let conf;
   for (const p of ['640028', '4d0028', '42e028', '42001f']) {
@@ -59,7 +59,7 @@ async function encode(c, job) {
     for (let i = 0; i < n; i++) {
       if (job.off) return 'off';
       if (err) throw err;
-      render(c.at(i / FPS), [FW, FH]);
+      render(c.at(i / FPS), [FW, FH], bare);
       const f = new VideoFrame(cv, {timestamp: Math.round((i * 1e6) / FPS), duration: Math.round(1e6 / FPS)});
       enc.encode(f, {keyFrame: i % (FPS * 2) == 0});
       f.close();
@@ -80,23 +80,79 @@ async function encode(c, job) {
     type: 'video/mp4',
   });
 }
-let job = null;
+let job = null,
+  url;
+const say = t => ($('studiop').textContent = t),
+  part = (id, on) => ($(id).hidden = !on),
+  // The box that shows what is made. `shut` runs once it is closed. The browser can tell of that so late that the box is
+  // open again, so opening it finishes the time before first
+  box = (name, shut) => {
+    $('studio').onclose?.();
+    $('studioh').textContent = name;
+    for (const q of ['studiob', 'studiov', 'studioi', 'studios', 'studiod']) part(q);
+    say('Getting ready…');
+    $('studioc').textContent = 'Close';
+    $('studio').showModal();
+    $('studio').onclose = () => {
+      if ($('studio').open) return;
+      if (url) URL.revokeObjectURL(url);
+      shut();
+    };
+  },
+  // Shows it, in an image or a video, and hands it over
+  give = (blob, name, i) => {
+    const {type} = blob,
+      file = new File([blob], `periodic-ribbon-${name.toLowerCase().replace(/ /g, '-')}.${type.split('/')[1]}`, {type});
+    url = URL.createObjectURL(file);
+    $(i).src = url;
+    part(i, 1);
+    $('studiod').href = url;
+    $('studiod').download = file.name;
+    part('studiod', 1);
+    if (navigator.canShare?.({files: [file]})) {
+      part('studios', 1);
+      $('studios').onclick = () => navigator.share({files: [file]}).catch(() => {});
+    }
+  };
+// About 8 megapixels, in the shape of the frame. In flight it catches the moment
+async function picture() {
+  const v = show?.v || own(),
+    k = Math.sqrt(8e6 / W / Hh),
+    size = [W, Hh].map(q => Math.round(q * k));
+  render(v, size);
+  const copy = new Promise(r => cv.toBlob(r)); // now, because the browser clears the drawing after this turn
+  render(v);
+  let off;
+  box('Picture', () => {
+    off = true;
+    $('studioi').removeAttribute('src');
+    draw(); // brings the map back
+  });
+  const b = await copy;
+  if (off) return;
+  if (!b) return say('That didn’t work. The browser may be short of memory.');
+  give(b, 'Picture', 'studioi');
+  say(`Your picture is ready: ${(b.size / 1e6).toFixed(1)} MB, ${size.join(' by ')}.`);
+}
 async function film(kind) {
   stop();
   drop();
   cancelAnimationFrame(an);
   const from = S.sel || nextDoor(),
-    name = kind == 'show' ? 'Whole show' : 'Ride from ' + E[from - 1][0],
-    say = t => ($('studiop').textContent = t),
-    part = (id, on) => ($(id).hidden = !on);
-  let url;
-  $('studioh').textContent = name;
+    name = kind == 'show' ? 'Whole show' : 'Ride from ' + E[from - 1][0];
+  box(name, () => {
+    me.off = true;
+    $('studiov').removeAttribute('src');
+    $('studiov').load();
+    if (job == me) {
+      job = null;
+      cv.style.objectFit = '';
+      draw();
+    }
+  });
   $('studioc').textContent = 'Cancel';
   part('studiob', 1);
-  for (const q of ['studiov', 'studios', 'studiod']) part(q);
-  say('Getting ready…');
   $('studiob').value = 0;
-  $('studio').showModal();
   cv.style.objectFit = 'contain';
   readout(); // hides the map, which would show the view from before
   const me = (job = {
@@ -107,23 +163,13 @@ async function film(kind) {
       if (t != $('studiop').textContent) say(t);
     },
   });
-  $('studio').onclose = () => {
-    me.off = true;
-    $('studiov').removeAttribute('src');
-    $('studiov').load();
-    if (url) URL.revokeObjectURL(url);
-    if (job == me) {
-      job = null;
-      cv.style.objectFit = '';
-      draw();
-    }
-  };
   await pause();
   let b,
     why = '';
   try {
     const c = clip(kind, from, FW / FH, S.az);
-    b = c ? await encode(c, me) : 0;
+    // The whole show has half as many bits a second as the ride. Thin moving lines would take so many that the ribbon blurs
+    b = c ? await encode(c, me, kind == 'show') : 0;
   } catch (e) {
     why = e?.message || String(e);
     b = undefined;
@@ -141,29 +187,20 @@ async function film(kind) {
           ? 'The ribbon is packed too tightly to ride. Raise H or lower the height under For chemists, Ribbon shape.'
           : 'That didn’t work. ' + why,
     );
-  const file = new File([b], `periodic-ribbon-${name.toLowerCase().replace(/ /g, '-')}.mp4`, {type: 'video/mp4'}),
-    v = $('studiov');
-  url = URL.createObjectURL(file);
-  v.src = url;
-  part('studiov', 1);
-  v.play().catch(() => {});
+  give(b, name, 'studiov');
+  $('studiov')
+    .play()
+    .catch(() => {});
   say(`Your video is ready: ${(b.size / 1e6).toFixed(1)} MB, 720p, 60 frames a second.`);
-  $('studiod').href = url;
-  $('studiod').download = file.name;
-  part('studiod', 1);
-  if (navigator.canShare?.({files: [file]})) {
-    part('studios', 1);
-    $('studios').onclick = () => navigator.share({files: [file]}).catch(() => {});
-  }
 }
 $('studioc').onclick = () => $('studio').close();
 $('films').onclick = e => {
   const k = e.target.closest('button')?.dataset.film;
-  if (k && gl) film(k);
+  if (k && gl) k == 'picture' ? picture() : film(k);
 };
 // A page that embeds this one in a frame may block downloads and sharing
 if (self !== top) {
   $('filmnote').innerHTML =
-    `Videos can't be saved while this page is embedded in another. <a href="${LIVE}" target="_blank" rel="noopener">Open the live page</a> to make one.`;
+    `Pictures and videos can't be saved while this page is embedded in another. <a href="${LIVE}" target="_blank" rel="noopener">Open the live page</a> to make one.`;
   $('films').style.display = 'none';
 }
