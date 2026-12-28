@@ -2575,6 +2575,7 @@ footer.links a {
     const w = (q2.get("mix") || "").split("-").map(Number), sum2 = w[0] + w[1] + w[2];
     if (w.length == 3 && sum2 > 0 && sum2 < Infinity) S.w = w.map((v) => v / sum2);
   };
+  var mix2 = (w) => w.map((v) => +(v * 100).toFixed(2)).join("-");
   var late;
   var keep = () => {
     if (self !== top) return;
@@ -2584,7 +2585,7 @@ footer.links a {
       if (S.lay != D.lay) q2.set("layout", S.lay);
       if (S.sel) q2.set("element", E[S.sel - 1][0]);
       if (S.view != D.view) q2.set("colours", colouring());
-      if (!even()) q2.set("mix", S.w.map((v) => +(v * 100).toFixed(1)).join("-"));
+      if (mix2(S.w) != mix2(D.w)) q2.set("mix", mix2(S.w));
       const to = location.href.split("#")[0] + (`${q2}` && "#" + q2);
       if (to != location.href) history.replaceState(null, "", to);
     }, 400);

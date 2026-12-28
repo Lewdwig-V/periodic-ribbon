@@ -1032,6 +1032,15 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     assert.deepEqual(await Promise.all([0, 1, 2].map(i => p.text('#w' + i))), ['5%', '5%', '90%']);
     await p.click('#even');
     await address('#layout=conc&element=Au&colours=sim');
+    // So does one that is barely uneven, because it can still change the closest element
+    await follow('#element=Cr&colours=sim&mix=33.7-33-33.3');
+    const close = await p.text('#near .chip');
+    await p.click('#map [data-z="24"]');
+    await address('#element=Cr&colours=sim&mix=33.7-33-33.3');
+    await p.click('#even');
+    assert.notEqual(await p.text('#near .chip'), close);
+    await address('#element=Cr&colours=sim');
+    await follow('#layout=conc&element=Au&colours=sim');
     // A link opened in the same tab, to an element that starts out of sight
     await p.click('#reset');
     await p.click('#ask [value="yes"]');
