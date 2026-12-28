@@ -16,7 +16,7 @@ const LIVE = 'https://lewdwig-v.github.io/periodic-ribbon/',
   ROOM = 17e6 * 8;
 const pause = () => new Promise(r => setTimeout(r)),
   NCLX = {bt709: 1, bt470bg: 5, smpte170m: 6, 'iec61966-2-1': 13, rgb: 0};
-async function encode(c, job) {
+async function encode(c, job, bare) {
   if (!self.VideoEncoder) return null;
   let conf;
   for (const p of ['640028', '4d0028', '42e028', '42001f']) {
@@ -59,7 +59,7 @@ async function encode(c, job) {
     for (let i = 0; i < n; i++) {
       if (job.off) return 'off';
       if (err) throw err;
-      render(c.at(i / FPS), [FW, FH]);
+      render(c.at(i / FPS), [FW, FH], bare);
       const f = new VideoFrame(cv, {timestamp: Math.round((i * 1e6) / FPS), duration: Math.round(1e6 / FPS)});
       enc.encode(f, {keyFrame: i % (FPS * 2) == 0});
       f.close();
@@ -123,7 +123,8 @@ async function film(kind) {
     why = '';
   try {
     const c = clip(kind, from, FW / FH, S.az);
-    b = c ? await encode(c, me) : 0;
+    // The whole show has half as many bits a second as the ride. Thin moving lines would take so many that the ribbon blurs
+    b = c ? await encode(c, me, kind == 'show') : 0;
   } catch (e) {
     why = e?.message || String(e);
     b = undefined;

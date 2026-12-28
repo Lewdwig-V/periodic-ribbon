@@ -977,7 +977,7 @@ footer.links a {
 <div class="row" id="mode" role="group" aria-label="Pitch rule" style="margin-top:10px"></div><p class="soft" id="modenote" style="margin-top:8px"></p></div></details>
 <details id="s-src"><summary><h3>Sources and data</h3><small>Check the working</small></summary><div><p id="srctop"></p><ul id="srcs"></ul></div></details>
 </div></details>
-<details id="s-film"><summary><h2>Save a video</h2><small>MP4</small></summary><div><p class="soft" id="filmnote">Films the ribbon as it looks now, in this layout and these colours. The ride takes about 40 seconds and the whole show a minute and a half. Both loop, and fit under Discord's 20 MB limit.</p><div class="row" id="films" style="margin-top:10px"><button data-film="ride"></button><button data-film="show">Whole show</button></div></div></details>
+<details id="s-film"><summary><h2>Save a video</h2><small>MP4</small></summary><div><p class="soft" id="filmnote">Films the ribbon as it looks now, in this layout and these colours. The whole show leaves out the background's grid, to stay sharp. The ride takes about 40 seconds and the whole show a minute and a half. Both loop, and fit under Discord's 20 MB limit.</p><div class="row" id="films" style="margin-top:10px"><button data-film="ride"></button><button data-film="show">Whole show</button></div></div></details>
 </div></div>
 </div>
 <p id="said" role="status"></p>
@@ -3080,7 +3080,7 @@ footer.links a {
     if (!show) render(own());
     readout();
   }
-  function render(v, size) {
+  function render(v, size, bare) {
     const c = cam(v.az, v.el), Cr = Math.cos(v.ro), Sr = Math.sin(v.ro);
     if (gl) {
       const r = Math.min(devicePixelRatio || 1, 2.5), [w, h] = size || [Math.round(W * r), Math.round(Hh * r)], shape = size ? h / w : Hh / W;
@@ -3114,7 +3114,7 @@ footer.links a {
       gl.uniform1f(U.px, size ? 3 / h : 2 / Hh);
       const line = rgb(getComputedStyle(cv).color);
       gl.uniform3fv(U.net, S.sky == "page" ? mixc(bg, line, 0.6) : line);
-      const from2 = !forced.matches && (S.sky == "page" || SKY[S.sky][3]) ? 0 : GRIDV;
+      const from2 = !bare && !forced.matches && (S.sky == "page" || SKY[S.sky][3]) ? 0 : GRIDV;
       gl.drawArrays(gl.TRIANGLES, from2, (cw ? nv + nc : nv) - from2);
     }
   }
@@ -3361,7 +3361,7 @@ footer.links a {
   var ROOM = 17e6 * 8;
   var pause = () => new Promise((r) => setTimeout(r));
   var NCLX = { bt709: 1, bt470bg: 5, smpte170m: 6, "iec61966-2-1": 13, rgb: 0 };
-  async function encode(c, job2) {
+  async function encode(c, job2, bare) {
     if (!self.VideoEncoder) return null;
     let conf2;
     for (const p of ["640028", "4d0028", "42e028", "42001f"]) {
@@ -3402,7 +3402,7 @@ footer.links a {
       for (let i = 0; i < n; i++) {
         if (job2.off) return "off";
         if (err) throw err;
-        render(c.at(i / FPS), [FW, FH]);
+        render(c.at(i / FPS), [FW, FH], bare);
         const f = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
         enc.encode(f, { keyFrame: i % (FPS * 2) == 0 });
         f.close();
@@ -3461,7 +3461,7 @@ footer.links a {
     let b, why2 = "";
     try {
       const c = clip(kind, from2, FW / FH, S.az);
-      b = c ? await encode(c, me) : 0;
+      b = c ? await encode(c, me, kind == "show") : 0;
     } catch (e) {
       why2 = e?.message || String(e);
       b = void 0;

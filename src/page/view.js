@@ -127,7 +127,8 @@ export function draw() {
   if (!show) render(own());
   readout();
 }
-export function render(v, size) {
+// Without a size it is drawn for the page. `bare` leaves out the background's grid
+export function render(v, size, bare) {
   const c = cam(v.az, v.el),
     Cr = Math.cos(v.ro),
     Sr = Math.sin(v.ro);
@@ -166,7 +167,7 @@ export function render(v, size) {
     gl.uniform1f(U.px, size ? 3 / h : 2 / Hh);
     const line = rgb(getComputedStyle(cv).color);
     gl.uniform3fv(U.net, S.sky == 'page' ? mixc(bg, line, 0.6) : line);
-    const from = !forced.matches && (S.sky == 'page' || SKY[S.sky][3]) ? 0 : GRIDV;
+    const from = !bare && !forced.matches && (S.sky == 'page' || SKY[S.sky][3]) ? 0 : GRIDV;
     gl.drawArrays(gl.TRIANGLES, from, (cw ? nv + nc : nv) - from);
   }
 }

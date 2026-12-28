@@ -1510,6 +1510,38 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.close();
   });
 
+  test("the ride is filmed with the background's grid, and the whole show without it", async () => {
+    // Stops at the first frame, and counts the pixels at its left edge, clear of the ribbon, that aren't the background's
+    const p = await open(1366, 800, {
+      first: `self.VideoFrame = class {
+        constructor(c) {
+          const x = Object.assign(document.createElement('canvas'), {width: 200, height: c.height}).getContext('2d');
+          x.drawImage(c, 0, 0);
+          const d = x.getImageData(0, 0, 200, c.height).data;
+          self.lines = d.filter((v, i) => i % 4 == 0 && Math.abs(v - 251) > 3).length;
+          throw Error('enough');
+        }
+      }`,
+    });
+    await p.choose('#sky', 'paper');
+    for (const [kind, grid] of [
+      ['ride', true],
+      ['show', false],
+    ]) {
+      await p.click(`[data-film="${kind}"]`);
+      await p.until('a frame', () => 'lines' in self && /enough/.test(document.querySelector('#studiop').textContent));
+      const n = await p.run(() => {
+        const n = self.lines;
+        delete self.lines;
+        document.querySelector('#studioc').click();
+        return n;
+      });
+      assert.equal(n > 300, grid, `${kind}: ${n} pixels of grid`);
+      await p.until('the page', () => !document.querySelector('#studio').open);
+    }
+    await p.close();
+  });
+
   test('films a whole ride, into a video that plays to its end', async () => {
     const p = await open(1366, 800);
     await p.click('#map [data-z="82"]');
