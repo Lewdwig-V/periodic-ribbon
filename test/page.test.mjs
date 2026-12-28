@@ -83,8 +83,8 @@ after(async () => {
   rmSync(dir, {recursive: true, force: true, maxRetries: 10, retryDelay: 100});
 });
 
-// Opens the page in its own window. Reduced motion makes "Best angle" and the like jump straight there. Requests that match `stall` are never answered
-async function open(width, height, {motion = false, contrast = false, url = PAGE.href, stall} = {}) {
+// Opens the page in its own window. Reduced motion makes "Best angle" and the like jump straight there. Requests that match `stall` are never answered. `first` is a script to run before the page's own
+async function open(width, height, {motion = false, contrast = false, url = PAGE.href, stall, first} = {}) {
   const {targetId} = await send('Target.createTarget', {url: 'about:blank', newWindow: true});
   const {sessionId: s} = await send('Target.attachToTarget', {targetId, flatten: true});
   errors.set(s, []);
@@ -104,6 +104,7 @@ async function open(width, height, {motion = false, contrast = false, url = PAGE
       s,
     ),
     stall && send('Fetch.enable', {patterns: [{urlPattern: stall}]}, s),
+    first && send('Page.addScriptToEvaluateOnNewDocument', {source: first}, s),
   ]);
   const run = async (f, ...args) => {
     const r = await send(
@@ -748,6 +749,37 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await p.close();
   });
 
+  test('hatched tiles keep their letters, in light and dark', async () => {
+    const p = await open(1366, 800);
+    await p.click('#map [data-z="104"]'); // no scores, so every other tile is hatched
+    await p.choose('#view', 'sim');
+    for (const [scheme, ink] of [
+      ['light', v => v < 110],
+      ['dark', v => v > 170],
+    ]) {
+      await p.run(s => {
+        document.documentElement.style.colorScheme = s;
+      }, scheme);
+      const levels = await p.run(async () => {
+        const c = document.querySelector('#c');
+        c.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowLeft'}));
+        await new Promise(requestAnimationFrame);
+        const x = Object.assign(document.createElement('canvas'), {width: c.width, height: c.height}).getContext('2d');
+        x.drawImage(c, 0, 0);
+        const n = Array(256).fill(0),
+          d = x.getImageData(0, 0, c.width, c.height).data;
+        // Greys only, and opaque: not the selected tile, nor the empty canvas
+        for (let i = 0; i < d.length; i += 4)
+          if (d[i + 3] == 255 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) < 24)
+            n[d[i]]++;
+        return n;
+      });
+      const letters = levels.reduce((n, k, v) => n + (ink(v) ? k : 0), 0);
+      assert.ok(letters > 700, `${scheme}: ${letters} pixels of lettering`);
+    }
+    await p.close();
+  });
+
   test('panels follow the selection and each other', async () => {
     const p = await open(1920, 950);
     await p.click('#map [data-z="17"]');
@@ -772,6 +804,32 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     assert.equal(+score, await p.run(() => Math.round(PT.sim(17, 9) * 100)));
     await p.click('#goto');
     assert.deepEqual((({sel, cmp}) => [sel, cmp])(await p.state()), [9, 17]);
+    // Gaps that stand in for a missing value say so, and claim nothing
+    const guesses = () => p.run(() => document.querySelectorAll('#why .guess').length);
+    assert.equal(await guesses(), 0);
+    assert.match(await p.text('#vals'), /makes up \d+% of the gap/);
+    await p.click('#map [data-z="1"]');
+    await p.choose('#cmp', '80');
+    assert.equal(await guesses(), 1);
+    assert.match(await p.text('#vals'), /Hydrogen has no ionic radius, so a typical gap stands in/);
+    assert.doesNotMatch(await p.text('#vals'), /makes up/);
+    await p.click('#map [data-z="10"]');
+    await p.choose('#cmp', '63');
+    assert.equal(await guesses(), 2);
+    assert.match(
+      await p.text('#vals'),
+      /Neon and europium have no electronegativity value.*Noble gases form no simple ions/,
+    );
+    // The accepted electrons come first, then what the rule predicts
+    await p.click('#map [data-z="79"]');
+    assert.match(
+      await p.text('#info'),
+      /Electrons: \[Xe\] 4f14 5d10 6s1\. The simple filling rule predicts 4f14 5d9 6s2\./,
+    );
+    await p.click('#map [data-z="103"]');
+    assert.match(await p.text('#info'), /Electrons: \[Rn\] 5f14 7s2 7p1\. That is calculated, not measured\./);
+    await p.click('#map [data-z="9"]');
+    await p.choose('#cmp', '17');
     // Mix: the keyboard moves the balance, and every score that depends on it
     const before = await p.text('#chem');
     for (let i = 0; i < 9; i++) await p.key('#tri', 'ArrowDown');
@@ -965,6 +1023,24 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     await again(() => setTimeout(() => location.reload()));
     assert.deepEqual(await shown(), ['conc', 79, 'sim', 'en']);
     assert.match(await p.text('#info h2'), /gold/);
+    // An uneven mix changes the scores, so it goes along too
+    await p.click('.ax[data-i="2"]');
+    const list = await p.text('#near .row');
+    await address('#layout=conc&element=Au&colours=sim&mix=5-5-90');
+    await again(() => setTimeout(() => location.reload()));
+    assert.equal(await p.text('#near .row'), list);
+    assert.deepEqual(await Promise.all([0, 1, 2].map(i => p.text('#w' + i))), ['5%', '5%', '90%']);
+    await p.click('#even');
+    await address('#layout=conc&element=Au&colours=sim');
+    // So does one that is barely uneven, because it can still change the closest element
+    await follow('#element=Cr&colours=sim&mix=33.7-33-33.3');
+    const close = await p.text('#near .chip');
+    await p.click('#map [data-z="24"]');
+    await address('#element=Cr&colours=sim&mix=33.7-33-33.3');
+    await p.click('#even');
+    assert.notEqual(await p.text('#near .chip'), close);
+    await address('#element=Cr&colours=sim');
+    await follow('#layout=conc&element=Au&colours=sim');
     // A link opened in the same tab, to an element that starts out of sight
     await p.click('#reset');
     await p.click('#ask [value="yes"]');
@@ -977,8 +1053,11 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     assert.deepEqual(await shown(), ['pair', Z, 'prop', 'ie']);
     await p.until('it to show', Z => PT.T[Z - 1].vis, Z);
     // Anything it doesn't know is ignored
-    await follow('#layout=constructor&element=Zz&colours=__proto__');
-    assert.deepEqual(await shown(), ['pair', 0, 'col', 'en']);
+    for (const mix of ['0-0-0', '1-x-2', '5--5-90', '1e999-1-1']) {
+      await follow('#layout=constructor&element=Zz&colours=__proto__&mix=' + mix);
+      assert.deepEqual(await shown(), ['pair', 0, 'col', 'en']);
+      near((await p.state()).w[0], 1 / 3, 1e-9);
+    }
     await address('');
     await p.close();
   });
@@ -1132,6 +1211,27 @@ describe('page', {concurrency: 4, skip: CHROME ? false : 'no Chrome or Edge foun
     const {el, zoom} = await p.state();
     assert.ok(el >= -1.1 && el <= Math.PI / 2 && zoom === 1);
     await p.until('the page to hold still', still);
+    await p.close();
+  });
+
+  test('the ride can be asked for while the page plays by itself, and comes into view with its Stop button', async () => {
+    // The page starts itself after 45 seconds. Here that is at once
+    const p = await open(390, 760, {
+      motion: true,
+      first: '{const wait = setTimeout; self.setTimeout = (f, n, ...a) => wait(f, n == 45e3 ? 0 : n, ...a);}',
+    });
+    await p.until('the show', () => PT.flight());
+    await sleep(500);
+    assert.equal(await p.text('#demo'), 'Stop');
+    await p.click('#board');
+    await p.until('it to be aboard', () => PT.flight()?.ip > 0);
+    const inside = () =>
+      ['#c', '#demo'].every(q => {
+        const b = document.querySelector(q).getBoundingClientRect();
+        return b.top >= -1 && b.bottom <= innerHeight + 1;
+      });
+    await p.until('the ribbon and Stop to be in view', inside);
+    assert.equal(await p.text('#demo'), 'Stop');
     await p.close();
   });
 

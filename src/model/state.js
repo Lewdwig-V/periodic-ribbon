@@ -19,6 +19,7 @@ export const D = {
   open: ['view', 'flat', 'like'],
 };
 export const S = {...D};
+export const even = () => S.w.every((v, i) => Math.abs(v - D.w[i]) < 0.004);
 export const LAY = {
   pair: ['Paired lobes', 'Shows the four blocks most clearly: s and d on one side of the spine, p and f on the other.'],
   three: [

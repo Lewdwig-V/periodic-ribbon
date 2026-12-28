@@ -2,12 +2,12 @@ import {$, say} from './dom.js';
 import {E} from '../model/elements.js';
 import {alike, pct} from '../model/similarity.js';
 import {colourBy} from '../model/colour.js';
-import {LAY, S, D} from '../model/state.js';
+import {LAY, S, D, even} from '../model/state.js';
 import {geom} from '../model/layout.js';
 import {mesh} from './gl.js';
 import {paint} from './view.js';
 import {ui, info, near} from './panels.js';
-import {show, stop, play, an, face} from './attract.js';
+import {show, stop, ride, an, face} from './attract.js';
 
 const GROUPS = [
     ['Ours', ['pair', 'conc']],
@@ -103,11 +103,7 @@ export const pickZ = z => {
   info();
   mesh();
   paint();
-  if (z && show?.on) {
-    stop();
-    if (show) show.again = true;
-    else play();
-  }
+  if (z && show?.on) ride();
 };
 // Reset asks first, and says what would be lost. A changed viewing angle alone isn't worth a question
 const PARTS = [
@@ -119,7 +115,7 @@ const PARTS = [
   ['choice of links on Pettifor’s line', 'src'],
   ['viewing angle', 'az', 'el', 'zoom', 'px', 'py'],
 ];
-const differs = k => (k == 'w' ? S.w.some((v, i) => Math.abs(v - D.w[i]) > 0.004) : S[k] !== D[k]),
+const differs = k => (k == 'w' ? !even() : S[k] !== D[k]),
   changed = () => PARTS.filter(([, ...k]) => k.some(differs)).map(p => p[0]);
 const reset = () => {
   stop();

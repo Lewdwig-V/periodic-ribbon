@@ -443,8 +443,11 @@ thead th:last-child {
 .bar i {
   display: block;
   height: 100%;
-  background: var(--ink);
+  background: var(--c, var(--ink));
   border-radius: 0 4px 4px 0;
+}
+.bar .guess {
+  background: repeating-linear-gradient(135deg, var(--c) 0 3px, transparent 3px 6px);
 }
 #audit #longh {
   margin: 0;

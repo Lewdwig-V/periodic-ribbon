@@ -55,7 +55,7 @@ const setup = () => {
  float m=texture2D(t,(cell+vec2(clamp(e.x,0.,1.),1.-clamp(e.y,0.,1.)))/11.).a*step(a.y,1.5);
  bool lift=pm<.5&&v>-.5;if(!lift)c=mix(c,ink,m);
  float side=(.5-abs(a.x-.5))*wide,edge=min(side,1.);c=mix(c*.6,c,smoothstep(.0,.03,edge));
- if(v<-.5){float k=step(.5,fract((a.x*wide+a.y*h)*7.));c=mix(mix(vec3(.5),bg,.55+.25*k),ink,m*.35);}else if(pm<.5)c=mix(mix(c,bg,.86),c,v);
+ if(v<-.5){float k=step(.5,fract((a.x*wide+a.y*h)*7.));c=mix(mix(vec3(.5),bg,.55+.25*k),vec3(1.-step(.5,dot(bg,vec3(.333)))),m*.75);}else if(pm<.5)c=mix(mix(c,bg,.86),c,v);
  // Lettering never fades with its tile. It is dark or light, whichever shows up
  if(lift){vec3 f=(l<.5?C[0]:l<1.5?C[1]:l<2.5?C[2]:C[3])*mix(.66,1.,out_);c=mix(c,dot(mix(mix(f,bg,.86),f,v),vec3(.3,.59,.11))>.45?vec3(0.):vec3(1.),m);}
  if(flag>.5&&(flag<2.5||a.y<1.5)&&min(side,(.5-abs(a.y-.5))*h)<(flag<2.5?.055:.032)&&(flag<1.5||flag>2.5||fract((a.x*wide+a.y*h)*5.)<.55))c=vec3(1.-step(.5,dot(bg,vec3(.333))));
