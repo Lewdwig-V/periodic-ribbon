@@ -17,7 +17,7 @@ Use the [live version](https://lewdwig-v.github.io/periodic-ribbon/), or downloa
 - **Colours:** the "Colour by" menu under the ribbon is the only thing that changes how it is coloured. The "Colours" section says what the colours mean and holds their settings, if they have any. The flat table always has the ribbon's colours.
 - **Finding an element:** tap its tile, choose it by name, or tap it in the flat table, which is the usual 18-column one. If its tile is out of sight, the ribbon turns to show it.
 - **In sight:** the small map in the corner of the ribbon's frame is the flat table in miniature. Dark cells are the tiles you can see from here. The faint ones face away, or are covered or off the edge. The map fades out while the ribbon is behind it.
-- **Sharing:** the page's address keeps the layout, the selected element and the colours, so send it to show someone what you see. The mix, the ribbon's shape and the viewing angle aren't in it.
+- **Sharing:** the page's address keeps the layout, the selected element, the colours and the similarity mix, so send it to show someone what you see. The ribbon's shape and the viewing angle aren't in it.
 - **Families:** coloured by column, as at the start, tapping a tile highlights the elements stacked in line with it. Which elements those are depends on the layout.
 - **Blocks:** red is the s block, blue is p, yellow is d and magenta is f. Darker tiles are the inside of the ribbon, seen on the far side of a loop.
 - **Shading:** coloured by similarity or by Pettifor's line, stronger colour means closer to the selected element. Coloured by a property, one blue scale replaces the block colours. Hatched tiles have no usable data.
@@ -120,12 +120,12 @@ Links follow the line and never cross the opening, because helium and hydrogen a
 
 ## Limits
 
-- The ribbon follows idealised Madelung filling. The 20 elements whose accepted ground states differ are marked with a dot.
+- The ribbon follows idealised Madelung filling. The 20 elements whose accepted ground states differ are marked with a dot, and their accepted one is given first. Lawrencium's is calculated, not measured.
 - In the layouts with a separate s loop, helium sits over beryllium. The Crookes, Schaltenbrand and Mazurs layouts group it with the other noble gases. Lutetium sits under yttrium wherever the f loop holds La to Yb; the Schaltenbrand and Crookes layouts put lanthanum there instead. Neither choice is meant as a ruling on group 3.
 - Similarity scores are a ranking, not a measurement. The scale factors, the even balance and the list of common oxidation states are judgement calls, checked in the next section. They sit in `parts` (`similarity.js`), `val` (`elements.js`) and `D.w` (`state.js`), all in `src/model`.
 - Ionic radii are compared at the charges two elements share. If they share none, each uses its usual charge (`CHARGE` in `tools/build_table.py`), so an anion can end up measured against a cation.
 - Electronegativity and ionisation energy are near-duplicates (r = 0.92 over the 82 elements with full data), so they share a weight. Full Mahalanobis whitening was rejected: it would scale their small residual difference up to the same importance as everything else.
-- Two kinds of odd result come from the data, not the chemistry. N/P scores 23 mostly because N³⁺ and N⁵⁺ have tiny, notional radii. Hydrogen and astatine have no radius in the source, so a typical size gap is filled in, which is partly why hydrogen comes out as carbon's closest match.
+- Two kinds of odd result come from the data, not the chemistry. N/P scores 23 mostly because N³⁺ and N⁵⁺ have tiny, notional radii. Hydrogen and astatine have no radius in the source, so a typical size gap is filled in, which is partly why hydrogen comes out as carbon's closest match. In the comparison under "What is it like?", a gap that stands in for a missing value is hatched, and a sentence says why.
 - Valence is a signed count from the nearest closed shell, so it jumps between groups 10 and 11 (Ni 10, Cu 1). That holds Ni/Cu, Pd/Ag and Pt/Au down to 77, 63 and 75.
 - Scores are percentiles over all pairs, and the f block is crowded: 78% of the closest 5% of pairs are two lanthanides or actinides, counting lutetium and lawrencium. A high score means less there than elsewhere.
 - Pauling electronegativity has two versions in circulation. This uses the revised values, such as Au 2.54 and W 2.36, not the older ones in the CRC Handbook (2.4 and 1.7). For lead it uses the Pb(II) value, 1.87. The choice makes no real difference to the benchmark.

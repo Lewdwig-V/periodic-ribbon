@@ -22,7 +22,7 @@ import {
   stacked,
 } from '../model/similarity.js';
 import {colv, colouring, emph, PROPS, RANK, sgn} from '../model/colour.js';
-import {S, VIEW, LAY, MODE, LOOPS} from '../model/state.js';
+import {S, VIEW, LAY, MODE, LOOPS, even} from '../model/state.js';
 import {cam, score, kin, closest, ranked, tied} from '../model/visibility.js';
 import {mesh, col} from './gl.js';
 import {W, Hh, K, own, under, rampAt, rampRgb, partner, nearest, paint, css, mixc, hexbg, onTop} from './view.js';
@@ -123,15 +123,16 @@ export function info() {
     l = t.b.l,
     g = l == 0 ? t.q + 1 : l == 2 ? t.q + 3 : l == 1 ? t.q + 13 : 0,
     f = T.filter(x => x != t && x.col == t.col).map(x => E[x.Z - 1][1].toLowerCase());
-  let note = X[t.Z]
-    ? `Measured: ${sup((conf(t).match(/^\[.*?\] /) || [''])[0] + X[t.Z])}. The dot on its tile marks the 20 elements that break the regular pattern.`
+  const [core, ...rule] = conf(t).split(' ');
+  const note = X[t.Z]
+    ? `${t.Z == 103 ? 'That is calculated, not measured. ' : ''}The simple filling rule predicts ${sup(rule.join(' '))}. The dot on its tile marks the 20 elements that break the rule.`
     : t.Z == 2 && t.col == T[3].col
       ? 'Chemically group 18. The s loop puts it over beryllium.'
       : t.Z > 103
         ? 'Configuration is predicted, not measured.'
         : '';
   $('info').innerHTML = `<h2>${t.Z} ${y}, ${n.toLowerCase()}</h2>${f.length ? `<p>In line with ${and(f)}.</p>` : ''}
- <p class="soft">Period ${t.b.per}, ${L[l]} block${g ? (t.Z == 2 ? '' : ', group ' + g) : ''}. Electrons: ${sup(conf(t))}. ${note}</p>`;
+ <p class="soft">Period ${t.b.per}, ${L[l]} block${g ? (t.Z == 2 ? '' : ', group ' + g) : ''}. Electrons: ${sup(X[t.Z] ? core + ' ' + X[t.Z] : conf(t))}. ${note}</p>`;
 }
 export let rel = [];
 const isOpen = k => !$('s-' + k).closest('details:not([open])'), // itself, or the one around it
@@ -208,7 +209,7 @@ function like(x, y) {
             )
             .join('') +
           `</div><p class="soft">${pct(a[0][1])} means ${pet ? 'closer' : 'more alike'} than ${pct(a[0][1])}% of all pairs.${pet ? '' : ' Elements that usually carry different charges score lower, even close relatives such as gold and silver.'}</p>` +
-          (S.view == 'sim' || S.w.every(v => Math.abs(v - 1 / 3) < 0.01)
+          (S.view == 'sim' || even()
             ? ''
             : `<p class="soft">Similarity scores use your own mix: ${and(AX.map(([n], i) => `${n.toLowerCase()} ${shares()[i]}%`))}. To change it, colour the ribbon by Similarity.</p>`),
   );
@@ -360,9 +361,9 @@ function why(x, y) {
     `<p class="soft" style="margin-bottom:6px">${m} ${note}</p>`;
   const tab = rows =>
     `<table><thead><tr><td></td><th>${A[0]}</th><th>${Bn[0]}</th><th>Gap</th></tr></thead><tbody>${rows}</tbody></table>`;
-  const row = (n, p, q, d, c) => {
+  const row = (n, p, q, d, c, guess) => {
     const w = Math.min(100, d * 50);
-    return `<tr><th>${n}</th><td>${p}</td><td>${q}</td><td><b class="bar" role="img" aria-label="${Math.round(w)} out of 100"><i style="width:${w}%${c ? `;background:rgb(${AX[c - 1][2]})` : ''}"></i></b></td></tr>`;
+    return `<tr><th>${n}</th><td>${p}</td><td>${q}</td><td><b class="bar" role="img" aria-label="${Math.round(w)} out of 100${guess ? ', not measured' : ''}"><i ${guess ? 'class="guess" ' : ''}style="width:${w}%${c ? `;--c:rgb(${AX[c - 1][2]})` : ''}"></i></b></td></tr>`;
   };
   const last = row('Pettifor rank', a[5], b[5], steps(x, y) / 51);
   const g = parts(x, y);
@@ -388,8 +389,33 @@ function why(x, y) {
     part = G3.map((q, i) => q * S.w[i]),
     t = part[0] + part[1] + part[2],
     top = part.indexOf(Math.max(...part));
+  // What parts() puts in place of a missing value
+  const lack = (i, what, instead) => {
+      const n = [A, Bn].filter((_, j) => [a, b][j][i] == null).map((e, j) => (j ? e[1].toLowerCase() : e[1]));
+      return n.length
+        ? `${n.join(' and ')} ${n.length > 1 ? 'have' : 'has'} no ${what}, so ${instead} stands in (hatched).`
+        : '';
+    },
+    inert = [a, b].filter(r => r[4][0] === 0).length,
+    hold = lack(0, 'electronegativity value', 'the gap in ionisation energy'),
+    size =
+      inert == 1
+        ? 'Noble gases form no simple ions, so their size counts as far from everyone else’s (hatched).'
+        : inert || k.length
+          ? ''
+          : lack(1, 'ionic radius', 'a typical gap');
   $('vals').innerHTML =
-    scores(t > 1e-6 ? `${AX[top][0]} makes up ${Math.round((part[top] / t) * 100)}% of the gap.` : '') +
+    scores(
+      [
+        t > 1e-6 && !['', hold, size][top]
+          ? `${AX[top][0]} makes up ${Math.round((part[top] / t) * 100)}% of the gap.`
+          : '',
+        hold,
+        size,
+      ]
+        .filter(Boolean)
+        .join(' '),
+    ) +
     tab(
       row('Valence', val(a), val(b), d[0], 1) +
         row('Oxidation states', st(a), st(b), d[1], 1) +
@@ -399,9 +425,10 @@ function why(x, y) {
           num(b[0], q => q.toFixed(2)),
           d[2],
           2,
+          hold,
         ) +
         row('Ionisation energy, eV', a[3].toFixed(1), b[3].toFixed(1), d[3], 2) +
-        row('Ionic radius, Å' + (k.length ? ' at ' + k.map(sgn).join(', ') : ''), rad(a), rad(b), d[4], 3) +
+        row('Ionic radius, Å' + (k.length ? ' at ' + k.map(sgn).join(', ') : ''), rad(a), rad(b), d[4], 3, size) +
         last,
     );
 }

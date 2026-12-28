@@ -92,10 +92,19 @@ export function drop() {
   lbl();
 }
 $('demo').onclick = () => stop() || play();
+// Boards, landing first if already in the air
+export const ride = () => {
+  if (stop() && show) show.again = true;
+  else play();
+};
 // The other button turns into Stop, but this one can't show that anything happened
 $('board').onclick = () => {
-  play();
-  if (show) say('The ride has started. Press Escape to stop.');
+  ride();
+  if (!show) return;
+  say('The ride has started. Press Escape to stop.');
+  // On a phone, or zoomed in, the ride or its Stop button can be below the window
+  if ($('acts').getBoundingClientRect().bottom > innerHeight)
+    $('stage').scrollIntoView({behavior: calm.matches ? 'auto' : 'smooth'});
 };
 document.addEventListener('keydown', e => {
   if (e.key == 'Escape' && stop()) say('The ride has stopped.');
